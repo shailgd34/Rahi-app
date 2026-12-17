@@ -1,0 +1,232 @@
+:root {
+  /* Brand Colors */
+  --rahi-royal-sapphire: #1E3A8A;
+  --rahi-electric-cyan: #06B6D4;
+  --rahi-amber-gold: #F59E0B;
+
+  /* Light Mode Surfaces & Text */
+  --rahi-bg-canvas: #F5F6F8;
+  --rahi-bg-surface: #EBEEF3;
+  --rahi-bg-surface-alt: #EFF6FF;
+  --rahi-text-primary: #111827;
+  --rahi-text-secondary: #374151;
+  --rahi-border-subtle: #E5E7EB;
+
+  /* Dark Mode Surfaces & Text */
+  --rahi-dark-canvas: #0F172A;
+  --rahi-dark-surface: #1E293B;
+  --rahi-dark-surface-alt: #172554;
+  --rahi-dark-text-primary: #F8FAFC;
+  --rahi-dark-text-secondary: #94A3B8;
+  --rahi-dark-border: #334155;
+
+  /* Semantic Status */
+  --rahi-success: #15803D;
+  --rahi-warning: #D97706;
+  --rahi-error: #DC2626;
+
+  /* Typography */
+  --rahi-font-heading: "Manrope", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
+  --rahi-font-body: "General Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
+  --rahi-font-latin: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --rahi-font-devanagari: "Noto Sans Devanagari", sans-serif;
+
+  /* Radii, Icon Sizes & Spacing */
+  --rahi-radius-control: 8px;
+  --rahi-radius-badge: 12px;
+  --rahi-radius-card: 16px;
+  --rahi-radius-sheet: 20px;
+  --rahi-radius-pill: 999px;
+  --rahi-icon-sm: 16px;
+  --rahi-icon-md: 20px;
+  --rahi-icon-lg: 24px;
+
+  /* iPhone 16 Presentation Reference Tokens */
+  --device-screen-width: 393px;
+  --device-screen-height: 852px;
+  --device-screen-radius: 47px;
+  --device-safe-top: 59px;
+  --device-safe-bottom: 34px;
+  --device-bezel: 6px;
+  --device-frame-width: 3px;
+
+  /* 4px Spacing Scale */
+  --rahi-space-1: 4px;
+  --rahi-space-2: 8px;
+  --rahi-space-3: 12px;
+  --rahi-space-4: 16px;
+  --rahi-space-5: 20px;
+  --rahi-space-6: 24px;
+  --rahi-space-8: 32px;
+  --rahi-space-10: 40px;
+  --rahi-space-12: 48px;
+
+  /* Semantic Theme Aliases (Light Default) */
+  --rahi-canvas: var(--rahi-bg-canvas);
+  --rahi-surface: var(--rahi-bg-surface);
+  --rahi-surface-alt: var(--rahi-bg-surface-alt);
+  --rahi-surface-elevated: #FFFFFF;
+  --rahi-fg: var(--rahi-text-primary);
+  --rahi-fg-muted: var(--rahi-text-secondary);
+  --rahi-fg-subtle: #4B5563;
+  --rahi-border: #D1D5DB;
+  --rahi-divider: var(--rahi-border-subtle);
+  --rahi-border-strong: #9CA3AF;
+
+  /* Interactive & Focus Aliases */
+  --rahi-action-primary: var(--rahi-royal-sapphire);
+  --rahi-action-primary-hover: #172E6E;
+  --rahi-action-primary-active: #122457;
+  --rahi-action-primary-fg: #FFFFFF;
+
+  --rahi-action-secondary-bg: var(--rahi-bg-canvas);
+  --rahi-action-secondary-hover: var(--rahi-bg-surface);
+  --rahi-action-secondary-fg: var(--rahi-text-primary);
+
+  /* Accessible Input Boundaries (softer at rest, Royal Sapphire primary on hover & click/focus) */
+  --rahi-input-border: #D1D5DB;
+  --rahi-input-border-hover: var(--rahi-royal-sapphire);
+  --rahi-input-border-focus: var(--rahi-royal-sapphire);
+
+  --rahi-disabled-bg: #F3F4F6;
+  --rahi-disabled-fg: #4B5563;
+  --rahi-disabled-border: #D1D5DB;
+
+  --rahi-focus-ring: var(--rahi-royal-sapphire);
+  --rahi-focus-ring-offset: var(--rahi-bg-canvas);
+
+  /* Accessible Accent Combinations (checked WCAG AA contrast) */
+  --rahi-cyan-tint: #ECFEFF;
+  --rahi-cyan-fg: #0E7490;
+  --rahi-cyan-on-solid: #083344;
+
+  --rahi-amber-tint: #FEF3C7;
+  --rahi-amber-fg: #92400E;
+  --rahi-amber-on-solid: #451A03;
+
+  --rahi-success-tint: #F0FDF4;
+  --rahi-success-fg: #15803D;
+  --rahi-warning-tint: #FFFBEB;
+  --rahi-warning-fg: #B45309;
+  --rahi-error-tint: #FEF2F2;
+  --rahi-error-fg: #B91C1C;
+
+  /* Category Semantic Accents (Food: Royal Sapphire, Ride: Purple, Stay: Pink) */
+  --rahi-cat-food-bg: #EFF6FF;
+  --rahi-cat-food-fg: var(--rahi-royal-sapphire);
+  --rahi-cat-food-accent: var(--rahi-royal-sapphire);
+
+  --rahi-cat-ride-bg: #F5F3FF;
+  --rahi-cat-ride-fg: #7209B7;
+  --rahi-cat-ride-accent: #7209B7;
+
+  --rahi-cat-stay-bg: #FDF2F8;
+  --rahi-cat-stay-fg: #BE185D;
+  --rahi-cat-stay-accent: #DB2777;
+
+  /* Elevation (soft layered neutral shadows) */
+  --rahi-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --rahi-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --rahi-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --rahi-shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --rahi-shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.10), 0 3px 8px rgba(15, 23, 42, 0.05);
+  --rahi-shadow-sheet: 0 -4px 24px rgba(15, 23, 42, 0.12);
+
+  /* Motion Tokens */
+  --rahi-motion-micro: 150ms;
+  --rahi-motion-standard: 240ms;
+  --rahi-motion-sheet: 340ms;
+  --rahi-motion-splash: 1700ms;
+  --rahi-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Text Scaling */
+  --rahi-text-scale: 1;
+}
+
+[data-theme="dark"] {
+  --rahi-canvas: var(--rahi-dark-canvas);
+  --rahi-surface: var(--rahi-dark-surface);
+  --rahi-surface-alt: var(--rahi-dark-surface-alt);
+  --rahi-surface-elevated: #253349;
+  --rahi-fg: var(--rahi-dark-text-primary);
+  --rahi-fg-muted: var(--rahi-dark-text-secondary);
+  --rahi-fg-subtle: #94A3B8;
+  --rahi-border: var(--rahi-dark-border);
+  --rahi-divider: var(--rahi-dark-border);
+  --rahi-border-strong: #475569;
+
+  --rahi-action-primary: #3B82F6;
+  --rahi-action-primary-hover: #2563EB;
+  --rahi-action-primary-active: #1D4ED8;
+  --rahi-action-primary-fg: #FFFFFF;
+
+  --rahi-action-secondary-bg: var(--rahi-dark-surface);
+  --rahi-action-secondary-hover: #293548;
+  --rahi-action-secondary-fg: var(--rahi-dark-text-primary);
+
+  --rahi-input-border: rgba(148, 163, 184, 0.42);
+  --rahi-input-border-hover: var(--rahi-action-primary);
+  --rahi-input-border-focus: var(--rahi-action-primary);
+
+  --rahi-disabled-bg: #1E293B;
+  --rahi-disabled-fg: #94A3B8;
+  --rahi-disabled-border: #334155;
+
+  --rahi-focus-ring: var(--rahi-electric-cyan);
+  --rahi-focus-ring-offset: var(--rahi-dark-canvas);
+
+  --rahi-cyan-tint: rgba(6, 182, 212, 0.16);
+  --rahi-cyan-fg: #67E8F9;
+
+  --rahi-amber-tint: rgba(245, 158, 11, 0.16);
+  --rahi-amber-fg: #FCD34D;
+
+  --rahi-success-tint: rgba(5, 150, 105, 0.18);
+  --rahi-success-fg: #6EE7B7;
+  --rahi-warning-tint: rgba(217, 119, 6, 0.18);
+  --rahi-warning-fg: #FCD34D;
+  --rahi-error-tint: rgba(220, 38, 38, 0.18);
+  --rahi-error-fg: #FCA5A5;
+
+  --rahi-cat-food-bg: rgba(59, 130, 246, 0.18);
+  --rahi-cat-food-fg: #93C5FD;
+  --rahi-cat-ride-bg: rgba(168, 85, 247, 0.2);
+  --rahi-cat-ride-fg: #D8B4FE;
+  --rahi-cat-stay-bg: rgba(236, 72, 153, 0.2);
+  --rahi-cat-stay-fg: #F9A8D4;
+
+  --rahi-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --rahi-shadow-sm: 0 2px 8px rgba(2, 6, 23, 0.4);
+  --rahi-shadow-md: 0 8px 24px rgba(2, 6, 23, 0.5);
+  --rahi-shadow-card: 0 2px 10px rgba(2, 6, 23, 0.35), 0 1px 3px rgba(2, 6, 23, 0.25);
+  --rahi-shadow-card-hover: 0 10px 24px rgba(2, 6, 23, 0.5), 0 3px 8px rgba(2, 6, 23, 0.35);
+  --rahi-shadow-sheet: 0 -4px 24px rgba(2, 6, 23, 0.55);
+}
+
+[data-contrast="high"] {
+  --rahi-border: #0F172A;
+  --rahi-border-strong: #0F172A;
+  --rahi-fg-muted: #1E293B;
+}
+
+[data-theme="dark"][data-contrast="high"] {
+  --rahi-border: #F8FAFC;
+  --rahi-border-strong: #F8FAFC;
+  --rahi-fg-muted: #E2E8F0;
+}
+
+[data-reduced-motion="true"] {
+  --rahi-motion-micro: 0ms;
+  --rahi-motion-standard: 0ms;
+  --rahi-motion-sheet: 0ms;
+  --rahi-motion-splash: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --rahi-motion-micro: 0ms;
+    --rahi-motion-standard: 0ms;
+    --rahi-motion-sheet: 0ms;
+    --rahi-motion-splash: 0ms;
+  }
+}

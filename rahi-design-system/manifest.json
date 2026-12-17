@@ -1,0 +1,9 @@
+{
+  "name":"Rahi Design System v1.0",
+  "id":"1593842106738251909",
+  "api":"1.0.0",
+  "main":"code.js",
+  "editorType":["figma"],
+  "documentAccess":"dynamic-page",
+  "networkAccess":{"allowedDomains":["none"]}
+}
