@@ -21,7 +21,7 @@ type TopUpMethod = 'gpay' | 'phonepe' | 'paytm' | 'other_upi' | 'card';
 
 const PRESET_AMOUNTS_RUPEES = [50, 100, 200, 500];
 
-export function AddWalletMoneyPage() {
+export function AddWalletMoneyPage({ exportSuccess = false }: { exportSuccess?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const basePrefix = location.pathname.startsWith('/provider') ? '/provider' : '/app';
@@ -46,7 +46,16 @@ export function AddWalletMoneyPage() {
     bonusMinor: number;
     creditedMinor: number;
     methodLabel: string;
-  } | null>(null);
+  } | null>(() =>
+    exportSuccess
+      ? {
+          paidMinor: 10000,
+          bonusMinor: 1000,
+          creditedMinor: 11000,
+          methodLabel: 'Google Pay',
+        }
+      : null,
+  );
 
   const redirectTimerRef = useRef<number | null>(null);
 

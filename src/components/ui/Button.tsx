@@ -53,6 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         type={type}
+        data-variant={variant}
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(

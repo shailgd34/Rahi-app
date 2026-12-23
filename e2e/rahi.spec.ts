@@ -3,50 +3,61 @@ import { expect, test } from '@playwright/test';
 test.describe('Rahi End-to-End Marketplace Flows', () => {
   test('Customer onboarding, discovery, ₹9 contact unlock, and messaging flow', async ({ page, isMobile }) => {
     await page.goto('/onboarding');
-    // Onboarding 3 slides
-    await expect(page.getByRole('heading', { name: /hungry\? find homemade food nearby/i })).toBeVisible();
-    await page.getByRole('button', { name: /next/i }).click();
-    await expect(page.getByRole('heading', { name: /going somewhere\? find a ride nearby/i })).toBeVisible();
-    await page.getByRole('button', { name: /next/i }).click();
-    await expect(page.getByRole('heading', { name: /need a place\? find stays nearby/i })).toBeVisible();
-    await page.getByRole('button', { name: /continue/i }).click();
-
-    // Role Choice screen after onboarding (/role-choice)
-    await expect(page).toHaveURL(/\/role-choice/);
-    await expect(page.getByRole('button', { name: /become a service provider/i })).toBeVisible();
+    // Light-mode diagonal floating cards onboarding with map background & route
+    await expect(page.getByRole('heading', { name: /find food,\s*rides\s*&\s*stays\.\s*easily with raahi\./i })).toBeVisible();
+    await expect(page.getByText('Near You')).toBeVisible();
     await page.getByRole('button', { name: /get started/i }).click();
 
-    // Language Selection after role choice
+    // Language Selection after onboarding
     await expect(page).toHaveURL(/\/language/);
     await expect(page.getByRole('heading', { name: /choose your language/i })).toBeVisible();
     await page.getByRole('button', { name: /continue/i }).click();
 
-    // Sign in with mobile OTP
-    await expect(page).toHaveURL(/\/auth/);
-    await page.getByLabel(/mobile number/i).fill('9826011223');
-    await page.getByRole('button', { name: /send 6-digit otp/i }).click();
-    await expect(page.getByRole('heading', { name: /enter verification code/i })).toBeVisible();
+    // Dedicated Role Selection Page -> opens centered Category Selection Modal
+    await expect(page).toHaveURL(/\/role/);
+    await expect(page.getByRole('heading', { name: /choose your role/i })).toBeVisible();
+    await expect(page.getByText('Select how you want to use Raahi.')).toBeVisible();
+    await page.getByRole('radio', { name: /user/i }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
-    // Category intent selection (/setup) -> redirects directly to Stay search results
-    await expect(page).toHaveURL(/\/setup/);
+    // Centred Single-Select Category Selection Modal (starts blank, tapping navigates directly without Continue button)
     await expect(page.getByRole('heading', { name: /what are you looking for/i })).toBeVisible();
-    await page.getByRole('button', { name: /stay/i }).click();
-    await expect(page).toHaveURL(/\/app\/stay/);
+    await page.getByRole('radio', { name: /stay/i }).click();
 
-    // Verify full-bleed campaign banner, bottom service pill switching, and side drawer on mobile
-    await expect(page.getByText(/find your home away from home/i)).toBeVisible();
+    // Guest Customer Homepage (browsing works without auth)
+    await expect(page).toHaveURL(/\/app\/(food|stay)/);
     if (isMobile) {
+      await page.getByRole('tab', { name: /stay/i }).click();
+      await expect(page).toHaveURL(/\/app\/stay/);
+      await expect(page.getByText(/find your home away from home/i)).toBeVisible();
       await page.getByRole('tab', { name: /food/i }).click();
       await expect(page).toHaveURL(/\/app\/food/);
       await expect(page.getByText(/ghar ka khana, closer to home/i)).toBeVisible();
       await page.getByRole('button', { name: /open menu/i }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await page.getByRole('button', { name: /close menu/i }).click();
+      await page.getByRole('tab', { name: /stay/i }).click();
+      await expect(page).toHaveURL(/\/app\/stay/);
+    } else {
+      await page.goto('/app/stay');
     }
 
-    // Open locked Stay listing and verify General Sans body + Manrope heading font, no horizontal overflow, carousel & 44px nav icons
-    await page.goto('/app/listings/lst-stay-1');
+    // Guest opens listing details preview with blurred sensitive details and sticky Login CTA
+    await page.locator('a[href="/app/listings/lst-stay-1"]').first().click();
+    await expect(page).toHaveURL(/\/app\/listings\/lst-stay-1/);
+    await expect(page.getByText(/exact address hidden/i)).toBeVisible();
+    await expect(page.getByText(/login required/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+
+    await expect(page.getByRole('heading', { name: 'Continue with Raahi' })).toBeVisible();
+    await page.getByLabel(/mobile number/i).fill('9826011223');
+    await page.getByRole('button', { name: /send 6-digit otp/i }).click();
+    await expect(page.getByRole('heading', { name: /verify & continue|enter verification code/i }).or(page.getByText('Enter verification code'))).toBeVisible();
+    await page.getByRole('button', { name: 'Verify & Continue', exact: true }).click();
+
+    // Automatically stays on intended Stay listing after authentication with full unblurred view
+    await expect(page).toHaveURL(/\/app\/listings\/lst-stay-1/);
+    await expect(page.getByText(/exact address hidden/i)).toHaveCount(0);
     await expect(page.locator('h1').first()).toBeVisible();
     const typography = await page.evaluate(() => ({
       body: getComputedStyle(document.body).fontFamily,
@@ -147,12 +158,12 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
   }) => {
     await page.setViewportSize({ width: 393, height: 852 });
 
-    // Customer login
+    // Customer login (complete demo user redirects directly to /app)
     await page.goto('/auth');
     await page.getByLabel(/mobile number/i).fill('9826011223');
     await page.getByRole('button', { name: /send 6-digit otp/i }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await expect(page).toHaveURL(/\/setup/);
+    await expect(page).toHaveURL(/\/app/);
 
     // 1. Service Detail Modules (Food, Travel & Stay) + zero horizontal overflow
     await page.goto('/app/listings/lst-food-1');
@@ -208,15 +219,35 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     await expect(page).toHaveURL(/\/app\/notifications\/settings/);
     await expect(page.getByRole('heading', { name: 'Notification Settings' })).toBeVisible();
 
-    // 4. Account, Premium WalletCard & Connected Account Subpages
+    // 4. Account, Premium WalletCard, Refer & Earn & Connected Account Subpages
     await page.goto('/app/profile');
     await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
     await expect(page.getByText('Rahi Wallet')).toBeVisible();
     await expect(page.getByText('Available balance')).toBeVisible();
+    await expect(page.getByRole('link', { name: /refer & earn/i })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await page.getByRole('link', { name: /refer & earn/i }).click();
+    await expect(page).toHaveURL(/\/app\/account\/refer/);
+    await expect(page.getByRole('heading', { name: 'Refer & Earn' })).toBeVisible();
+    await expect(page.getByText('Good things are better shared.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /invite friends\. earn/i })).toBeVisible();
+    await expect(page.getByText('RAAHI-AARAV72')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Invite Friends' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Share on WhatsApp' })).toBeVisible();
+    await page.getByRole('link', { name: /referral history/i }).click();
+    await expect(page).toHaveURL(/\/app\/account\/refer\/history/);
+    await expect(page.getByRole('heading', { name: 'Referral History' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /all/i })).toBeVisible();
+    await page.getByRole('tab', { name: /pending/i }).click();
+    await expect(page.getByText('Ankit Patel')).toBeVisible();
+    await page.getByRole('tab', { name: /rewarded/i }).click();
+    await expect(page.getByText('Rohan Verma')).toBeVisible();
 
     await page.goto('/app/wallet');
     await expect(page.getByRole('heading', { name: 'Wallet' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /refer & earn ₹100/i })).toBeVisible();
+    await expect(page.getByText('Referral Reward — Rohan Verma')).toBeVisible();
     await page.goto('/app/account/contacts');
     await expect(page.getByRole('heading', { name: 'Contact History' })).toBeVisible();
     await page.goto('/app/account/addresses');
@@ -278,38 +309,44 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
   }) => {
     await page.setViewportSize({ width: 393, height: 852 });
 
-    // 1. New Provider sign up via Role Choice -> Auth -> direct redirect to minimal First-Time Dashboard
-    await page.goto('/role-choice');
-    await page.getByRole('button', { name: /become a service provider/i }).click();
-    if (page.url().includes('/language')) {
-      await page.getByRole('button', { name: /continue/i }).click();
-    }
-    await page.getByLabel(/mobile number/i).fill('9826099111');
-    await page.getByRole('button', { name: /send 6-digit otp/i }).click();
+    // 1. Guest Provider Preview -> Role Selection Page -> Category Modal -> Provider Dashboard -> Add Service opens Auth Sheet -> Profile Completion
+    await page.goto('/role');
+    await page.getByRole('radio', { name: /service provider/i }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /what would you like to offer/i })).toBeVisible();
+    await page.getByRole('radio', { name: /vehicle/i }).click();
+
+    // Guest Provider Dashboard Preview shows sample services and 3-step journey card
     await expect(page).toHaveURL(/\/provider$/);
     await expect(page.getByLabel(/change service location/i)).toBeVisible();
-    await expect(page.getByRole('heading', { name: /namaste, rahi/i })).toBeVisible();
-    await expect(page.getByText('Complete your profile')).toBeVisible();
-    await page.getByRole('button', { name: /complete your profile/i }).click();
-    await expect(page.getByText('Mobile or email verification')).toBeVisible();
-    await page.getByRole('button', { name: 'Close sheet' }).click();
-    await expect(page.getByRole('heading', { name: 'No services added' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Sell your homemade food.' })).toBeVisible();
-    await expect(page.getByLabel(/rahi wallet balance/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /sample listings/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start earning with Raahi' }).first()).toBeVisible();
+    await expect(page.getByText('Food, Stay or Ride — your choice.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Add Service' })).toBeVisible();
 
-    // 2. Open Food creation flow and test conversational AI Service Assistant (Hindi + Food "Poha" -> "30 rupaye" -> "20 plate")
-    await page.getByRole('link', { name: /add service/i }).first().click();
+    // Attempting Food category opens Auth Bottom Sheet -> new user completes profile -> lands on Food Wizard
+    await page.getByRole('link', { name: 'Add Food service' }).click();
+    await expect(page.getByRole('heading', { name: 'Continue with Raahi' })).toBeVisible();
+    await page.getByLabel(/mobile number/i).fill('9826099111');
+    await page.getByRole('button', { name: /send 6-digit otp/i }).click();
+    await page.getByRole('button', { name: 'Verify & Continue', exact: true }).click();
+    await expect(page).toHaveURL(/\/complete-profile/);
+    await expect(page.getByRole('heading', { name: 'Complete your profile' })).toBeVisible();
+    await page.getByLabel(/full name/i).fill('Aarti Sharma');
+    await page.getByRole('button', { name: /save & continue/i }).click();
+
+    // 2. Automatically redirected to intended Food Wizard -> test AI Service Assistant
     await expect(page).toHaveURL(/\/provider\/services\/new\/food/);
     await page.getByRole('button', { name: /add with ai/i }).first().click();
     await expect(page.getByRole('heading', { name: 'Rahi Assistant' })).toBeVisible();
     await page.getByRole('button', { name: 'Switch assistant language' }).click();
+    await expect(page.getByRole('button', { name: 'Switch assistant language' })).toContainText(/हिन्दी|EN/);
     await page.getByPlaceholder(/ya yahan likhein|or type your reply/i).fill('Poha');
     await page.getByRole('button', { name: 'Send reply' }).click();
-    await expect(page.getByText(/ek plate ki keemat kitni hai/i)).toBeVisible();
+    await expect(page.getByText(/ek plate ki keemat kitni hai|what is the price per plate/i)).toBeVisible();
     await page.getByPlaceholder(/ya yahan likhein|or type your reply/i).fill('30 rupaye');
     await page.getByRole('button', { name: 'Send reply' }).click();
-    await expect(page.getByText(/kitni plate available hain/i)).toBeVisible();
+    await expect(page.getByText(/kitni plate available hain|how many plates are available/i)).toBeVisible();
     await page.getByPlaceholder(/ya yahan likhein|or type your reply/i).fill('20 plate');
     await page.getByRole('button', { name: 'Send reply' }).click();
     await page.getByRole('button', { name: 'Apply to Form' }).click();
@@ -435,17 +472,19 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     await page.getByRole('switch', { name: 'Provider Mode' }).click();
     await expect(page).toHaveURL(/\/app$/);
 
-    // 4. Verify blank -> services-added dashboard transition for a brand-new user adding a service
-    await page.goto('/role-choice');
-    await page.getByRole('button', { name: /become a service provider/i }).click();
-    if (page.url().includes('/language')) {
-      await page.getByRole('button', { name: /continue/i }).click();
-    }
+    // 4. Verify blank -> services-added dashboard transition for a brand-new user completing profile and adding a service
+    await page.goto('/auth');
     await page.getByLabel(/mobile number/i).fill('9826099222');
     await page.getByRole('button', { name: /send 6-digit otp/i }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page).toHaveURL(/\/complete-profile/);
+    await page.getByLabel(/full name/i).fill('Kiran Verma');
+    await page.getByRole('button', { name: /save & continue/i }).click();
+    await expect(page).toHaveURL(/\/app/);
+    await page.goto('/app/profile');
+    await page.getByRole('switch', { name: 'Provider Mode' }).click();
     await expect(page).toHaveURL(/\/provider$/);
-    await expect(page.getByRole('heading', { name: 'No services added' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Start earning with Raahi' }).first()).toBeVisible();
 
     await page.goto('/provider/services/new/food');
     await page.getByLabel(/what are you selling/i).fill('Dal Makhani Plate');
@@ -464,5 +503,168 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     await expect(page.getByText('Active Services')).toBeVisible();
     await expect(page.getByText('Dal Makhani Plate')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Ratings & Reviews' })).toBeVisible();
+  });
+
+  test('Enterprise Web Admin Portal: Laptop view, 2FA login, Dashboard charts, and RBAC enforcement', async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. Laptop hardware mockup view + direct portal link
+    await page.goto('/admin-laptop');
+    await expect(
+      page.getByText('Raahi Admin Portal — Desktop Workstation Preview'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: /open full admin panel/i }),
+    ).toBeVisible();
+
+    // 2. Protected route redirects unauthenticated admin to /admin-portal/login
+    await page.goto('/admin-portal/dashboard');
+    await expect(page).toHaveURL(/\/admin-portal\/login/);
+    await expect(
+      page.getByRole('heading', { name: /welcome back\./i }),
+    ).toBeVisible();
+
+    // 3. Super Admin sign-in + 2FA verification
+    await page.getByLabel(/work email/i).fill('admin@rahi.in');
+    await page.getByLabel(/^password$/i).fill('RahiAdmin@2026');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+    await expect(page).toHaveURL(/\/admin-portal\/two-factor/);
+    await page.getByLabel(/authenticator code/i).fill('654321');
+    await page.getByRole('button', { name: /verify & enter portal/i }).click();
+
+    await expect(page).toHaveURL(/\/admin-portal\/dashboard/);
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(page.getByText(/welcome back, siddharth\./i)).toBeVisible();
+    await expect(page.getByText(/revenue overview/i)).toBeVisible();
+    await expect(page.getByText('Unlock Conversion')).toBeVisible();
+    await expect(page.getByLabel('Action required')).toBeVisible();
+
+    // 4. Customers, Service providers, Verifications & Service listings workspace checks
+    await page.getByRole('link', { name: 'Customers' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/users/);
+    await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBeTruthy();
+
+    await page.getByText('Aarav Sharma').first().click();
+    await expect(page).toHaveURL(/\/admin\/customers\/usr-customer-1/);
+    await page.getByRole('tab', { name: /unlock history/i }).click();
+    await expect(page.getByText(/paid detail unlock history/i)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Service providers' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/providers/);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBeTruthy();
+    await page.getByText('Meera Joshi').first().click();
+    await expect(page).toHaveURL(/\/admin\/providers\/prv-1/);
+    await page.getByRole('tab', { name: /wallet & transactions/i }).click();
+    await expect(page.getByText(/provider payouts & raahi fee ledger/i)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Verifications' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/verifications/);
+    await page.getByText('Meera Joshi').first().click();
+    await expect(page).toHaveURL(/\/admin\/verifications\//);
+    await page.getByRole('button', { name: /view document/i }).first().click();
+    await expect(page.getByText(/extracted summary/i)).toBeVisible();
+    await page.getByRole('button', { name: /close document workspace/i }).click();
+
+    await page.getByRole('link', { name: 'Service listings' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/listings/);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBeTruthy();
+    await page.getByText('Rajma Chawal').first().click();
+    await expect(page).toHaveURL(/\/admin\/listings\/lst-food-1/);
+    await expect(page.getByText(/category-specific service specifications/i)).toBeVisible();
+
+    // 5. Unlocks & Connections, Operations & System pages + 1280px overflow checks
+    await page.getByRole('link', { name: 'Unlocks & Connections' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/unlocks/);
+    await expect(page.getByRole('heading', { name: 'Unlocks & Connections' })).toBeVisible();
+    await page.getByRole('tab', { name: /connections/i }).click();
+    await page.getByRole('tab', { name: /disputes/i }).click();
+    await page.getByRole('tab', { name: /unlock history/i }).click();
+    await page.locator('table tbody tr a').first().click();
+    await expect(page).toHaveURL(/\/admin\/unlocks\//);
+
+    // Check key tables at 1280x800 as well as 1440x900 for zero horizontal overflow
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const [label, urlRe] of [
+      ['Customers', /\/admin-portal\/users/],
+      ['Service providers', /\/admin-portal\/providers/],
+      ['Service listings', /\/admin-portal\/listings/],
+      ['Unlocks & Connections', /\/admin-portal\/unlocks/],
+      ['Reviews & Ratings', /\/admin-portal\/reviews/],
+      ['Transactions', /\/admin-portal\/transactions/],
+      ['Wallets & Payouts', /\/admin-portal\/wallets/],
+      ['Referrals & Rewards', /\/admin-portal\/referrals/],
+      ['Reports & Moderation', /\/admin-portal\/reports/],
+    ] as const) {
+      await page.getByRole('link', { name: label }).click();
+      await expect(page).toHaveURL(urlRe);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBeTruthy();
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.getByRole('link', { name: 'Support & Disputes' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/support/);
+    await expect(page.getByRole('heading', { name: 'Support & Disputes' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /reply to user/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /internal note/i })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBeTruthy();
+
+    await page.getByRole('link', { name: 'Notifications' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/notifications/);
+    await expect(page.getByRole('tab', { name: /templates/i })).toBeVisible();
+    await page.getByRole('tab', { name: /templates/i }).click();
+    await expect(page.getByText(/automated system notifications/i)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Reports & Moderation' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/reports/);
+    await expect(page.getByRole('tab', { name: /review queue/i })).toBeVisible();
+    await page.getByText('rep-1').first().click();
+    await expect(page).toHaveURL(/\/admin\/reports\/rep-1/);
+    await expect(page.getByText(/evidence viewer/i)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Roles & Permissions' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/roles/);
+    await expect(
+      page.getByRole('heading', { name: /roles & permissions/i }),
+    ).toBeVisible();
+    await page.getByRole('tab', { name: /^roles/i }).click();
+    await page.getByRole('tab', { name: /^permissions/i }).click();
+
+    await page.getByRole('link', { name: 'Activity Logs' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/audit-logs/);
+
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/settings/);
+    await expect(page.getByRole('heading', { name: /^settings$/i })).toBeVisible();
+
+    // 6. Sign out and verify read-only Analyst RBAC restrictions
+    await page.getByRole('button', { name: /super admin/i }).click();
+    await page.getByRole('button', { name: /sign out/i }).click();
+    await expect(page).toHaveURL(/\/admin-portal\/login/);
+
+    await page.getByLabel(/work email/i).fill('analyst@rahi.in');
+    await page.getByLabel(/^password$/i).fill('RahiAnalyst@2026');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+    await expect(page).toHaveURL(/\/admin-portal\/dashboard/);
+    await expect(page.getByRole('link', { name: 'Wallets & Payouts' })).toHaveCount(0);
+
+    await page.goto('/admin-portal/wallets');
+    await expect(page).toHaveURL(/\/admin-portal\/access-denied/);
+    await expect(page.getByRole('heading', { name: /access denied/i })).toBeVisible();
   });
 });

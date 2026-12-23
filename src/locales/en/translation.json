@@ -1,8 +1,8 @@
 {
   "brand": {
-    "name": "Rahi",
-    "tagline": "A Helping Hand",
-    "tempLogoNotice": "Using temporary wordmark until assets are placed in /logo"
+    "name": "Raahi",
+    "tagline": "Har Kadam, Aapke Saath.",
+    "tempLogoNotice": "Using official Raahi vector lettermark"
   },
   "common": {
     "continue": "Continue",
@@ -40,14 +40,14 @@
     "staySubtitle": "Verified rooms & rental homes"
   },
   "splash": {
-    "loadingLabel": "Preparing Rahi nearby services"
+    "loadingLabel": "Preparing Raahi nearby services"
   },
   "language": {
     "title": "Choose your language",
     "subtitle": "You can change this anytime in Settings.",
     "searchPlaceholder": "Search language…",
     "previewLabel": "Preview",
-    "previewGreeting": "Welcome to Rahi — A Helping Hand",
+    "previewGreeting": "Welcome to Raahi — Har Kadam, Aapke Saath.",
     "plannedBadge": "Coming soon",
     "supportedBadge": "Ready"
   },

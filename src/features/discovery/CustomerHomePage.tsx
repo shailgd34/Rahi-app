@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'motion/react';
@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   ChevronDown,
   MapPin as LucideMapPin,
+  Menu,
   Mic,
   Search,
   X as LucideX,
@@ -35,6 +36,7 @@ import { useDiscoveryStore } from '@/stores/useDiscoveryStore';
 import { usePaymentStore } from '@/stores/usePaymentStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { useVoiceStore } from '@/stores/useVoiceStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { FilterChip } from '@/components/ui/Controls';
@@ -135,7 +137,15 @@ const SERVICE_META: Record<
   },
 };
 
-export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCategory }) {
+export function CustomerHomePage({
+  routeCategory,
+  exportFilterSheetOpen = false,
+  exportSearchOpen = false,
+}: {
+  routeCategory?: ServiceCategory;
+  exportFilterSheetOpen?: boolean;
+  exportSearchOpen?: boolean;
+}) {
   const { i18n } = useTranslation();
   const navigate = useNavigate();
   const lang = i18n.language === 'hi' ? 'hi' : 'en';
@@ -156,13 +166,14 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
   const setLocationModalOpen = useUIStore((s) => s.setLocationModalOpen);
   const addToast = useUIStore((s) => s.addToast);
   const openVoice = useVoiceStore((s) => s.openAssistant);
+  const outletCtx = useOutletContext<{ onOpenCustomerMenu?: () => void } | undefined>();
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const { isPhoneFrame, portalContainer } = useMobileFrame();
 
   const [quickFilter, setQuickFilter] = useState<'nearest' | 'available_now' | 'top_rated' | 'price'>('nearest');
   const [activeSubcat, setActiveSubcat] = useState<string>('all');
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(exportFilterSheetOpen);
+  const [searchOpen, setSearchOpen] = useState(exportSearchOpen);
   const [hintIdx, setHintIdx] = useState(0);
 
   // Module-specific Filter Sheet state
@@ -178,7 +189,7 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
   const [stayStayType, setStayStayType] = useState<'any' | 'private_room' | 'studio'>('any');
 
   useEffect(() => {
-    if (searchOpen || filters.query) return;
+    if (searchOpen || filters.query || isFigmaExportActive()) return;
     const id = window.setInterval(() => setHintIdx((i) => i + 1), 2800);
     return () => window.clearInterval(id);
   }, [searchOpen, filters.query]);
@@ -494,12 +505,39 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
       .slice(0, 4);
   }, [items]);
 
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
+
   const handleToggleSave = (id: string) => {
+    if (!isAuthenticated || !currentUser) {
+      openAuthSheet('/app/saved');
+      return;
+    }
     const added = toggleSavedListing(id);
     addToast({
       title: added ? 'Saved to your list' : 'Removed from saved',
       variant: 'default',
     });
+  };
+
+  const handleGuestClickCapture: React.MouseEventHandler<HTMLDivElement> = (e) => {
+    if (isAuthenticated && currentUser) return;
+    const anchor = (e.target as HTMLElement | null)?.closest('a');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href');
+    if (!href) return;
+    const isPublicRoute =
+      href === '/app' ||
+      href === '/app/food' ||
+      href === '/app/ride' ||
+      href === '/app/stay' ||
+      href.startsWith('/app/search') ||
+      href.startsWith('/app/listings/');
+    if (!isPublicRoute) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAuthSheet(href);
+    }
   };
 
   const heroArtSrc =
@@ -510,7 +548,7 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
         : '/assets/10836.jpg';
 
   return (
-    <div className="w-full">
+    <div className="w-full" onClickCapture={handleGuestClickCapture}>
       {/* Continuous Full-Bleed Hero Header + Search + Campaign Banner themed per service */}
       <section className={cn('relative w-full text-white transition-colors duration-300', serviceTheme.heroGradient)}>
         {/* Clipped Decorative Artwork Layer behind Header, Search & Banner */}
@@ -543,77 +581,116 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
         {/* Compact Location + Wallet + Avatar Header */}
         <header
           className={cn(
-            'relative z-10 flex items-center justify-between gap-3 px-4 pb-3',
+            'relative z-10 flex items-center justify-between gap-2.5 px-4 pb-3',
             isPhoneFrame ? 'pt-[56px]' : 'pt-4 md:pt-5',
           )}
         >
-          <button
-            type="button"
-            onClick={() => setLocationModalOpen(true)}
-            className="flex min-w-0 flex-col items-start text-left cursor-pointer group"
-          >
-            <span className="inline-flex items-center gap-1 max-w-full">
-              <MapPin className="h-4.5 w-4.5 shrink-0 text-[#F59E0B]" weight="fill" />
-              <span className="truncate text-[16px] font-bold leading-tight text-white transition-opacity group-hover:opacity-85">
-                {currentLocation.area}
+          <div className="flex min-w-0 items-center gap-2">
+            {outletCtx?.onOpenCustomerMenu && (
+              <button
+                type="button"
+                onClick={outletCtx.onOpenCustomerMenu}
+                aria-label="Open menu"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xs transition-colors hover:bg-white/25 cursor-pointer"
+              >
+                <Menu size={20} strokeWidth={2.1} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setLocationModalOpen(true)}
+              className="flex min-w-0 flex-col items-start text-left cursor-pointer group"
+            >
+              <span className="inline-flex items-center gap-1 max-w-full">
+                <MapPin className="h-4.5 w-4.5 shrink-0 text-[#F59E0B]" weight="fill" />
+                <span className="truncate text-[16px] font-bold leading-tight text-white transition-opacity group-hover:opacity-85">
+                  {currentLocation.area}
+                </span>
+                <CaretDown className="h-3.5 w-3.5 shrink-0 text-white/85" weight="bold" />
               </span>
-              <CaretDown className="h-3.5 w-3.5 shrink-0 text-white/85" weight="bold" />
-            </span>
-            <span className="mt-0.5 truncate pl-5.5 text-[14px] font-normal text-white/80 max-w-[210px] sm:max-w-[320px]">
-              {currentLocation.city}, {currentLocation.state === 'Madhya Pradesh' ? 'MP' : currentLocation.state}
-            </span>
-          </button>
+              <span className="mt-0.5 truncate pl-5.5 text-[14px] font-normal text-white/80 max-w-[190px] sm:max-w-[320px]">
+                {currentLocation.city}, {currentLocation.state === 'Madhya Pradesh' ? 'MP' : currentLocation.state}
+              </span>
+            </button>
+          </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              to="/app/wallet"
-              aria-label={`Rahi wallet balance ₹${walletBalance}`}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[14px] font-bold text-white backdrop-blur-xs hover:bg-white/25"
-            >
-              <Wallet className="h-4 w-4 text-[#06B6D4]" weight="fill" />
-              <span>₹{walletBalance}</span>
-            </Link>
+            {isAuthenticated && currentUser ? (
+              <>
+                <Link
+                  to="/app/wallet"
+                  aria-label={`Rahi wallet balance ₹${walletBalance}`}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[14px] font-bold text-white backdrop-blur-xs hover:bg-white/25"
+                >
+                  <Wallet className="h-4 w-4 text-[#06B6D4]" weight="fill" />
+                  <span>₹{walletBalance}</span>
+                </Link>
 
-            <Link
-              to="/app/notifications"
-              aria-label={`Notifications (${unreadNotifications} unread)`}
-              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xs hover:bg-white/25"
-            >
-              <Bell className="h-4.5 w-4.5" weight="bold" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold text-white ring-2 ring-[#0F172A]/40">
-                  {unreadNotifications}
-                </span>
-              )}
-            </Link>
+                <Link
+                  to="/app/notifications"
+                  aria-label={`Notifications (${unreadNotifications} unread)`}
+                  className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xs hover:bg-white/25"
+                >
+                  <Bell className="h-4.5 w-4.5" weight="bold" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold text-white ring-2 ring-[#0F172A]/40">
+                      {unreadNotifications}
+                    </span>
+                  )}
+                </Link>
 
-            <Link
-              to="/app/profile"
-              aria-label="Account profile"
-              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[2.5px] shadow-xs transition-transform active:scale-95"
-            >
-              <motion.span
-                aria-hidden="true"
-                animate={reducedMotion ? undefined : { rotate: 360 }}
-                transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-0 rounded-full"
-                style={{
-                  background:
-                    serviceCategory === 'food'
-                      ? 'conic-gradient(from 0deg, #06B6D4, #F59E0B, #FFFFFF, #06B6D4)'
-                      : serviceCategory === 'ride'
-                        ? 'conic-gradient(from 0deg, #F59E0B, #E879F9, #FFFFFF, #F59E0B)'
-                        : 'conic-gradient(from 0deg, #FDE047, #F472B6, #FFFFFF, #FDE047)',
-                }}
-              />
-              <span className="relative h-full w-full overflow-hidden rounded-full border-[1.5px] border-white bg-white">
-                <img
-                  src={currentUser?.avatarUrl || '/assets/avatars/user-aarav.jpg'}
-                  alt={currentUser?.name || 'Account profile'}
-                  className="h-full w-full object-cover object-top"
-                />
-              </span>
-            </Link>
+                <Link
+                  to="/app/profile"
+                  aria-label="Account profile"
+                  className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[2.5px] shadow-xs transition-transform active:scale-95"
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={reducedMotion ? undefined : { rotate: 360 }}
+                    transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
+                    className="absolute inset-0 rounded-full"
+                    style={{
+                      background:
+                        serviceCategory === 'food'
+                          ? 'conic-gradient(from 0deg, #06B6D4, #F59E0B, #FFFFFF, #06B6D4)'
+                          : serviceCategory === 'ride'
+                            ? 'conic-gradient(from 0deg, #F59E0B, #E879F9, #FFFFFF, #F59E0B)'
+                            : 'conic-gradient(from 0deg, #FDE047, #F472B6, #FFFFFF, #FDE047)',
+                    }}
+                  />
+                  <span className="relative h-full w-full overflow-hidden rounded-full border-[1.5px] border-white bg-white">
+                    <img
+                      src={currentUser.avatarUrl || '/assets/avatars/user-aarav.jpg'}
+                      alt={currentUser.name || 'Account profile'}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuthSheet('/app')}
+                  className="inline-flex min-h-[36px] items-center rounded-full border border-white/30 bg-white/18 px-3.5 py-1 text-[13.5px] font-semibold text-white backdrop-blur-xs hover:bg-white/28 cursor-pointer"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthSheet('/app/profile')}
+                  aria-label="Guest avatar — sign in"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/60 bg-white shadow-xs transition-transform active:scale-95 cursor-pointer"
+                >
+                  <img
+                    src="/assets/onboarding/3d-role-user.jpg"
+                    alt="Guest avatar"
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              </>
+            )}
           </div>
         </header>
 
@@ -811,7 +888,7 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
         </div>
 
         {/* Full-Width Top Slide-Down Search Panel with Close Button */}
-        <DialogPrimitive.Root open={searchOpen} onOpenChange={setSearchOpen}>
+        <DialogPrimitive.Root open={searchOpen} modal={!isFigmaExportActive()} onOpenChange={setSearchOpen}>
           <AnimatePresence>
             {searchOpen && (
               <DialogPrimitive.Portal container={portalContainer ?? undefined} forceMount>
@@ -825,7 +902,12 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
                   />
                 </DialogPrimitive.Overlay>
 
-                <DialogPrimitive.Content asChild>
+                <DialogPrimitive.Content
+                  asChild
+                  onOpenAutoFocus={(e) => {
+                    if (isFigmaExportActive()) e.preventDefault();
+                  }}
+                >
                   <motion.div
                     aria-label="Search nearby services"
                     initial={reducedMotion ? false : { y: '-100%' }}
@@ -1363,7 +1445,7 @@ export function CustomerHomePage({ routeCategory }: { routeCategory?: ServiceCat
                         src={provider.avatarUrl || leadListingImage}
                         alt={provider.displayName}
                         className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.05]"
-                        loading="lazy"
+                        loading={isFigmaExportActive() ? 'eager' : 'lazy'}
                       />
 
                       <div

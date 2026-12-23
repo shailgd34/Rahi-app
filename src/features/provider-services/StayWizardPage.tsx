@@ -51,7 +51,19 @@ const STAY_AMENITIES = [
   { id: 'Hot Water', label: 'Hot water', icon: Droplets },
 ];
 
-export function StayWizardPage() {
+interface StayWizardExportProps {
+  exportStepIdx?: number;
+  exportMoreOpen?: boolean;
+  exportAiOpen?: boolean;
+  exportPhotos?: CapturedPhoto[];
+}
+
+export function StayWizardPage({
+  exportStepIdx,
+  exportMoreOpen = false,
+  exportAiOpen = false,
+  exportPhotos,
+}: StayWizardExportProps = {}) {
   const { id: editListingId } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -81,8 +93,10 @@ export function StayWizardPage() {
   const savedDraft = !editListingId ? listingDrafts.stay : undefined;
 
   // 0 = Step 2 of 4 (Details & Amenities), 1 = Step 3 of 4 (Photos), 2 = Step 4 of 4 (Preview & Publish)
-  const [stepIdx, setStepIdx] = useState<number>(() => Math.min(2, savedDraft?.step ?? 0));
-  const [aiOpen, setAiOpen] = useState(false);
+  const [stepIdx, setStepIdx] = useState<number>(() =>
+    exportStepIdx ?? Math.min(2, savedDraft?.step ?? 0),
+  );
+  const [aiOpen, setAiOpen] = useState(exportAiOpen);
 
   const [title, setTitle] = useState<string>(() => (savedDraft?.data.title as string) || '');
   const [propertyType, setPropertyType] = useState<StayListing['propertyType']>(
@@ -113,9 +127,9 @@ export function StayWizardPage() {
   const [minStayLabel, setMinStayLabel] = useState<string>('1 month');
   const [amenities, setAmenities] = useState<string[]>(['High-speed Wi-Fi']);
   const [petsAllowed, setPetsAllowed] = useState<boolean>(false);
-  const [moreOpen, setMoreOpen] = useState<boolean>(false);
+  const [moreOpen, setMoreOpen] = useState<boolean>(exportMoreOpen);
   const [houseRulesInput, setHouseRulesInput] = useState<string>('Visitors allowed till 9 PM');
-  const [propertyPhotos, setPropertyPhotos] = useState<CapturedPhoto[]>([]);
+  const [propertyPhotos, setPropertyPhotos] = useState<CapturedPhoto[]>(exportPhotos ?? []);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);

@@ -8,17 +8,18 @@ import { BottomNav } from '@/components/navigation/BottomNav';
 import { SideMenuDrawer } from '@/components/navigation/SideMenuDrawer';
 import { OfflineBanner, Toaster } from '@/components/ui/Overlay';
 import { LocationPickerModal } from '@/components/shared/LocationPickerModal';
+import { AuthPromptSheet } from '@/features/auth/AuthPromptSheet';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { cn } from '@/utils/cn';
 
-export function ProviderLayout() {
+export function ProviderLayout({ exportMenuOpen = false }: { exportMenuOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, switchRole } = useAuthStore();
   const { locationModalOpen, setLocationModalOpen } = useUIStore();
   const { isPhoneFrame } = useMobileFrame();
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(exportMenuOpen);
 
   const notificationsQuery = useQuery({
     queryKey: ['notifications', currentUser?.id],
@@ -93,6 +94,7 @@ export function ProviderLayout() {
 
       {showBottomNav && <BottomNav mode="provider" unreadMessages={unreadMessages} />}
       <LocationPickerModal open={locationModalOpen} onOpenChange={setLocationModalOpen} />
+      <AuthPromptSheet />
       <Toaster />
     </div>
   );

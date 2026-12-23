@@ -6,6 +6,7 @@ import {
   Bell,
   Bookmark,
   ChevronRight,
+  Gift,
   Globe,
   HelpCircle,
   KeyRound,
@@ -22,7 +23,9 @@ import {
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePaymentStore } from '@/stores/usePaymentStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ProviderModeSwitchCard } from '@/components/shared/ProviderModeSwitchCard';
 import { cn } from '@/utils/cn';
@@ -53,7 +56,8 @@ export function SideMenuDrawer({
 }: SideMenuDrawerProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout } = useAuthStore();
+  const { currentUser, isAuthenticated, intendedRole, logout } = useAuthStore();
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
   const unlockedIds = usePaymentStore((s) => s.unlockedListingIds);
   const walletBalanceMinor = usePaymentStore((s) => s.walletBalanceMinor);
   const { language, accessibility } = usePreferencesStore();
@@ -62,13 +66,24 @@ export function SideMenuDrawer({
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   const reducedMotion = accessibility.reducedMotion;
-  const walletLabel = `₹${Math.round(walletBalanceMinor / 100).toLocaleString('en-IN')}`;
-  const isProviderActive = (mode ?? currentUser?.activeRole) === 'provider';
+  const isSignedIn = Boolean(isAuthenticated && currentUser);
+  const walletLabel = isSignedIn
+    ? `₹${Math.round(walletBalanceMinor / 100).toLocaleString('en-IN')}`
+    : 'Sign in';
+  const isProviderActive = (mode ?? currentUser?.activeRole ?? intendedRole) === 'provider';
   const basePrefix = isProviderActive ? '/provider' : '/app';
   const profileRoute = isProviderActive ? '/provider/account' : '/app/profile';
 
   const goTo = (path: string) => {
     onOpenChange(false);
+    if (!isSignedIn) {
+      if (path.endsWith('/account/language')) {
+        navigate('/language');
+        return;
+      }
+      openAuthSheet(path);
+      return;
+    }
     navigate(path);
   };
 
@@ -127,6 +142,12 @@ export function SideMenuDrawer({
           to: '/provider/payments',
           icon: Receipt,
         },
+        {
+          label: 'Refer & Earn',
+          to: '/provider/account/refer',
+          meta: 'Earn ₹100',
+          icon: Gift,
+        },
       ]
     : [
         {
@@ -134,6 +155,12 @@ export function SideMenuDrawer({
           to: '/app/wallet',
           meta: walletLabel,
           icon: Wallet,
+        },
+        {
+          label: 'Refer & Earn',
+          to: '/app/account/refer',
+          meta: 'Earn ₹100',
+          icon: Gift,
         },
         {
           label: 'Saved',
@@ -185,7 +212,7 @@ export function SideMenuDrawer({
   ];
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={onOpenChange}>
       <AnimatePresence>
         {open && (
           <DialogPrimitive.Portal container={portalContainer ?? undefined} forceMount>
@@ -199,7 +226,12 @@ export function SideMenuDrawer({
               />
             </DialogPrimitive.Overlay>
 
-            <DialogPrimitive.Content asChild>
+            <DialogPrimitive.Content
+              asChild
+              onOpenAutoFocus={(e) => {
+                if (isFigmaExportActive()) e.preventDefault();
+              }}
+            >
               <motion.aside
                 aria-label="Rahi navigation menu"
                 initial={reducedMotion ? false : { x: '-100%' }}
@@ -240,20 +272,30 @@ export function SideMenuDrawer({
                 {/* Flat Profile Row */}
                 <Link
                   to={profileRoute}
-                  onClick={() => onOpenChange(false)}
+                  onClick={(e) => {
+                    onOpenChange(false);
+                    if (!isSignedIn) {
+                      e.preventDefault();
+                      openAuthSheet(profileRoute);
+                    }
+                  }}
                   className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-[#F8FAFC]"
                 >
                   <img
-                    src={currentUser?.avatarUrl || '/assets/avatars/user-aarav.jpg'}
-                    alt={currentUser?.name || 'Rahi Member'}
+                    src={
+                      isSignedIn
+                        ? currentUser?.avatarUrl || '/assets/avatars/user-aarav.jpg'
+                        : '/assets/onboarding/3d-role-user.jpg'
+                    }
+                    alt={isSignedIn ? currentUser?.name || 'User' : 'Guest avatar'}
                     className="h-12 w-12 shrink-0 rounded-full object-cover object-top bg-[#F1F5F9]"
                   />
                   <div className="min-w-0 flex-1">
                     <DialogPrimitive.Title className="truncate text-[16px] leading-[22px] font-semibold text-[#111827]">
-                      {currentUser?.name || 'Rahi Member'}
+                      {isSignedIn ? currentUser?.name : 'Guest Explorer'}
                     </DialogPrimitive.Title>
                     <DialogPrimitive.Description className="text-[14px] leading-[20px] font-medium text-[#475569]">
-                      View profile
+                      {isSignedIn ? 'View profile' : 'Sign in to continue'}
                     </DialogPrimitive.Description>
                   </div>
                   <ChevronRight size={18} strokeWidth={1.9} className="shrink-0 text-[#94A3B8]" />
@@ -398,7 +440,18 @@ export function SideMenuDrawer({
                       : 'border-t border-[#F1F5F9] px-2.5 py-2.5'
                   }
                 >
-                  {confirmLogout ? (
+                  {!isSignedIn ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false);
+                        openAuthSheet(isProviderActive ? '/provider' : '/app');
+                      }}
+                      className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#172E6E] cursor-pointer"
+                    >
+                      Sign in with Raahi
+                    </button>
+                  ) : confirmLogout ? (
                     <div className="space-y-2.5 px-3 py-2">
                       <p className="text-[14px] font-medium text-[#374151]">
                         Sign out of this session?

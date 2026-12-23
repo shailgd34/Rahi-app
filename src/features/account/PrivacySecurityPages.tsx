@@ -442,11 +442,11 @@ export function LoginDetailsPage() {
   );
 }
 
-export function ManageDevicesPage() {
+export function ManageDevicesPage({ exportConfirmOpen = false }: { exportConfirmOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const { logout } = useAuthStore();
   const queryClient = useQueryClient();
-  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(exportConfirmOpen);
 
   return (
     <div className="min-h-full bg-[#F5F6F8] pb-12">
@@ -503,14 +503,14 @@ export function ManageDevicesPage() {
   );
 }
 
-export function DeleteAccountPage() {
+export function DeleteAccountPage({ exportDialogOpen = false }: { exportDialogOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const { logout } = useAuthStore();
   const addToast = useUIStore((s) => s.addToast);
   const queryClient = useQueryClient();
 
-  const [confirmed, setConfirmed] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [confirmed, setConfirmed] = useState(exportDialogOpen);
+  const [dialogOpen, setDialogOpen] = useState(exportDialogOpen);
 
   return (
     <div className="min-h-full bg-[#F5F6F8] pb-12">

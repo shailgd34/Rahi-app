@@ -9,14 +9,15 @@ import {
   MoreVertical,
   RotateCcw,
   Send,
-  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
 import type { ServiceCategory, SupportedLanguage } from '@/types/domain';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { Button } from '@/components/ui/Button';
+import { AuroraOrbIcon } from './FloatingAIButton';
 import { cn } from '@/utils/cn';
 
 export interface AIDraftPatch {
@@ -36,11 +37,22 @@ export interface AIDraftPatch {
   missingFields: string[];
 }
 
+export interface ProviderAIExportState {
+  lang?: SupportedLanguage;
+  listening?: boolean;
+  sensitiveAlert?: boolean;
+  draft?: Partial<AIDraftPatch>;
+  lastHeard?: string | null;
+  menuOpen?: boolean;
+  voiceError?: string | null;
+}
+
 interface ProviderAIAssistantSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categoryHint?: ServiceCategory;
   onApplyDraft: (patch: AIDraftPatch) => void;
+  exportInitialState?: ProviderAIExportState;
 }
 
 const SENSITIVE_PATTERN = /\b\d{12}\b|\botp\b|aadhaar\s*\d{4}/i;
@@ -126,25 +138,35 @@ export function ProviderAIAssistantSheet({
   onOpenChange,
   categoryHint,
   onApplyDraft,
+  exportInitialState,
 }: ProviderAIAssistantSheetProps) {
   const globalLang = usePreferencesStore((s) => s.language);
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const { portalContainer } = useMobileFrame();
 
-  const [assistantLang, setAssistantLang] = useState<SupportedLanguage>(globalLang || 'hi');
-  const [selectedCategory, setSelectedCategory] = useState<ServiceCategory | undefined>(
-    categoryHint,
+  const [assistantLang, setAssistantLang] = useState<SupportedLanguage>(
+    exportInitialState?.lang ?? globalLang ?? 'hi',
   );
-  const [draft, setDraft] = useState<AIDraftPatch>({
+  const [selectedCategory, setSelectedCategory] = useState<ServiceCategory | undefined>(
+    exportInitialState?.draft?.category ?? categoryHint,
+  );
+  const [draft, setDraft] = useState<AIDraftPatch>(() => ({
     category: categoryHint,
     missingFields: [],
-  });
-  const [lastHeard, setLastHeard] = useState<string | null>(null);
-  const [sensitiveAlert, setSensitiveAlert] = useState(false);
+    ...exportInitialState?.draft,
+  }));
+  const [lastHeard, setLastHeard] = useState<string | null>(
+    exportInitialState?.lastHeard ?? null,
+  );
+  const [sensitiveAlert, setSensitiveAlert] = useState(
+    Boolean(exportInitialState?.sensitiveAlert),
+  );
   const [inputText, setInputText] = useState('');
-  const [isListening, setIsListening] = useState(false);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [isListening, setIsListening] = useState(Boolean(exportInitialState?.listening));
+  const [voiceError, setVoiceError] = useState<string | null>(
+    exportInitialState?.voiceError ?? null,
+  );
+  const [menuOpen, setMenuOpen] = useState(Boolean(exportInitialState?.menuOpen));
   const [keyboardInset, setKeyboardInset] = useState(0);
   const [viewportMaxH, setViewportMaxH] = useState<number | null>(null);
 
@@ -492,10 +514,13 @@ export function ProviderAIAssistantSheet({
   const keyboardOpen = keyboardInset > 0;
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px]" />
         <DialogPrimitive.Content
+          onOpenAutoFocus={(e) => {
+            if (isFigmaExportActive()) e.preventDefault();
+          }}
           aria-describedby={undefined}
           style={{
             bottom: keyboardInset ? `${keyboardInset}px` : undefined,
@@ -509,8 +534,13 @@ export function ProviderAIAssistantSheet({
           {/* Clean Minimal Header */}
           <div className="relative flex items-center justify-between gap-2 pb-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1E3A8A]">
-                <Sparkles size={16} strokeWidth={2} />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
+                <AuroraOrbIcon
+                  disableMotion={Boolean(reducedMotion || isFigmaExportActive())}
+                  listening={isListening}
+                  sizeClassName="h-[26px] w-[26px]"
+                  gradientId="rahi-provider-header-orb"
+                />
               </span>
               <DialogPrimitive.Title className="truncate whitespace-nowrap text-[18px] leading-[24px] font-bold text-[#111827]">
                 Rahi Assistant

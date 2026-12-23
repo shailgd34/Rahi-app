@@ -294,7 +294,7 @@ export interface SavedSearch {
   createdAt: string;
 }
 
-export type PaymentPurpose = 'contact_unlock' | 'listing_publish';
+export type PaymentPurpose = 'contact_unlock' | 'listing_publish' | 'referral_reward';
 
 export type PaymentMethod = 'upi_mock' | 'card_mock' | 'wallet_mock';
 
@@ -523,4 +523,33 @@ export interface ListingFilterState {
   propertyType?: StayListing['propertyType'];
   furnishing?: StayListing['furnishing'];
   amenity?: string;
+}
+
+export type ReferralStatus = 'invited' | 'registered' | 'pending' | 'rewarded';
+
+export interface ReferralRecord {
+  id: string;
+  referrerUserId: string;
+  referredUserId?: string;
+  referredName: string;
+  referredPhoneMasked?: string;
+  referredPhoneNormalized?: string;
+  referralCode: string;
+  status: ReferralStatus;
+  rewardMinor: number;
+  createdAt: string;
+  registeredAt?: string;
+  completedBookingAt?: string;
+  rewardedAt?: string;
+  walletTransactionId?: string;
+}
+
+export interface ReferralSummary {
+  referralCode: string;
+  shareLink: string;
+  rewardPerReferralMinor: number;
+  totalEarningsMinor: number;
+  successfulReferrals: number;
+  pendingCount: number;
+  referrals: ReferralRecord[];
 }

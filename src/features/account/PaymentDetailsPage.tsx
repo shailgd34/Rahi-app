@@ -14,7 +14,7 @@ import { TextAreaField } from '@/components/ui/Input';
 import { SkeletonLoader } from '@/components/ui/Feedback';
 import { cn } from '@/utils/cn';
 
-export function PaymentDetailsPage() {
+export function PaymentDetailsPage({ exportRefundOpen = false }: { exportRefundOpen?: boolean } = {}) {
   const { txId } = useParams<{ txId: string }>();
   const location = useLocation();
   const basePrefix = location.pathname.startsWith('/provider') ? '/provider' : '/app';
@@ -23,7 +23,7 @@ export function PaymentDetailsPage() {
   const addToast = useUIStore((s) => s.addToast);
   const queryClient = useQueryClient();
 
-  const [refundOpen, setRefundOpen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(exportRefundOpen);
   const [refundReason, setRefundReason] = useState('');
 
   const txQuery = useQuery({
@@ -154,7 +154,7 @@ export function PaymentDetailsPage() {
                 </Link>
               )}
 
-              {tx.status === 'succeeded' && (
+              {tx.status === 'succeeded' && tx.purpose !== 'referral_reward' && (
                 <Button
                   variant="secondary"
                   fullWidth

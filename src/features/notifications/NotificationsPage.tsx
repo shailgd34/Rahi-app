@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isToday, isYesterday } from 'date-fns';
@@ -15,7 +15,11 @@ import { NotificationGroup } from './NotificationGroup';
 import { BottomSheet } from '@/components/ui/Overlay';
 import { SkeletonLoader } from '@/components/ui/Feedback';
 
-export function NotificationsPage() {
+export function NotificationsPage({
+  exportActionSheetOpen = false,
+}: {
+  exportActionSheetOpen?: boolean;
+} = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const basePrefix = location.pathname.startsWith('/provider') ? '/provider' : '/app';
@@ -35,6 +39,12 @@ export function NotificationsPage() {
   });
 
   const allNotifications = useMemo(() => query.data ?? [], [query.data]);
+
+  useEffect(() => {
+    if (exportActionSheetOpen && !actionItem && allNotifications.length > 0) {
+      setActionItem(allNotifications[0]!);
+    }
+  }, [exportActionSheetOpen, actionItem, allNotifications]);
 
   const filtered = useMemo(() => {
     if (activeTab === 'all') return allNotifications;

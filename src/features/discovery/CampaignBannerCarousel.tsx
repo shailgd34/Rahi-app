@@ -5,6 +5,7 @@ import { ArrowRight } from '@phosphor-icons/react';
 import type { ServiceCategory, SupportedLanguage } from '@/types/domain';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 
 interface CampaignSlide {
   id: string;
@@ -232,7 +233,7 @@ export function CampaignBannerCarousel({ category }: { category: ServiceCategory
   }, [category]);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || isFigmaExportActive()) return;
     const timer = window.setInterval(() => {
       setIndex((prev) => (prev + 1) % slides.length);
     }, 5500);

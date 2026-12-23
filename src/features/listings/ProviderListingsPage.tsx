@@ -45,7 +45,17 @@ function formatPriceWithUnit(item: Listing, language: 'en' | 'hi'): string {
   return formatted;
 }
 
-export function ProviderListingsPage() {
+export function ProviderListingsPage({
+  exportTab = 'all',
+  exportViewMode,
+  exportMenuOpen = false,
+  exportDeleteOpen = false,
+}: {
+  exportTab?: ListingStatus | 'all';
+  exportViewMode?: 'populated' | 'empty';
+  exportMenuOpen?: boolean;
+  exportDeleteOpen?: boolean;
+} = {}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -56,13 +66,19 @@ export function ProviderListingsPage() {
   const isDevPreview = Boolean(
     (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV,
   );
-  const [tab, setTab] = useState<ListingStatus | 'all'>('all');
-  const [devViewMode, setDevViewMode] = useState<'populated' | 'empty'>('populated');
+  const [tab, setTab] = useState<ListingStatus | 'all'>(exportTab);
+  const [devViewMode, setDevViewMode] = useState<'populated' | 'empty'>(
+    exportViewMode ?? 'populated',
+  );
   const [sampleOverrides, setSampleOverrides] = useState<
     Record<string, { status?: ListingStatus; deleted?: boolean }>
   >({});
-  const [menuTarget, setMenuTarget] = useState<Listing | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Listing | null>(null);
+  const [menuTarget, setMenuTarget] = useState<Listing | null>(() =>
+    exportMenuOpen ? SAMPLE_PROVIDER_LISTINGS[0]! : null,
+  );
+  const [deleteTarget, setDeleteTarget] = useState<Listing | null>(() =>
+    exportDeleteOpen ? SAMPLE_PROVIDER_LISTINGS[0]! : null,
+  );
   const [busy, setBusy] = useState(false);
 
   const providerQuery = useQuery({
@@ -92,11 +108,15 @@ export function ProviderListingsPage() {
   );
 
   const activeDataset: Listing[] = useMemo(() => {
+    if (exportViewMode === 'empty') return [];
+    if (exportViewMode === 'populated') {
+      return realListings.length > 0 ? realListings : sampleListings;
+    }
     if (isDevPreview && devViewMode === 'empty') return [];
     if (realListings.length > 0) return realListings;
     if (isDevPreview && devViewMode === 'populated') return sampleListings;
     return realListings;
-  }, [isDevPreview, devViewMode, realListings, sampleListings]);
+  }, [exportViewMode, isDevPreview, devViewMode, realListings, sampleListings]);
 
   const filtered =
     tab === 'all' ? activeDataset : activeDataset.filter((listing) => listing.status === tab);

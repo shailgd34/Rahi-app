@@ -1,6 +1,8 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ListingFilterState, SavedSearch, ServiceCategory } from '@/types/domain';
+import { withExportScope } from './exportSupport';
 
 interface DiscoveryState {
   activeCategory: ServiceCategory | 'all';
@@ -25,57 +27,64 @@ const DEFAULT_FILTERS: ListingFilterState = {
   verifiedOnly: false,
 };
 
-export const useDiscoveryStore = create<DiscoveryState>()(
-  persist(
-    (set, get) => ({
-      activeCategory: 'all',
-      viewMode: 'list',
-      filters: DEFAULT_FILTERS,
-      savedListingIds: ['lst-food-1', 'lst-stay-1'],
-      savedSearches: [],
-      setActiveCategory: (activeCategory) =>
-        set({
-          activeCategory,
-          filters: {
-            ...get().filters,
-            category: activeCategory === 'all' ? undefined : activeCategory,
-          },
-        }),
-      setViewMode: (viewMode) => set({ viewMode }),
-      updateFilters: (patch) =>
-        set({
-          filters: {
-            ...get().filters,
-            ...patch,
-          },
-        }),
-      resetFilters: () => {
-        const currentCategory = get().activeCategory;
-        set({
-          filters: {
-            ...DEFAULT_FILTERS,
-            category: currentCategory === 'all' ? undefined : currentCategory,
-          },
-        });
+const createDiscoverySlice: StateCreator<DiscoveryState> = (set, get) => ({
+  activeCategory: 'all',
+  viewMode: 'list',
+  filters: DEFAULT_FILTERS,
+  savedListingIds: ['lst-food-1', 'lst-stay-1'],
+  savedSearches: [],
+  setActiveCategory: (activeCategory) =>
+    set({
+      activeCategory,
+      filters: {
+        ...get().filters,
+        category: activeCategory === 'all' ? undefined : activeCategory,
       },
-      toggleSavedListing: (listingId) => {
-        const exists = get().savedListingIds.includes(listingId);
-        const next = exists
-          ? get().savedListingIds.filter((id) => id !== listingId)
-          : [...get().savedListingIds, listingId];
-        set({ savedListingIds: next });
-        return !exists;
-      },
-      setSavedListingIds: (savedListingIds) => set({ savedListingIds }),
-      addSavedSearch: (search) =>
-        set({ savedSearches: [search, ...get().savedSearches].slice(0, 10) }),
-      removeSavedSearch: (id) =>
-        set({ savedSearches: get().savedSearches.filter((s) => s.id !== id) }),
     }),
-    {
-      name: 'rahi-discovery-store',
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-    },
-  ),
+  setViewMode: (viewMode) => set({ viewMode }),
+  updateFilters: (patch) =>
+    set({
+      filters: {
+        ...get().filters,
+        ...patch,
+      },
+    }),
+  resetFilters: () => {
+    const currentCategory = get().activeCategory;
+    set({
+      filters: {
+        ...DEFAULT_FILTERS,
+        category: currentCategory === 'all' ? undefined : currentCategory,
+      },
+    });
+  },
+  toggleSavedListing: (listingId) => {
+    const exists = get().savedListingIds.includes(listingId);
+    const next = exists
+      ? get().savedListingIds.filter((id) => id !== listingId)
+      : [...get().savedListingIds, listingId];
+    set({ savedListingIds: next });
+    return !exists;
+  },
+  setSavedListingIds: (savedListingIds) => set({ savedListingIds }),
+  addSavedSearch: (search) =>
+    set({ savedSearches: [search, ...get().savedSearches].slice(0, 10) }),
+  removeSavedSearch: (id) =>
+    set({ savedSearches: get().savedSearches.filter((s) => s.id !== id) }),
+});
+
+const useRawDiscoveryStore = create<DiscoveryState>()(
+  persist(createDiscoverySlice, {
+    name: 'rahi-discovery-store',
+    version: 1,
+    storage: createJSONStorage(() => localStorage),
+  }),
 );
+
+export const useDiscoveryStore = withExportScope(useRawDiscoveryStore, 'discovery');
+
+export function createIsolatedDiscoveryStore(patch?: Partial<DiscoveryState>) {
+  const store = createStore<DiscoveryState>()(createDiscoverySlice);
+  if (patch) store.setState(patch);
+  return store;
+}

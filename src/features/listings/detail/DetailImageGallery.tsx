@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { motion } from 'motion/react';
 import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Share2, X } from 'lucide-react';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
 
 interface DetailImageGalleryProps {
@@ -166,10 +167,13 @@ export function DetailImageGallery({
       </div>
 
       {/* Full-Screen Image Lightbox */}
-      <DialogPrimitive.Root open={galleryOpen} onOpenChange={onGalleryOpenChange}>
+      <DialogPrimitive.Root open={galleryOpen} modal={!isFigmaExportActive()} onOpenChange={onGalleryOpenChange}>
         <DialogPrimitive.Portal container={portalContainer ?? undefined}>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#0F172A]/95" />
           <DialogPrimitive.Content
+            onOpenAutoFocus={(e) => {
+              if (isFigmaExportActive()) e.preventDefault();
+            }}
             aria-label={`${title} full-screen gallery`}
             className="fixed inset-0 z-50 flex flex-col justify-between p-4 focus:outline-none"
           >

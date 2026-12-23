@@ -47,6 +47,14 @@ import type { CallScreenMode } from './CallScreensOverlay';
 import { BottomSheet } from '@/components/ui/Overlay';
 import { cn } from '@/utils/cn';
 
+export type ChatThreadExportOverlay =
+  | 'messageAction'
+  | 'attachmentSheet'
+  | 'attachmentPreview'
+  | 'moreMenu'
+  | 'providerProfile'
+  | 'voiceRecorder';
+
 interface ChatThreadViewProps {
   conversation: Conversation;
   messages: Message[];
@@ -77,6 +85,7 @@ interface ChatThreadViewProps {
   onOpenSettings: () => void;
   onCopyText: (text: string) => void;
   showBackOnDesktop?: boolean;
+  exportThreadOverlay?: ChatThreadExportOverlay;
 }
 
 export function ChatThreadView({
@@ -98,22 +107,37 @@ export function ChatThreadView({
   onOpenSettings,
   onCopyText,
   showBackOnDesktop = false,
+  exportThreadOverlay,
 }: ChatThreadViewProps) {
   const { isPhoneFrame } = useMobileFrame();
   const readReceiptsEnabled = useCommunicationStore((s) => s.readReceiptsEnabled);
   const showServicePreview = useCommunicationStore((s) => s.showServicePreview);
 
-  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(exportThreadOverlay === 'voiceRecorder');
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(true);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [editingMsg, setEditingMsg] = useState<Message | null>(null);
-  const [selectedMsg, setSelectedMsg] = useState<Message | null>(null);
-  const [attachmentSheetOpen, setAttachmentSheetOpen] = useState(false);
-  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
+  const [selectedMsg, setSelectedMsg] = useState<Message | null>(() =>
+    exportThreadOverlay === 'messageAction' ? (messages[0] ?? null) : null,
+  );
+  const [attachmentSheetOpen, setAttachmentSheetOpen] = useState(
+    exportThreadOverlay === 'attachmentSheet',
+  );
+  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(
+    exportThreadOverlay === 'attachmentPreview' ? '/assets/food/food-thali.jpg' : null,
+  );
   const [viewingImage, setViewingImage] = useState<{ url: string; caption?: string } | null>(null);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [profileSheetOpen, setProfileSheetOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(exportThreadOverlay === 'moreMenu');
+  const [profileSheetOpen, setProfileSheetOpen] = useState(
+    exportThreadOverlay === 'providerProfile',
+  );
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (exportThreadOverlay === 'messageAction' && !selectedMsg && messages.length > 0) {
+      setSelectedMsg(messages[0]!);
+    }
+  }, [exportThreadOverlay, selectedMsg, messages]);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);

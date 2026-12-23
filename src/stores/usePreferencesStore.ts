@@ -1,4 +1,5 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type {
   AccessibilityPreferences,
@@ -7,6 +8,7 @@ import type {
   ThemePreference,
 } from '@/types/domain';
 import i18n from '@/locales/i18n';
+import { isFigmaExportActive, withExportScope } from './exportSupport';
 
 interface PreferencesState {
   language: SupportedLanguage;
@@ -43,51 +45,60 @@ const DEFAULT_NOTIFS: NotificationPreferences = {
   nearbyRadiusKm: 5,
 };
 
-export const usePreferencesStore = create<PreferencesState>()(
-  persist(
-    (set, get) => ({
+const createPreferencesSlice: StateCreator<PreferencesState> = (set, get) => ({
+  language: 'en',
+  theme: 'light',
+  accessibility: DEFAULT_A11Y,
+  notifications: DEFAULT_NOTIFS,
+  setLanguage: (language) => {
+    if (!isFigmaExportActive()) {
+      void i18n.changeLanguage(language);
+      document.documentElement.lang = language;
+    }
+    set({
+      language,
+      accessibility: {
+        ...get().accessibility,
+        preferredVoiceLang: language,
+      },
+    });
+  },
+  setTheme: (theme) => set({ theme }),
+  updateAccessibility: (patch) =>
+    set({
+      accessibility: {
+        ...get().accessibility,
+        ...patch,
+      },
+    }),
+  updateNotifications: (patch) =>
+    set({
+      notifications: {
+        ...get().notifications,
+        ...patch,
+      },
+    }),
+  resetPreferences: () =>
+    set({
       language: 'en',
       theme: 'light',
       accessibility: DEFAULT_A11Y,
       notifications: DEFAULT_NOTIFS,
-      setLanguage: (language) => {
-        void i18n.changeLanguage(language);
-        document.documentElement.lang = language;
-        set({
-          language,
-          accessibility: {
-            ...get().accessibility,
-            preferredVoiceLang: language,
-          },
-        });
-      },
-      setTheme: (theme) => set({ theme }),
-      updateAccessibility: (patch) =>
-        set({
-          accessibility: {
-            ...get().accessibility,
-            ...patch,
-          },
-        }),
-      updateNotifications: (patch) =>
-        set({
-          notifications: {
-            ...get().notifications,
-            ...patch,
-          },
-        }),
-      resetPreferences: () =>
-        set({
-          language: 'en',
-          theme: 'light',
-          accessibility: DEFAULT_A11Y,
-          notifications: DEFAULT_NOTIFS,
-        }),
     }),
-    {
-      name: 'rahi-preferences-store',
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-    },
-  ),
+});
+
+const useRawPreferencesStore = create<PreferencesState>()(
+  persist(createPreferencesSlice, {
+    name: 'rahi-preferences-store',
+    version: 1,
+    storage: createJSONStorage(() => localStorage),
+  }),
 );
+
+export const usePreferencesStore = withExportScope(useRawPreferencesStore, 'preferences');
+
+export function createIsolatedPreferencesStore(patch?: Partial<PreferencesState>) {
+  const store = createStore<PreferencesState>()(createPreferencesSlice);
+  if (patch) store.setState(patch);
+  return store;
+}

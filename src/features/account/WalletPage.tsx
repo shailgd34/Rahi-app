@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Receipt } from 'lucide-react';
+import { ChevronRight, Gift, Receipt } from 'lucide-react';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
@@ -51,6 +51,27 @@ export function WalletPage() {
           </div>
         </section>
 
+        {/* Refer & Earn Promo Row */}
+        <Link
+          to={`${basePrefix}/account/refer`}
+          className="flex items-center justify-between gap-3 rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)] transition-colors hover:bg-[#F8FAFC]"
+        >
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#EFF6FF] text-[#1E3A8A]">
+              <Gift size={21} strokeWidth={1.9} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[15.5px] font-semibold text-[#111827]">
+                Refer & Earn ₹100
+              </p>
+              <p className="text-[13.5px] text-[#475569]">
+                Invite friends and earn rewards in your wallet
+              </p>
+            </div>
+          </div>
+          <ChevronRight size={18} className="shrink-0 text-[#475569]" />
+        </Link>
+
         {/* Recent Transactions */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
@@ -83,8 +104,19 @@ export function WalletPage() {
                     className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#F8FAFC]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#F5F6F8] text-[#111827]">
-                        <Receipt size={20} strokeWidth={1.75} />
+                      <span
+                        className={cn(
+                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]',
+                          tx.purpose === 'referral_reward'
+                            ? 'bg-[#ECFDF5] text-[#15803D]'
+                            : 'bg-[#F5F6F8] text-[#111827]',
+                        )}
+                      >
+                        {tx.purpose === 'referral_reward' ? (
+                          <Gift size={19} strokeWidth={1.85} />
+                        ) : (
+                          <Receipt size={20} strokeWidth={1.75} />
+                        )}
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-[15px] font-medium text-[#111827]">
@@ -98,7 +130,15 @@ export function WalletPage() {
 
                     <div className="flex shrink-0 items-center gap-2">
                       <div className="text-right">
-                        <p className="text-[15px] font-semibold text-[#111827] tabular-nums">
+                        <p
+                          className={cn(
+                            'text-[15px] font-semibold tabular-nums',
+                            tx.purpose === 'referral_reward'
+                              ? 'text-[#15803D]'
+                              : 'text-[#111827]',
+                          )}
+                        >
+                          {tx.purpose === 'referral_reward' ? '+' : ''}
                           {formatCurrencyMinor(tx.amountMinor, tx.currency, language)}
                         </p>
                         <p
@@ -111,7 +151,9 @@ export function WalletPage() {
                                 : 'text-[#475569]',
                           )}
                         >
-                          {tx.status.replace('_', ' ')}
+                          {tx.purpose === 'referral_reward'
+                            ? 'Credited'
+                            : tx.status.replace('_', ' ')}
                         </p>
                       </div>
                       <ChevronRight size={18} className="text-[#475569]" />

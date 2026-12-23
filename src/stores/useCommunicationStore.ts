@@ -1,5 +1,7 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { withExportScope } from './exportSupport';
 
 interface CommunicationState {
   activeConversationId: string | null;
@@ -13,33 +15,43 @@ interface CommunicationState {
   setShowServicePreview: (show: boolean) => void;
 }
 
-export const useCommunicationStore = create<CommunicationState>()(
-  persist(
-    (set, get) => ({
-      activeConversationId: null,
-      messageDrafts: {},
-      readReceiptsEnabled: true,
-      showServicePreview: true,
-      setActiveConversationId: (activeConversationId) => set({ activeConversationId }),
-      setMessageDraft: (conversationId, text) =>
-        set({
-          messageDrafts: {
-            ...get().messageDrafts,
-            [conversationId]: text,
-          },
-        }),
-      clearMessageDraft: (conversationId) => {
-        const next = { ...get().messageDrafts };
-        delete next[conversationId];
-        set({ messageDrafts: next });
+const createCommunicationSlice: StateCreator<CommunicationState> = (set, get) => ({
+  activeConversationId: null,
+  messageDrafts: {},
+  readReceiptsEnabled: true,
+  showServicePreview: true,
+  setActiveConversationId: (activeConversationId) => set({ activeConversationId }),
+  setMessageDraft: (conversationId, text) =>
+    set({
+      messageDrafts: {
+        ...get().messageDrafts,
+        [conversationId]: text,
       },
-      setReadReceiptsEnabled: (readReceiptsEnabled) => set({ readReceiptsEnabled }),
-      setShowServicePreview: (showServicePreview) => set({ showServicePreview }),
     }),
-    {
-      name: 'rahi-communication-store',
-      version: 2,
-      storage: createJSONStorage(() => localStorage),
-    },
-  ),
+  clearMessageDraft: (conversationId) => {
+    const next = { ...get().messageDrafts };
+    delete next[conversationId];
+    set({ messageDrafts: next });
+  },
+  setReadReceiptsEnabled: (readReceiptsEnabled) => set({ readReceiptsEnabled }),
+  setShowServicePreview: (showServicePreview) => set({ showServicePreview }),
+});
+
+const useRawCommunicationStore = create<CommunicationState>()(
+  persist(createCommunicationSlice, {
+    name: 'rahi-communication-store',
+    version: 2,
+    storage: createJSONStorage(() => localStorage),
+  }),
 );
+
+export const useCommunicationStore = withExportScope(
+  useRawCommunicationStore,
+  'communication',
+);
+
+export function createIsolatedCommunicationStore(patch?: Partial<CommunicationState>) {
+  const store = createStore<CommunicationState>()(createCommunicationSlice);
+  if (patch) store.setState(patch);
+  return store;
+}

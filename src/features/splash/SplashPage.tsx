@@ -1,21 +1,24 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAnimate } from 'motion/react';
+import { motion, useAnimate } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { isProfileComplete } from '@/features/auth/profileCompleteness';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import {
+  RAHI_MARK_LEG_PATH,
+  RAHI_MARK_STEM_PATH,
+  RAHI_MARK_TOP_PATH,
+  RAHI_MARK_VIEWBOX,
+} from '@/components/shared/BrandLogo';
 
 interface SplashPageProps {
-  /** When true (e.g. on Screen Board), renders the final aligned brand composition statically */
+  /** When true (e.g. on Screen Board / Figma Export), renders the final aligned brand composition statically */
   staticFrame?: boolean;
 }
 
-const WORDMARK_CHARS = [
-  { key: 'R', clip: 'inset(0 71% 0 0%)' },
-  { key: 'a', clip: 'inset(0 41.5% 0 29%)' },
-  { key: 'h', clip: 'inset(0 12% 0 58.5%)' },
-  { key: 'i', clip: 'inset(0 0% 0 88%)' },
-] as const;
+const WORDMARK_LETTERS = ['R', 'a', 'a', 'h', 'i'] as const;
+const BOUNCY_BALLS = [0, 1, 2] as const;
 
 let hasAnimatedLaunchSplash = false;
 
@@ -23,12 +26,24 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
-  const { isAuthenticated, currentUser, onboardingCompleted, languageSelected, intendedRole } = useAuthStore();
+  const {
+    isAuthenticated,
+    currentUser,
+    onboardingCompleted,
+    languageSelected,
+    selectedCategories,
+    intendedRole,
+  } = useAuthStore();
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const isReplay = searchParams.get('replay') === '1';
 
   const [scope, animate] = useAnimate();
-  const hasStartedRef = useRef(false);
+
+  const prefersReduced =
+    reducedMotion ||
+    (typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
     if (staticFrame) return;
@@ -39,87 +54,111 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
     const resolveDestination = () => {
       if (isReplay) return '/onboarding';
       if (isAuthenticated && currentUser) {
-        if (!currentUser.profileCompleted) return '/setup';
+        if (!isProfileComplete(currentUser)) return '/complete-profile';
         return currentUser.activeRole === 'provider' ? '/provider' : '/app';
       }
       if (onboardingCompleted) {
-        if (!intendedRole) return '/role-choice';
-        return languageSelected ? '/auth' : '/language';
+        if (!languageSelected) return '/language';
+        if (selectedCategories.length === 0) return '/role';
+        return intendedRole === 'provider' ? '/provider' : '/app';
       }
       return '/onboarding';
     };
-
-    const prefersReduced =
-      reducedMotion ||
-      (typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     const alreadyPlayedThisLaunch = hasAnimatedLaunchSplash && !isReplay;
 
     const runSplash = async () => {
       if (prefersReduced || alreadyPlayedThisLaunch) {
         activeControls = animate([
-          ['[data-splash="favicon"]', { scale: 0.9, y: -50, opacity: 1 }, { duration: 0.25 }],
+          ['[data-splash="favicon"]', { scale: 0.9, y: -48, opacity: 1 }, { duration: 0.25 }],
+          ['[data-splash="part-top"]', { opacity: 1, x: 0, y: 0, scale: 1 }, { duration: 0.2, at: 0 }],
+          ['[data-splash="part-stem"]', { opacity: 1, x: 0, y: 0, scale: 1 }, { duration: 0.2, at: 0 }],
+          ['[data-splash="part-leg"]', { opacity: 1, x: 0, y: 0, scale: 1 }, { duration: 0.2, at: 0 }],
           ['[data-splash="char-0"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="char-1"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="char-2"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="char-3"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
+          ['[data-splash="char-4"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="tagline"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
-          ['[data-splash="stage"]', { opacity: 1 }, { duration: 0.35, at: 0.25 }],
+          ['[data-splash="loader"]', { opacity: 1 }, { duration: 0.25, at: 0.15 }],
+          ['[data-splash="stage"]', { opacity: 1 }, { duration: 0.45, at: 0.25 }],
         ]);
       } else {
-        hasStartedRef.current = true;
         activeControls = animate([
-          // Stage 01 (0ms -> 750ms): Favicon grows cleanly from centre (scale 0 -> 1)
+          // Stage 01 (0ms -> 840ms): 3 geometric strokes assemble crisply into the Raahi lettermark
           [
             '[data-splash="favicon"]',
-            { scale: [0, 1], y: 0, opacity: 1 },
-            { duration: 0.75, ease: [0.22, 1, 0.36, 1] },
+            { opacity: [0.95, 1], scale: [0.92, 1], y: [0, 0] },
+            { duration: 0.72, ease: [0.22, 1, 0.36, 1] },
           ],
-          // Stage 02 (750ms -> 1450ms): Continuous scale down & upward shift
+          [
+            '[data-splash="part-top"]',
+            { opacity: [0, 1], x: [-24, 0], y: [-8, 0], scale: [0.88, 1] },
+            { duration: 0.56, ease: [0.22, 1, 0.36, 1], at: 0 },
+          ],
+          [
+            '[data-splash="part-stem"]',
+            { opacity: [0, 1], y: [22, 0], scale: [0.9, 1] },
+            { duration: 0.56, ease: [0.22, 1, 0.36, 1], at: 0.14 },
+          ],
+          [
+            '[data-splash="part-leg"]',
+            { opacity: [0, 1], x: [-14, 0], y: [-14, 0], scale: [0.82, 1] },
+            { duration: 0.52, ease: [0.22, 1, 0.36, 1], at: 0.28 },
+          ],
+          [
+            '[data-splash="glow"]',
+            { opacity: [0, 0.42, 0], scale: [0.72, 1.25] },
+            { duration: 0.65, ease: 'easeOut', at: 0.42 },
+          ],
+          // Stage 02 (840ms -> 1460ms): Unified mark pulses smoothly and lifts for wordmark
           [
             '[data-splash="favicon"]',
-            { scale: 0.9, y: -50 },
-            { duration: 0.7, ease: 'easeInOut', at: 0.75 },
+            { scale: [1, 1.04, 0.9], y: [0, -6, -48] },
+            { duration: 0.62, ease: [0.22, 1, 0.36, 1], at: 0.84 },
           ],
-          // Stage 03 (1250ms start, 100ms stagger, 450ms each): R -> a -> h -> i masked upward reveal
+          // Stage 03 (1260ms start, 75ms stagger): R -> a -> a -> h -> i rise cleanly into position
           [
             '[data-splash="char-0"]',
-            { opacity: [0, 1], y: [14, 0] },
-            { duration: 0.45, ease: [0.22, 1, 0.36, 1], at: 1.25 },
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.38, ease: [0.22, 1, 0.36, 1], at: 1.26 },
           ],
           [
             '[data-splash="char-1"]',
-            { opacity: [0, 1], y: [14, 0] },
-            { duration: 0.45, ease: [0.22, 1, 0.36, 1], at: 1.35 },
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.38, ease: [0.22, 1, 0.36, 1], at: 1.335 },
           ],
           [
             '[data-splash="char-2"]',
-            { opacity: [0, 1], y: [14, 0] },
-            { duration: 0.45, ease: [0.22, 1, 0.36, 1], at: 1.45 },
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.38, ease: [0.22, 1, 0.36, 1], at: 1.41 },
           ],
           [
             '[data-splash="char-3"]',
-            { opacity: [0, 1], y: [14, 0] },
-            { duration: 0.45, ease: [0.22, 1, 0.36, 1], at: 1.55 },
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.38, ease: [0.22, 1, 0.36, 1], at: 1.485 },
           ],
-          // Stage 04 (2050ms -> 2600ms): "A Helping Hand" tagline gentle upward fade
+          [
+            '[data-splash="char-4"]',
+            { opacity: [0, 1], y: [18, 0] },
+            { duration: 0.38, ease: [0.22, 1, 0.36, 1], at: 1.56 },
+          ],
+          // Stage 04 (1900ms -> 2380ms): "Har Kadam, Aapke Saath." tagline upward fade
           [
             '[data-splash="tagline"]',
-            { opacity: [0, 1], y: [22, 0] },
-            { duration: 0.55, ease: [0.22, 1, 0.36, 1], at: 2.05 },
+            { opacity: [0, 1], y: [20, 0] },
+            { duration: 0.48, ease: [0.22, 1, 0.36, 1], at: 1.9 },
           ],
-          // Stage 05 (2600ms -> 5100ms): Hold brand composition & run white bottom loading circle for 2.5s
+          // Stage 05 (2350ms -> 4600ms): Reveal bouncy balls loader and hold while bouncing
           [
             '[data-splash="loader"]',
             { opacity: [0, 1] },
-            { duration: 0.3, ease: 'easeOut', at: 2.6 },
+            { duration: 0.28, ease: 'easeOut', at: 2.35 },
           ],
           [
-            '[data-splash="spinner"]',
-            { rotate: [0, 900] },
-            { duration: 2.5, ease: 'linear', at: 2.6 },
+            '[data-splash="loader"]',
+            { opacity: [1, 1] },
+            { duration: 2.0, ease: 'linear', at: 2.63 },
           ],
         ]);
       }
@@ -150,8 +189,9 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
     currentUser,
     onboardingCompleted,
     languageSelected,
+    selectedCategories.length,
     intendedRole,
-    reducedMotion,
+    prefersReduced,
   ]);
 
   return (
@@ -159,96 +199,141 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
       ref={scope}
       id={staticFrame ? undefined : 'main-content'}
       aria-label={t('splash.loadingLabel')}
-      className="relative flex min-h-full w-full items-center justify-center bg-[#1E3A8A] px-5 select-none"
+      className="relative flex flex-1 min-h-full w-full items-center justify-center bg-[#1E3A8A] px-5 select-none overflow-hidden"
     >
-      {/* Fixed composition container preventing layout shift across all 5 stages */}
+      {/* Subtle radial depth glow behind logo mark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 42%, rgba(96, 165, 250, 0.22) 0%, rgba(37, 99, 235, 0.14) 30%, transparent 65%)',
+        }}
+      />
+
+      {/* Fixed composition container preventing layout shift across all stages */}
       <div
         data-splash="stage"
-        className="relative flex h-[260px] w-[260px] flex-col items-center justify-center"
+        className="relative flex h-[270px] w-[280px] flex-col items-center justify-center"
       >
-        {/* Original white favicon centered at t=0, settles at scale 0.9 / y -50px */}
-        <img
-          data-splash="favicon"
-          src="/logo/rahi-icon-white.png"
-          alt="Rahi"
-          style={{
-            transformOrigin: 'center',
-            transform: staticFrame ? 'translateY(-50px) scale(0.9)' : 'translateY(0px) scale(0)',
-            opacity: 1,
-          }}
-          className="h-[126px] w-auto object-contain"
+        <div
+          data-splash="glow"
+          aria-hidden="true"
+          style={{ opacity: 0, transform: 'translateY(-16px) scale(0.7)' }}
+          className="pointer-events-none absolute h-36 w-36 rounded-full bg-white/25 blur-2xl"
         />
 
-        {/* Fixed anchor underneath settled favicon for original wordmark & tagline */}
-        <div className="absolute inset-x-0 top-[148px] flex flex-col items-center">
-          {/* Original Rahi wordmark masked per character (R -> a -> h -> i) */}
-          <div
-            aria-label="Rahi"
-            className="relative h-[62px] w-[164px] overflow-hidden"
+        {/* 3-Path Geometric Raahi Lettermark */}
+        <div
+          data-splash="favicon"
+          style={{
+            transformOrigin: 'center',
+            transform: staticFrame ? 'translateY(-48px) scale(0.9)' : 'translateY(0px) scale(0.92)',
+            opacity: 1,
+          }}
+          className="relative flex items-center justify-center"
+        >
+          <svg
+            viewBox={RAHI_MARK_VIEWBOX}
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="Raahi"
+            className="h-[116px] w-auto overflow-visible"
           >
-            {WORDMARK_CHARS.map((ch, idx) => (
-              <img
-                key={ch.key}
+            <path
+              data-splash="part-top"
+              d={RAHI_MARK_TOP_PATH}
+              fill="#FFFFFF"
+              style={{ transformOrigin: 'center', opacity: staticFrame ? 1 : 0 }}
+            />
+            <path
+              data-splash="part-stem"
+              d={RAHI_MARK_STEM_PATH}
+              fill="#FFFFFF"
+              style={{ transformOrigin: 'center', opacity: staticFrame ? 1 : 0 }}
+            />
+            <path
+              data-splash="part-leg"
+              d={RAHI_MARK_LEG_PATH}
+              fill="#FFFFFF"
+              style={{ transformOrigin: 'center', opacity: staticFrame ? 1 : 0 }}
+            />
+          </svg>
+        </div>
+
+        {/* Fixed anchor underneath settled mark for wordmark & tagline */}
+        <div className="absolute inset-x-0 top-[148px] flex flex-col items-center text-center">
+          <div
+            aria-label="Raahi"
+            className="flex items-baseline justify-center overflow-hidden"
+            style={{ fontFamily: 'var(--rahi-font-heading)' }}
+          >
+            {WORDMARK_LETTERS.map((ch, idx) => (
+              <span
+                key={`${ch}-${idx}`}
                 data-splash={`char-${idx}`}
-                src="/logo/rahi-wordmark-white.png"
-                alt={idx === 0 ? 'Rahi' : ''}
-                aria-hidden={idx > 0}
                 style={{
-                  clipPath: ch.clip,
                   opacity: staticFrame ? 1 : 0,
-                  transform: staticFrame ? 'translateY(0px)' : 'translateY(14px)',
+                  transform: staticFrame ? 'translateY(0px)' : 'translateY(18px)',
                 }}
-                className="absolute inset-0 h-full w-full object-contain"
-              />
+                className="inline-block text-[46px] leading-[52px] font-extrabold tracking-[-0.03em] text-white"
+              >
+                {ch}
+              </span>
             ))}
           </div>
 
-          {/* Tagline in Plus Jakarta Sans with overflow-hidden upward mask */}
-          <div className="mt-2.5 overflow-hidden">
+          <div className="mt-1.5 overflow-hidden">
             <p
               data-splash="tagline"
               style={{
                 opacity: staticFrame ? 1 : 0,
-                transform: staticFrame ? 'translateY(0px)' : 'translateY(22px)',
+                transform: staticFrame ? 'translateY(0px)' : 'translateY(20px)',
               }}
-              className="text-[16px] leading-[24px] font-medium tracking-[0.01em] text-white"
+              className="whitespace-nowrap text-[16px] leading-[24px] font-medium tracking-[0.015em] text-white/90"
             >
-              A Helping Hand
+              Har Kadam, Aapke Saath.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Bottom white circular loader appearing after the brand reveal */}
+      {/* Bottom Bouncy Balls Loader */}
       {!staticFrame && (
         <div
           data-splash="loader"
           aria-hidden="true"
           style={{ opacity: 0 }}
-          className="absolute inset-x-0 bottom-14 flex justify-center"
+          className="absolute inset-x-0 bottom-14 flex items-center justify-center gap-2.5"
         >
-          <svg
-            data-splash="spinner"
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            style={{ transformOrigin: 'center' }}
-          >
-            <circle
-              cx="14"
-              cy="14"
-              r="11"
-              stroke="rgba(255,255,255,0.22)"
-              strokeWidth="2.5"
+          {BOUNCY_BALLS.map((idx) => (
+            <motion.span
+              key={idx}
+              className="h-3 w-3 rounded-full bg-white shadow-[0_2px_8px_rgba(255,255,255,0.35)]"
+              animate={
+                prefersReduced
+                  ? undefined
+                  : {
+                      y: [0, -12, 0],
+                      scaleX: [1, 0.92, 1.12, 1],
+                      scaleY: [1, 1.1, 0.86, 1],
+                      opacity: [0.65, 1, 0.65],
+                    }
+              }
+              transition={
+                prefersReduced
+                  ? undefined
+                  : {
+                      duration: 0.72,
+                      repeat: Infinity,
+                      repeatDelay: 0.14,
+                      delay: idx * 0.14,
+                      ease: [0.34, 1.56, 0.64, 1],
+                    }
+              }
             />
-            <path
-              d="M14 3a11 11 0 0 1 11 11"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
+          ))}
         </div>
       )}
     </main>

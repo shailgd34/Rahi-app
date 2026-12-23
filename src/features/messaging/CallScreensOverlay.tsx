@@ -9,6 +9,7 @@ import {
   VideoCameraSlash,
 } from '@phosphor-icons/react';
 import { formatDurationSeconds } from './chatUtils';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
 
 export type CallScreenMode = 'incoming-audio' | 'incoming-video' | 'audio' | 'video';
@@ -45,8 +46,8 @@ export function CallScreensOverlay({
   const isVideo = mode === 'video';
 
   useEffect(() => {
-    if (isIncoming) {
-      setElapsedSec(0);
+    if (isIncoming || isFigmaExportActive()) {
+      setElapsedSec(isIncoming ? 0 : 18);
       return;
     }
     const id = window.setInterval(() => {

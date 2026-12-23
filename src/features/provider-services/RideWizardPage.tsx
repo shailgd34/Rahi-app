@@ -39,7 +39,19 @@ const VEHICLE_CHOICE_CARDS: Array<{
   { id: 'bike', label: 'Bike', mappedType: 'suv' },
 ];
 
-export function RideWizardPage() {
+interface RideWizardExportProps {
+  exportStepIdx?: number;
+  exportMoreOpen?: boolean;
+  exportAiOpen?: boolean;
+  exportPhotos?: CapturedPhoto[];
+}
+
+export function RideWizardPage({
+  exportStepIdx,
+  exportMoreOpen = false,
+  exportAiOpen = false,
+  exportPhotos,
+}: RideWizardExportProps = {}) {
   const { id: editListingId } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -73,8 +85,10 @@ export function RideWizardPage() {
   );
 
   // 0 = Step 2 of 4 (Details & Vehicle), 1 = Step 3 of 4 (Photos), 2 = Step 4 of 4 (Preview & Publish)
-  const [stepIdx, setStepIdx] = useState<number>(() => Math.min(2, savedDraft?.step ?? 0));
-  const [aiOpen, setAiOpen] = useState(false);
+  const [stepIdx, setStepIdx] = useState<number>(() =>
+    exportStepIdx ?? Math.min(2, savedDraft?.step ?? 0),
+  );
+  const [aiOpen, setAiOpen] = useState(exportAiOpen);
 
   const [originId, setOriginId] = useState<string>(
     () =>
@@ -103,12 +117,12 @@ export function RideWizardPage() {
   const [acAvailable, setAcAvailable] = useState<boolean>(true);
   const [luggagePolicy, setLuggagePolicy] =
     useState<RideListing['luggagePolicy']>('medium_suitcase');
-  const [moreOpen, setMoreOpen] = useState<boolean>(false);
+  const [moreOpen, setMoreOpen] = useState<boolean>(exportMoreOpen);
   const [smokingAllowed, setSmokingAllowed] = useState<boolean>(false);
   const [petsAllowed, setPetsAllowed] = useState<boolean>(false);
   const [driverNotes, setDriverNotes] = useState<string>('');
   const [docPhotos, setDocPhotos] = useState<CapturedPhoto[]>([]);
-  const [vehiclePhotos, setVehiclePhotos] = useState<CapturedPhoto[]>([]);
+  const [vehiclePhotos, setVehiclePhotos] = useState<CapturedPhoto[]>(exportPhotos ?? []);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);

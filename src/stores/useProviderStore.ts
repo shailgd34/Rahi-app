@@ -1,6 +1,8 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ServiceCategory } from '@/types/domain';
+import { withExportScope } from './exportSupport';
 
 interface ListingDraft {
   id?: string;
@@ -51,42 +53,49 @@ const DEFAULT_ONBOARDING: ProviderOnboardingDraft = {
   declarationsAccepted: false,
 };
 
-export const useProviderStore = create<ProviderState>()(
-  persist(
-    (set, get) => ({
-      onboardingDraft: DEFAULT_ONBOARDING,
-      listingDrafts: {},
-      updateOnboardingDraft: (patch) =>
-        set({
-          onboardingDraft: {
-            ...get().onboardingDraft,
-            ...patch,
-          },
-        }),
-      resetOnboardingDraft: () => set({ onboardingDraft: DEFAULT_ONBOARDING }),
-      saveListingDraft: (category, step, data, id) =>
-        set({
-          listingDrafts: {
-            ...get().listingDrafts,
-            [category]: {
-              id,
-              category,
-              step,
-              data,
-              updatedAt: new Date().toISOString(),
-            },
-          },
-        }),
-      clearListingDraft: (category) => {
-        const next = { ...get().listingDrafts };
-        delete next[category];
-        set({ listingDrafts: next });
+const createProviderSlice: StateCreator<ProviderState> = (set, get) => ({
+  onboardingDraft: DEFAULT_ONBOARDING,
+  listingDrafts: {},
+  updateOnboardingDraft: (patch) =>
+    set({
+      onboardingDraft: {
+        ...get().onboardingDraft,
+        ...patch,
       },
     }),
-    {
-      name: 'rahi-provider-store',
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-    },
-  ),
+  resetOnboardingDraft: () => set({ onboardingDraft: DEFAULT_ONBOARDING }),
+  saveListingDraft: (category, step, data, id) =>
+    set({
+      listingDrafts: {
+        ...get().listingDrafts,
+        [category]: {
+          id,
+          category,
+          step,
+          data,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    }),
+  clearListingDraft: (category) => {
+    const next = { ...get().listingDrafts };
+    delete next[category];
+    set({ listingDrafts: next });
+  },
+});
+
+const useRawProviderStore = create<ProviderState>()(
+  persist(createProviderSlice, {
+    name: 'rahi-provider-store',
+    version: 1,
+    storage: createJSONStorage(() => localStorage),
+  }),
 );
+
+export const useProviderStore = withExportScope(useRawProviderStore, 'provider');
+
+export function createIsolatedProviderStore(patch?: Partial<ProviderState>) {
+  const store = createStore<ProviderState>()(createProviderSlice);
+  if (patch) store.setState(patch);
+  return store;
+}

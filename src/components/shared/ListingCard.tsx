@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react';
 import type { DiscoveryListingResult } from '@/services/interfaces';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { formatCurrencyMinor, formatDateTime, formatDistanceKm } from '@/utils/format';
 import { speakText, stopSpeaking } from '@/utils/speech';
 import { cn } from '@/utils/cn';
@@ -94,7 +95,7 @@ export function ListingCard({
               src={listing.images[0]}
               alt={listing.title}
               className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
-              loading="lazy"
+              loading={isFigmaExportActive() ? 'eager' : 'lazy'}
             />
           </Link>
 
@@ -176,7 +177,7 @@ export function ListingCard({
               src={listing.images[0] || '/assets/rides/ride-sedan.jpg'}
               alt={listing.vehicle.makeModel}
               className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
-              loading="lazy"
+              loading={isFigmaExportActive() ? 'eager' : 'lazy'}
             />
           </Link>
           <button
@@ -255,7 +256,7 @@ export function ListingCard({
               src={listing.images[0]}
               alt={listing.title}
               className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
-              loading="lazy"
+              loading={isFigmaExportActive() ? 'eager' : 'lazy'}
             />
           </Link>
 

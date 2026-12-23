@@ -131,8 +131,10 @@ function ShellNavHeader({
   onSwitchRole,
 }: ShellHeaderProps) {
   const user = useAuthStore((s) => s.currentUser);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const currentLocation = useLocationStore((s) => s.currentLocation);
   const setLocationModalOpen = useUIStore((s) => s.setLocationModalOpen);
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
   const openVoice = useVoiceStore((s) => s.openAssistant);
   const { isPhoneFrame } = useMobileFrame();
 
@@ -181,23 +183,38 @@ function ShellNavHeader({
         </div>
 
         <nav aria-label="Primary" className={cn('hidden items-center gap-1', !isPhoneFrame && 'md:flex')}>
-          {desktopLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                cn(
-                  'rounded-[var(--rahi-radius-badge)] px-3 py-2 type-caption font-semibold transition-colors',
-                  isActive
-                    ? 'bg-[var(--rahi-surface-alt)] text-[var(--rahi-action-primary)]'
-                    : 'text-[var(--rahi-fg-muted)] hover:bg-[var(--rahi-surface)] hover:text-[var(--rahi-fg)]',
-                )
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
+          {desktopLinks.map((link) => {
+            const isPublic =
+              link.to === '/app' ||
+              link.to === '/app/food' ||
+              link.to === '/app/ride' ||
+              link.to === '/app/stay' ||
+              link.to === '/provider';
+
+            return (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                onClick={(e) => {
+                  if (!isPublic && (!isAuthenticated || !user)) {
+                    e.preventDefault();
+                    openAuthSheet(link.to);
+                  }
+                }}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-[var(--rahi-radius-badge)] px-3 py-2 type-caption font-semibold transition-colors',
+                    isActive
+                      ? 'bg-[var(--rahi-surface-alt)] text-[var(--rahi-action-primary)]'
+                      : 'text-[var(--rahi-fg-muted)] hover:bg-[var(--rahi-surface)] hover:text-[var(--rahi-fg)]',
+                  )
+                }
+              >
+                {link.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -224,6 +241,12 @@ function ShellNavHeader({
 
           <Link
             to="/app/notifications"
+            onClick={(e) => {
+              if (!isAuthenticated || !user) {
+                e.preventDefault();
+                openAuthSheet('/app/notifications');
+              }
+            }}
             aria-label={`Notifications (${unreadNotifications} unread)`}
             className="relative inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-[var(--rahi-surface)] text-[var(--rahi-fg)]"
           >
@@ -238,10 +261,16 @@ function ShellNavHeader({
           {!isPhoneFrame && (
             <Link
               to={mode === 'customer' ? '/app/profile' : '/provider/profile'}
+              onClick={(e) => {
+                if (!isAuthenticated || !user) {
+                  e.preventDefault();
+                  openAuthSheet(mode === 'customer' ? '/app/profile' : '/provider/account');
+                }
+              }}
               aria-label="Account profile"
               className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--rahi-action-primary)] text-xs font-bold text-white"
             >
-              {user?.name?.slice(0, 2).toUpperCase() || 'RH'}
+              {user?.name?.slice(0, 2).toUpperCase() || 'GU'}
             </Link>
           )}
         </div>

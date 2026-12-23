@@ -1,4 +1,5 @@
 import { INITIAL_MOCK_DATABASE, type MockDatabaseSnapshot } from './seedData';
+import { getExportRuntime } from '@/stores/exportSupport';
 
 const STORAGE_KEY = 'rahi-mock-db-v1';
 
@@ -10,6 +11,8 @@ class MockDatabase {
   private cache: MockDatabaseSnapshot | null = null;
 
   public read(): MockDatabaseSnapshot {
+    const exp = getExportRuntime();
+    if (exp?.mockDb) return exp.mockDb;
     if (this.cache) return this.cache;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -65,6 +68,16 @@ class MockDatabase {
           if (!parsed.providerReviews) {
             parsed.providerReviews = deepClone(INITIAL_MOCK_DATABASE.providerReviews);
           }
+          if (!parsed.referrals) {
+            parsed.referrals = deepClone(INITIAL_MOCK_DATABASE.referrals);
+            for (const refTx of INITIAL_MOCK_DATABASE.transactions.filter(
+              (t) => t.purpose === 'referral_reward',
+            )) {
+              if (!parsed.transactions.some((t) => t.id === refTx.id)) {
+                parsed.transactions.unshift(deepClone(refTx));
+              }
+            }
+          }
           // Upgrade stale pre-redesign notifications for existing localStorage sessions
           const targetNotifSchema = INITIAL_MOCK_DATABASE.notificationsSchemaVersion ?? 2;
           if ((parsed.notificationsSchemaVersion ?? 1) < targetNotifSchema) {
@@ -92,6 +105,11 @@ class MockDatabase {
   }
 
   public write(next: MockDatabaseSnapshot): void {
+    const exp = getExportRuntime();
+    if (exp) {
+      exp.mockDb = next;
+      return;
+    }
     this.cache = next;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

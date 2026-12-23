@@ -337,8 +337,9 @@ function StayHomeKeySvg({ active, reducedMotion }: { active: boolean; reducedMot
 
 interface ServiceCategoryCardsProps {
   selected?: ServiceCategory | null;
+  selectedCategories?: ServiceCategory[];
   onSelect: (category: ServiceCategory) => void;
-  mode?: 'radio' | 'action';
+  mode?: 'radio' | 'multi' | 'action';
   labels?: Partial<Record<ServiceCategory, string>>;
   subtitles?: Partial<Record<ServiceCategory, string>>;
   disabled?: boolean;
@@ -346,6 +347,7 @@ interface ServiceCategoryCardsProps {
 
 export function ServiceCategoryCards({
   selected,
+  selectedCategories,
   onSelect,
   mode = 'radio',
   labels,
@@ -353,15 +355,19 @@ export function ServiceCategoryCards({
   disabled = false,
 }: ServiceCategoryCardsProps) {
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
+  const showCheckbox = mode === 'radio' || mode === 'multi';
 
   return (
     <div
-      role={mode === 'radio' ? 'radiogroup' : undefined}
+      role={mode === 'radio' ? 'radiogroup' : mode === 'multi' ? 'group' : undefined}
       aria-label="Choose service category"
       className="space-y-3.5"
     >
       {CARD_META.map((card, idx) => {
-        const isSelected = selected === card.id;
+        const isSelected =
+          mode === 'multi'
+            ? (selectedCategories ?? []).includes(card.id)
+            : selected === card.id;
         const theme = SERVICE_THEMES[card.id];
         const title = labels?.[card.id] ?? card.defaultLabel;
         const subtitle = subtitles?.[card.id] ?? card.defaultSubtitle;
@@ -371,8 +377,8 @@ export function ServiceCategoryCards({
             key={card.id}
             type="button"
             disabled={disabled}
-            role={mode === 'radio' ? 'radio' : undefined}
-            aria-checked={mode === 'radio' ? isSelected : undefined}
+            role={mode === 'radio' ? 'radio' : mode === 'multi' ? 'checkbox' : undefined}
+            aria-checked={showCheckbox ? isSelected : undefined}
             aria-label={`${title} — ${subtitle}`}
             initial={false}
             animate={{ opacity: 1, y: 0 }}
@@ -394,10 +400,10 @@ export function ServiceCategoryCards({
             <div
               className={cn(
                 'relative z-10 flex h-full flex-col py-4 pr-2',
-                mode === 'radio' ? 'justify-between' : 'justify-center',
+                showCheckbox ? 'justify-between' : 'justify-center',
               )}
             >
-              {mode === 'radio' ? (
+              {showCheckbox ? (
                 <>
                   <span
                     aria-hidden="true"

@@ -22,6 +22,7 @@ import { useLocationStore } from '@/stores/useLocationStore';
 import { usePaymentStore } from '@/stores/usePaymentStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { PaymentSuccessAnimation } from '@/components/shared/PaymentSuccessAnimation';
@@ -54,7 +55,19 @@ const OPTION_LABELS: Record<CheckoutOptionId, string> = {
   wallet: 'Rahi Wallet',
 };
 
-export function CheckoutPage() {
+interface CheckoutPageProps {
+  exportViewState?: CheckoutViewState;
+  exportSelectedOption?: CheckoutOptionId;
+  exportCouponOpen?: boolean;
+  exportHelpOpen?: boolean;
+}
+
+export function CheckoutPage({
+  exportViewState,
+  exportSelectedOption,
+  exportCouponOpen = false,
+  exportHelpOpen = false,
+}: CheckoutPageProps = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,16 +93,42 @@ export function CheckoutPage() {
   const addToast = useUIStore((s) => s.addToast);
   const { isPhoneFrame } = useMobileFrame();
 
-  const [selectedOption, setSelectedOption] = useState<CheckoutOptionId | null>('gpay');
+  const [selectedOption, setSelectedOption] = useState<CheckoutOptionId | null>(
+    exportSelectedOption ?? 'gpay',
+  );
   const [upiExpanded, setUpiExpanded] = useState(true);
-  const [couponOpen, setCouponOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [couponOpen, setCouponOpen] = useState(exportCouponOpen);
+  const [helpOpen, setHelpOpen] = useState(exportHelpOpen);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
-  const [viewState, setViewState] = useState<CheckoutViewState>('select');
+  const [viewState, setViewState] = useState<CheckoutViewState>(exportViewState ?? 'select');
   const [submitting, setSubmitting] = useState(false);
-  const [resultTx, setResultTx] = useState<Transaction | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [resultTx, setResultTx] = useState<Transaction | null>(() =>
+    exportViewState === 'success' || exportViewState === 'failed' || exportViewState === 'pending'
+      ? {
+          id: 'tx-export-1',
+          userId: 'usr-customer-1',
+          listingId: 'lst-stay-1',
+          listingTitle: 'Bright 1BHK Flat near Holkar College',
+          category: 'stay',
+          purpose: 'contact_unlock',
+          amountMinor: 900,
+          currency: 'INR',
+          method: 'upi_mock',
+          status: exportViewState === 'success' ? 'succeeded' : exportViewState,
+          receiptNumber: 'RHI-2026-0091',
+          createdAt: '2026-12-17T10:00:00.000Z',
+          updatedAt: '2026-12-17T10:00:00.000Z',
+        }
+      : null,
+  );
+  const [errorMsg, setErrorMsg] = useState<string | null>(
+    exportViewState === 'failed'
+      ? 'Payment declined by issuing bank. No amount was deducted.'
+      : exportViewState === 'pending'
+        ? 'Waiting for UPI app confirmation.'
+        : null,
+  );
   const [idempotencyKey, setIdempotencyKey] = useState(
     () => `tx-checkout-${id ?? 'unknown'}-${Date.now()}`,
   );
@@ -97,6 +136,7 @@ export function CheckoutPage() {
   const [redirectPaused, setRedirectPaused] = useState(false);
 
   useEffect(() => {
+    if (isFigmaExportActive()) return;
     if (viewState !== 'success' || redirectPaused || !id) return;
     if (redirectSeconds <= 0) {
       navigate(`/app/listings/${id}`, { replace: true });

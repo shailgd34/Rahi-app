@@ -19,7 +19,6 @@ export interface ScreenInventoryEntry {
 const SCREEN_INVENTORY: ScreenInventoryEntry[] = [
   { id: 'SCR-01', name: 'Animated Brand Splash', role: 'Public', module: 'Launch', route: '/splash', kind: 'Primary Screen', states: ['1.7s reveal', 'Reduced motion', 'Smart redirect'], status: 'Implemented' },
   { id: 'SCR-02', name: 'Language Selection', role: 'Public', module: 'Onboarding', route: '/language', kind: 'Primary Screen', states: ['English', 'Hindi', 'Search', 'Planned languages'], status: 'Implemented' },
-  { id: 'SCR-03', name: 'Animated Onboarding (Food / Ride / Stay)', role: 'Public', module: 'Onboarding', route: '/onboarding', kind: 'Primary Screen', states: ['3 slides', 'Swipe', 'Keyboard nav', 'Skip'], status: 'Implemented' },
   { id: 'SCR-04', name: 'Authentication & OTP Suite', role: 'Public', module: 'Auth', route: '/auth', kind: 'Primary Screen', states: ['Welcome', 'Phone', 'Email', 'Register', 'OTP valid/invalid/expired', 'Forgot/Reset password', 'Demo quick login'], status: 'Implemented' },
   { id: 'SCR-05', name: 'Account & Role Setup Wizard', role: 'Public', module: 'Auth', route: '/setup', kind: 'Primary Screen', states: ['Profile', 'Role choice', 'Location GPS/manual', 'Accessibility'], status: 'Implemented' },
   { id: 'SCR-06', name: 'Customer Home & Nearby Feed', role: 'Customer', module: 'Discovery', route: '/app', kind: 'Primary Screen', states: ['Carousel + list', 'Radius chips', 'Map view', 'Empty', 'Offline', 'Loading'], status: 'Implemented' },

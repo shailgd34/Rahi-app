@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CreditCard,
   FileText,
+  Gift,
   Globe,
   HelpCircle,
   Info,
@@ -66,12 +67,12 @@ function GroupedMenuCard({ title, rows }: { title: string; rows: MenuRow[] }) {
   );
 }
 
-export function ProviderAccountPage() {
+export function ProviderAccountPage({ exportLogoutOpen = false }: { exportLogoutOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuthStore();
   const language = usePreferencesStore((s) => s.language);
   const queryClient = useQueryClient();
-  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(exportLogoutOpen);
 
   const providerQuery = useQuery({
     queryKey: ['provider-profile', currentUser?.id],
@@ -108,6 +109,7 @@ export function ProviderAccountPage() {
       icon: Car,
     },
     { to: '/provider/account/reviews', label: 'Customer Reviews', icon: Star },
+    { to: '/provider/account/refer', label: 'Refer & Earn', value: 'Earn ₹100', icon: Gift },
   ];
 
   const preferenceRows: MenuRow[] = [

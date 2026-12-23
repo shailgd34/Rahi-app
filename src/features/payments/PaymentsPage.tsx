@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, CreditCard, Receipt, Wallet } from 'lucide-react';
+import { ChevronRight, CreditCard, Gift, Receipt, Wallet } from 'lucide-react';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
@@ -53,8 +53,17 @@ export function PaymentsPage() {
                     className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#F8FAFC] transition-colors"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#F5F6F8] text-[#111827]">
-                        {tx.method === 'upi_mock' ? (
+                      <span
+                        className={cn(
+                          'flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px]',
+                          tx.purpose === 'referral_reward'
+                            ? 'bg-[#ECFDF5] text-[#15803D]'
+                            : 'bg-[#F5F6F8] text-[#111827]',
+                        )}
+                      >
+                        {tx.purpose === 'referral_reward' ? (
+                          <Gift size={20} strokeWidth={1.85} />
+                        ) : tx.method === 'upi_mock' ? (
                           <img src="/assets/payments/upi.svg" alt="UPI" className="h-5 w-7 object-contain" />
                         ) : tx.method === 'wallet_mock' ? (
                           <Wallet size={20} strokeWidth={1.75} />
@@ -74,7 +83,15 @@ export function PaymentsPage() {
 
                     <div className="flex shrink-0 items-center gap-2">
                       <div className="text-right">
-                        <p className="text-[15px] font-bold text-[#111827] tabular-nums">
+                        <p
+                          className={cn(
+                            'text-[15px] font-bold tabular-nums',
+                            tx.purpose === 'referral_reward'
+                              ? 'text-[#15803D]'
+                              : 'text-[#111827]',
+                          )}
+                        >
+                          {tx.purpose === 'referral_reward' ? '+' : ''}
                           {formatCurrencyMinor(tx.amountMinor, tx.currency, language)}
                         </p>
                         <p
@@ -87,7 +104,9 @@ export function PaymentsPage() {
                                 : 'text-[#475569]',
                           )}
                         >
-                          {tx.status.replace('_', ' ')}
+                          {tx.purpose === 'referral_reward'
+                            ? 'Credited'
+                            : tx.status.replace('_', ' ')}
                         </p>
                       </div>
                       <ChevronRight size={18} className="text-[#475569]" />

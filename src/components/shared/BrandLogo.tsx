@@ -1,4 +1,6 @@
+import { motion } from 'motion/react';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
 
 export type BrandLogoVariant = 'full' | 'horizontal' | 'compact' | 'icon-only';
@@ -10,13 +12,22 @@ interface BrandLogoProps {
   showTagline?: boolean;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Enables subtle hover/tap spring interaction on the geometric Raahi mark */
+  animate?: boolean;
+  /** Enables staggered 3-stroke assembly entrance on hero/splash surfaces */
+  animateOnMount?: boolean;
 }
 
-const LOGO_ASSETS = {
-  icon: '/logo/rahi-icon.png',
-  light: '/logo/rahi-logo-light.png',
-  dark: '/logo/rahi-logo-dark.png',
-} as const;
+/** Exact vector paths from raahi-lettermark-vector.svg (viewBox 37 89 243 278) */
+export const RAHI_MARK_VIEWBOX = '37 89 243 278';
+
+export const RAHI_MARK_TOP_PATH =
+  'M47 99 H170 C225 99 269 141 269 195 C269 235 245 262 202 273 C219 256 229 236 227 211 C225 180 202 157 173 157 H111 C78 157 57 134 47 99 Z';
+
+export const RAHI_MARK_STEM_PATH =
+  'M47 357 V299 C47 253 83 217 130 217 H162 C185 217 200 205 202 184 C218 204 217 230 201 250 C190 264 174 273 151 273 H130 C114 273 104 286 104 302 V357 Z';
+
+export const RAHI_MARK_LEG_PATH = 'M143 285 C166 287 188 281 205 277 L270 357 H199 Z';
 
 function useIsDarkMode(tone: BrandLogoTone): boolean {
   const theme = usePreferencesStore((s) => s.theme);
@@ -29,10 +40,78 @@ function useIsDarkMode(tone: BrandLogoTone): boolean {
   return false;
 }
 
+export function RahiLogoMark({
+  tone = 'light',
+  className,
+  animate = false,
+  animateOnMount = false,
+  ariaLabel = 'Raahi',
+  ariaHidden = false,
+}: {
+  tone?: 'light' | 'dark';
+  className?: string;
+  animate?: boolean;
+  animateOnMount?: boolean;
+  ariaLabel?: string;
+  ariaHidden?: boolean;
+}) {
+  const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
+  const disableMotion = !animate || reducedMotion || isFigmaExportActive();
+  const useMountAnim = animateOnMount && !disableMotion;
+
+  const markFill = tone === 'dark' ? '#FFFFFF' : '#233688';
+
+  return (
+    <motion.svg
+      viewBox={RAHI_MARK_VIEWBOX}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role={ariaHidden ? undefined : 'img'}
+      aria-label={ariaHidden ? undefined : ariaLabel}
+      aria-hidden={ariaHidden || undefined}
+      className={cn('aspect-[243/278] w-auto shrink-0 overflow-visible', className)}
+      whileHover={disableMotion ? undefined : { scale: 1.07 }}
+      whileTap={disableMotion ? undefined : { scale: 0.95 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+    >
+      <motion.path
+        d={RAHI_MARK_TOP_PATH}
+        fill={markFill}
+        initial={useMountAnim ? { opacity: 0, x: -16, y: -6 } : false}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={
+          useMountAnim ? { duration: 0.48, ease: [0.22, 1, 0.36, 1] } : { duration: 0.2 }
+        }
+      />
+      <motion.path
+        d={RAHI_MARK_STEM_PATH}
+        fill={markFill}
+        initial={useMountAnim ? { opacity: 0, y: 16 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          useMountAnim
+            ? { duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.2 }
+        }
+      />
+      <motion.path
+        d={RAHI_MARK_LEG_PATH}
+        fill={markFill}
+        initial={useMountAnim ? { opacity: 0, x: -10, y: -10 } : false}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={
+          useMountAnim
+            ? { duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.2 }
+        }
+      />
+    </motion.svg>
+  );
+}
+
 /**
- * Reusable BrandLogo component powered by the official assets in `/logo`.
- * Preserves natural aspect ratios (`w-auto object-contain`) without cropping,
- * stretching, or recolouring.
+ * Reusable BrandLogo component powered by the geometric Raahi lettermark
+ * (`raahi-lettermark-vector.svg`) and wordmark.
  */
 export function BrandLogo({
   variant = 'horizontal',
@@ -40,18 +119,55 @@ export function BrandLogo({
   showTagline = false,
   className,
   size = 'md',
+  animate = true,
+  animateOnMount = false,
 }: BrandLogoProps) {
   const isDark = useIsDarkMode(tone);
+  const resolvedTone: 'light' | 'dark' = isDark ? 'dark' : 'light';
 
   if (variant === 'full') {
-    const heightClass = size === 'sm' ? 'h-20' : size === 'lg' ? 'h-48 sm:h-56' : 'h-32';
+    const markHeight = size === 'sm' ? 'h-14' : size === 'lg' ? 'h-24' : 'h-20';
+    const titleSize =
+      size === 'sm'
+        ? 'text-[26px] leading-[30px]'
+        : size === 'lg'
+          ? 'text-[40px] leading-[46px]'
+          : 'text-[32px] leading-[36px]';
+
     return (
-      <span className={cn('inline-flex items-center justify-center select-none', className)}>
-        <img
-          src={isDark ? LOGO_ASSETS.dark : LOGO_ASSETS.light}
-          alt="Rahi — A Helping Hand"
-          className={cn('w-auto object-contain', heightClass)}
+      <span
+        className={cn(
+          'inline-flex flex-col items-center justify-center text-center select-none',
+          className,
+        )}
+      >
+        <RahiLogoMark
+          tone={resolvedTone}
+          animate={animate}
+          animateOnMount={animateOnMount}
+          ariaLabel="Raahi — Har Kadam, Aapke Saath."
+          className={markHeight}
         />
+        <span
+          style={{ fontFamily: 'var(--rahi-font-heading)' }}
+          className={cn(
+            'mt-2.5 font-extrabold tracking-[-0.025em]',
+            titleSize,
+            isDark ? 'text-white' : 'text-[#233688]',
+          )}
+        >
+          Raahi
+        </span>
+        {showTagline && (
+          <span
+            className={cn(
+              'mt-0.5 text-[14px] font-medium tracking-[0.015em]',
+              isDark ? 'text-white/85' : 'text-[#233688]/85',
+            )}
+          >
+            Har Kadam, Aapke Saath.
+          </span>
+        )}
       </span>
     );
   }
@@ -62,63 +178,54 @@ export function BrandLogo({
       <span
         className={cn(
           'inline-flex items-center justify-center rounded-xl select-none shrink-0',
-          isDark && 'bg-white/95 p-1',
           className,
         )}
       >
-        <img
-          src={LOGO_ASSETS.icon}
-          alt="Rahi"
-          className={cn('w-auto object-contain', iconHeight)}
+        <RahiLogoMark
+          tone={resolvedTone}
+          animate={animate}
+          animateOnMount={animateOnMount}
+          ariaLabel="Raahi"
+          className={iconHeight}
         />
       </span>
     );
   }
 
-  const iconHeight = size === 'sm' ? 'h-8' : size === 'lg' ? 'h-11' : 'h-9';
+  const iconHeight = size === 'sm' ? 'h-7' : size === 'lg' ? 'h-10' : 'h-8';
   const textSize =
     size === 'sm'
       ? 'text-[18px] leading-[22px]'
       : size === 'lg'
-        ? 'text-[28px] leading-[34px]'
+        ? 'text-[28px] leading-[32px]'
         : 'text-[22px] leading-[26px]';
 
-  const toneClasses =
-    tone === 'dark'
-      ? 'text-white'
-      : tone === 'light'
-        ? 'text-[var(--rahi-royal-sapphire)]'
-        : isDark
-          ? 'text-white'
-          : 'text-[var(--rahi-royal-sapphire)]';
+  const toneClasses = isDark ? 'text-white' : 'text-[#233688]';
 
   return (
-    <span className={cn('inline-flex items-center gap-2 select-none', className)}>
-      <span
-        className={cn(
-          'inline-flex items-center justify-center rounded-lg shrink-0',
-          isDark && 'bg-white/95 p-0.5',
-        )}
-      >
-        <img
-          src={LOGO_ASSETS.icon}
-          alt=""
-          aria-hidden="true"
-          className={cn('w-auto object-contain', iconHeight)}
-        />
-      </span>
+    <span className={cn('inline-flex items-center gap-2.5 select-none', className)}>
+      <RahiLogoMark
+        tone={resolvedTone}
+        animate={animate}
+        animateOnMount={animateOnMount}
+        ariaHidden
+        className={iconHeight}
+      />
       <span className="inline-flex flex-col">
-        <span className={cn('font-bold tracking-tight', textSize, toneClasses)}>
-          Rahi
+        <span
+          style={{ fontFamily: 'var(--rahi-font-heading)' }}
+          className={cn('font-extrabold tracking-[-0.02em]', textSize, toneClasses)}
+        >
+          Raahi
         </span>
         {showTagline && (
           <span
             className={cn(
               'type-caption tracking-wide',
-              isDark ? 'text-white/80' : 'text-[var(--rahi-fg-muted)]',
+              isDark ? 'text-white/85' : 'text-[#233688]/80',
             )}
           >
-            A Helping Hand
+            Har Kadam, Aapke Saath.
           </span>
         )}
       </span>

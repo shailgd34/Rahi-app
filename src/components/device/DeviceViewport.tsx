@@ -12,6 +12,7 @@ interface DeviceViewportProps {
   statusBarTone?: 'light' | 'dark';
   overlayChrome?: boolean;
   framedRadius?: boolean;
+  expanded?: boolean;
   portalRef?: (el: HTMLDivElement | null) => void;
   className?: string;
 }
@@ -30,6 +31,7 @@ export const DeviceViewport = forwardRef<HTMLDivElement, DeviceViewportProps>(
       statusBarTone = 'dark',
       overlayChrome = false,
       framedRadius = true,
+      expanded = false,
       portalRef,
       className,
     },
@@ -39,14 +41,18 @@ export const DeviceViewport = forwardRef<HTMLDivElement, DeviceViewportProps>(
       <div
         ref={ref}
         data-simulated-device="true"
+        data-expanded={expanded ? 'true' : 'false'}
         style={{
           width: 'var(--device-screen-width)',
-          height: 'var(--device-screen-height)',
+          ...(expanded
+            ? { minHeight: 'var(--device-screen-height)', height: 'auto' }
+            : { height: 'var(--device-screen-height)' }),
           borderRadius: framedRadius ? 'var(--device-screen-radius)' : '0px',
           transform: 'translateZ(0)',
         }}
         className={cn(
-          'relative flex flex-col overflow-hidden bg-[var(--rahi-canvas)] text-[var(--rahi-fg)]',
+          'relative flex flex-col bg-[var(--rahi-canvas)] text-[var(--rahi-fg)]',
+          expanded ? 'overflow-x-clip' : 'overflow-hidden',
           className,
         )}
       >
@@ -61,7 +67,12 @@ export const DeviceViewport = forwardRef<HTMLDivElement, DeviceViewportProps>(
             </div>
           )}
 
-          <div className="relative flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
+          <div
+            className={cn(
+              'relative flex flex-1 flex-col no-scrollbar',
+              expanded ? 'overflow-visible' : 'overflow-y-auto overflow-x-hidden',
+            )}
+          >
             {children}
           </div>
 

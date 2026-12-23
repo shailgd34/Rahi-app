@@ -11,6 +11,8 @@ import type {
   PaymentMethod,
   ProviderProfile,
   ProviderReview,
+  ReferralRecord,
+  ReferralSummary,
   Report,
   ServiceCategory,
   SupportedLanguage,
@@ -107,6 +109,10 @@ export interface IRahiService {
     filters: ListingFilterState;
     userId?: string;
   }): Promise<DiscoveryListingResult[]>;
+  getPublicListingPreview(
+    listingId: string,
+    userLocation: Location,
+  ): Promise<DiscoveryListingResult | null>;
   getListingDetail(
     listingId: string,
     userLocation: Location,
@@ -211,6 +217,22 @@ export interface IRahiService {
 
   // Voice Intent Parser
   interpretVoiceQuery(query: string, lang: SupportedLanguage): Promise<VoiceIntentResult>;
+
+  // Refer & Earn
+  getReferralSummary(userId: string): Promise<ReferralSummary>;
+  recordReferralInvite(params: {
+    userId: string;
+    friendName: string;
+    friendPhone?: string;
+  }): Promise<ReferralRecord>;
+  applyReferralCode(params: {
+    referredUserId: string;
+    referralCode: string;
+  }): Promise<ReferralRecord>;
+  completeReferralReward(params: {
+    referralRecordId?: string;
+    referredUserId?: string;
+  }): Promise<{ record: ReferralRecord; transaction: Transaction }>;
 
   // Demo Maintenance
   resetDemoDatabase(): Promise<void>;

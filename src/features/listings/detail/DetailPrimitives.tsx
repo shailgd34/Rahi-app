@@ -3,6 +3,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Copy,
+  Lock,
+  LogIn,
   MessageCircle,
   Phone,
   ShieldCheck,
@@ -212,14 +214,52 @@ export function RouteTimeline({
   );
 }
 
+export function GuestBlurredRow({
+  label,
+  blurredPlaceholder = '24/B Scheme 54, Near Main Circle',
+  onLoginClick,
+}: {
+  label: string;
+  blurredPlaceholder?: string;
+  onLoginClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onLoginClick}
+      className="flex w-full items-center justify-between gap-3 rounded-[14px] border border-[var(--rahi-divider)] bg-[var(--rahi-canvas)]/75 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--rahi-canvas)] cursor-pointer"
+    >
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--rahi-fg-muted)]">
+          <Lock size={13} strokeWidth={2} className="shrink-0 text-[var(--rahi-action-primary)]" />
+          <span>{label}</span>
+        </div>
+        <p
+          aria-hidden="true"
+          className="truncate text-[14.5px] font-medium text-[var(--rahi-fg)] blur-[5px] select-none pointer-events-none"
+        >
+          {blurredPlaceholder}
+        </p>
+      </div>
+      <span className="shrink-0 rounded-full bg-[var(--rahi-surface-elevated)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--rahi-action-primary)] ring-1 ring-[var(--rahi-divider)]">
+        Login to view
+      </span>
+    </button>
+  );
+}
+
 export function ProviderProfileBlock({
   sectionTitle,
   provider,
+  isGuest = false,
   onViewProfile,
+  onLoginClick,
 }: {
   sectionTitle: string;
   provider: ProviderProfile;
+  isGuest?: boolean;
   onViewProfile: () => void;
+  onLoginClick?: () => void;
 }) {
   const portraitSrc = resolveProviderPortrait(provider.avatarUrl);
 
@@ -227,17 +267,39 @@ export function ProviderProfileBlock({
     <DetailSection title={sectionTitle} divider>
       <div className="flex items-center justify-between gap-4 pt-1">
         <div className="flex min-w-0 items-center gap-3.5">
-          <img
-            src={portraitSrc}
-            alt={provider.displayName}
-            className="h-16 w-16 shrink-0 rounded-full object-cover object-top ring-1 ring-[var(--rahi-divider)]"
-          />
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full ring-1 ring-[var(--rahi-divider)]">
+            <img
+              src={portraitSrc}
+              alt={isGuest ? 'Hidden provider portrait' : provider.displayName}
+              className={cn(
+                'h-full w-full object-cover object-top',
+                isGuest && 'blur-[4px] scale-105 select-none pointer-events-none',
+              )}
+            />
+            {isGuest && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center bg-slate-900/20 text-white"
+              >
+                <Lock size={16} strokeWidth={2.2} />
+              </span>
+            )}
+          </div>
 
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-[18px] leading-[24px] font-bold text-[var(--rahi-fg)]">
-                {provider.displayName}
-              </p>
+              {isGuest ? (
+                <p
+                  aria-label="Provider name hidden until login"
+                  className="truncate text-[18px] leading-[24px] font-bold text-[var(--rahi-fg)] blur-[5px] select-none pointer-events-none"
+                >
+                  Verified Provider
+                </p>
+              ) : (
+                <p className="truncate text-[18px] leading-[24px] font-bold text-[var(--rahi-fg)]">
+                  {provider.displayName}
+                </p>
+              )}
               {provider.verificationStatus === 'approved' && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rahi-success-tint)] px-2.5 py-0.5 text-[13px] font-medium text-[var(--rahi-success)]">
                   <ShieldCheck size={14} strokeWidth={2} />
@@ -258,11 +320,66 @@ export function ProviderProfileBlock({
 
         <button
           type="button"
-          onClick={onViewProfile}
+          onClick={isGuest && onLoginClick ? onLoginClick : onViewProfile}
           className="inline-flex min-h-[44px] shrink-0 items-center gap-1 px-1 text-[15px] font-semibold text-[var(--rahi-action-primary)] hover:underline underline-offset-4 cursor-pointer"
         >
-          <span>View Profile</span>
+          <span>{isGuest ? 'Sign in' : 'View Profile'}</span>
           <ChevronRight size={16} strokeWidth={2.25} />
+        </button>
+      </div>
+    </DetailSection>
+  );
+}
+
+export function LockedGuestDetailsBlock({
+  addressLabel = 'Exact Address',
+  onLoginClick,
+}: {
+  addressLabel?: string;
+  onLoginClick: () => void;
+}) {
+  return (
+    <DetailSection divider>
+      <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-canvas)] p-4 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[19px] leading-[24px] font-bold text-[var(--rahi-fg)]">
+            Contact Details
+          </h2>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rahi-surface-elevated)] px-2.5 py-1 text-[13px] font-semibold text-[var(--rahi-action-primary)] ring-1 ring-[var(--rahi-divider)]">
+            <Lock size={13} strokeWidth={2.1} />
+            Login required
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <p className="text-[14px] font-normal text-[var(--rahi-fg-muted)]">Phone</p>
+            <p
+              aria-hidden="true"
+              className="mt-0.5 text-[16px] font-medium text-[var(--rahi-fg)] blur-[5px] select-none pointer-events-none tabular-nums"
+            >
+              +91 98260 44556
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[14px] font-normal text-[var(--rahi-fg-muted)]">{addressLabel}</p>
+            <p
+              aria-hidden="true"
+              className="mt-0.5 text-[16px] leading-[24px] font-normal text-[var(--rahi-fg)] blur-[5px] select-none pointer-events-none"
+            >
+              Plot 24, Scheme 54, Behind Main Market Lane
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onLoginClick}
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--rahi-surface-elevated)] px-4 text-[14.5px] font-semibold text-[var(--rahi-action-primary)] ring-1 ring-[var(--rahi-divider)] transition-colors hover:bg-[var(--rahi-surface)] cursor-pointer"
+        >
+          <Lock size={15} strokeWidth={2} />
+          <span>Sign in to view contact & exact address</span>
         </button>
       </div>
     </DetailSection>
@@ -427,20 +544,24 @@ export function ReviewSection({
 }
 
 export function StickyContactBar({
+  isGuest = false,
   isUnlocked,
   isUnavailable,
   unlockFeeFormatted,
   accentColor,
   isPhoneFrame,
+  onLogin,
   onUnlock,
   onCall,
   onChat,
 }: {
+  isGuest?: boolean;
   isUnlocked: boolean;
   isUnavailable: boolean;
   unlockFeeFormatted: string;
   accentColor: string;
   isPhoneFrame: boolean;
+  onLogin?: () => void;
   onUnlock: () => void;
   onCall: () => void;
   onChat: () => void;
@@ -453,7 +574,28 @@ export function StickyContactBar({
       )}
     >
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-        {isUnlocked ? (
+        {isGuest ? (
+          <>
+            <div className="min-w-0 shrink-0">
+              <p className="text-[15px] font-semibold leading-tight text-[var(--rahi-fg)]">
+                Details hidden
+              </p>
+              <p className="text-[13px] font-normal text-[var(--rahi-fg-muted)]">
+                Sign in to view all
+              </p>
+            </div>
+            <Button
+              fullWidth
+              size="lg"
+              className="min-h-[52px]"
+              style={{ backgroundColor: accentColor }}
+              onClick={onLogin}
+            >
+              <LogIn size={19} strokeWidth={2} />
+              Login
+            </Button>
+          </>
+        ) : isUnlocked ? (
           <>
             <Button
               variant="secondary"

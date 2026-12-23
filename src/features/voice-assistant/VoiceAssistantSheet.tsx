@@ -27,6 +27,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useVoiceStore } from '@/stores/useVoiceStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { isSpeechRecognitionSupported, speakText, stopSpeaking } from '@/utils/speech';
 import { ListingCard } from '@/components/shared/ListingCard';
 import { cn } from '@/utils/cn';
@@ -325,11 +326,14 @@ export function VoiceAssistantSheet() {
   };
 
   return (
-    <DialogPrimitive.Root open={isOpen} onOpenChange={(open) => !open && closeAssistant()}>
+    <DialogPrimitive.Root open={isOpen} modal={!isFigmaExportActive()} onOpenChange={(open) => !open && closeAssistant()}>
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px]" />
 
         <DialogPrimitive.Content
+          onOpenAutoFocus={(e) => {
+            if (isFigmaExportActive()) e.preventDefault();
+          }}
           aria-label="Rahi Assistant"
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] bg-white text-[#111827] shadow-[0_-12px_40px_rgba(15,23,42,0.18)] focus:outline-none',

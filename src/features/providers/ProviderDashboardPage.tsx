@@ -31,6 +31,7 @@ import { BottomSheet } from '@/components/ui/Overlay';
 import { SkeletonLoader, StatusIndicator } from '@/components/ui/Feedback';
 import { formatCurrencyMinor, formatDateTime } from '@/utils/format';
 import { ProviderHeroCarousel } from './ProviderHeroCarousel';
+import { GuestProviderPreviewSection } from './GuestProviderPreviewSection';
 import { cn } from '@/utils/cn';
 
 interface ProviderOutletCtx {
@@ -119,18 +120,25 @@ function CharacterGreeting({
   );
 }
 
-export function ProviderDashboardPage() {
+export function ProviderDashboardPage({
+  exportCompletionSheetOpen = false,
+}: {
+  exportCompletionSheetOpen?: boolean;
+} = {}) {
   const navigate = useNavigate();
   const outletCtx = useOutletContext<ProviderOutletCtx | undefined>();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isSignedIn = Boolean(isAuthenticated && currentUser);
   const language = usePreferencesStore((s) => s.language);
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const { currentLocation } = useLocationStore();
   const setLocationModalOpen = useUIStore((s) => s.setLocationModalOpen);
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
   const walletBalanceMinor = usePaymentStore((s) => s.walletBalanceMinor);
   const { isPhoneFrame } = useMobileFrame();
 
-  const [completionSheetOpen, setCompletionSheetOpen] = useState(false);
+  const [completionSheetOpen, setCompletionSheetOpen] = useState(exportCompletionSheetOpen);
 
   const providerQuery = useQuery({
     queryKey: ['provider-profile', currentUser?.id],
@@ -285,8 +293,22 @@ export function ProviderDashboardPage() {
   const allStepsCompleted = completedStepsCount === profileSteps.length;
   const nextPendingStep = profileSteps.find((s) => !s.completed);
 
+  const handleGuestClickCapture: React.MouseEventHandler<HTMLDivElement> = (e) => {
+    if (isSignedIn) return;
+    const anchor = (e.target as HTMLElement | null)?.closest('a');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href');
+    if (!href || href === '/provider') return;
+    e.preventDefault();
+    e.stopPropagation();
+    openAuthSheet(href);
+  };
+
   return (
-    <div className={cn('relative min-h-full overflow-x-hidden bg-[#F5F6F8]', isPhoneFrame ? 'pb-32' : 'pb-14')}>
+    <div
+      onClickCapture={handleGuestClickCapture}
+      className={cn('relative min-h-full overflow-x-hidden bg-[#F5F6F8]', isPhoneFrame ? 'pb-32' : 'pb-14')}
+    >
       {/* Seamless Top-Right Silk Wave & Ambient Mesh Gradient Backdrop */}
       <div
         aria-hidden="true"
@@ -366,67 +388,93 @@ export function ProviderDashboardPage() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Link
-            to="/provider/wallet"
-            aria-label={`Rahi wallet balance ₹${walletBalance}`}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-[#111827] shadow-[0_2px_6px_rgba(15,23,42,0.06)] hover:bg-[#F8FAFC]"
-          >
-            <Wallet className="h-4 w-4 text-[#06B6D4]" weight="fill" />
-            <span>₹{walletBalance}</span>
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            {isSignedIn ? (
+              <>
+                <Link
+                  to="/provider/wallet"
+                  aria-label={`Rahi wallet balance ₹${walletBalance}`}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-[#111827] shadow-[0_2px_6px_rgba(15,23,42,0.06)] hover:bg-[#F8FAFC]"
+                >
+                  <Wallet className="h-4 w-4 text-[#06B6D4]" weight="fill" />
+                  <span>₹{walletBalance}</span>
+                </Link>
 
-          <Link
-            to="/provider/notifications"
-            aria-label={`Notifications (${unreadNotifications} unread)`}
-            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#111827] hover:bg-black/5"
-          >
-            <Bell className="h-5 w-5" weight="bold" />
-            {unreadNotifications > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                {unreadNotifications}
-              </span>
+                <Link
+                  to="/provider/notifications"
+                  aria-label={`Notifications (${unreadNotifications} unread)`}
+                  className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#111827] hover:bg-black/5"
+                >
+                  <Bell className="h-5 w-5" weight="bold" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                      {unreadNotifications}
+                    </span>
+                  )}
+                </Link>
+
+                <Link
+                  to="/provider/account"
+                  aria-label="Account profile"
+                  className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[2.5px] shadow-xs transition-transform active:scale-95"
+                >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={reducedMotion ? undefined : { rotate: 360 }}
+                    transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
+                    className="absolute inset-0 rounded-full"
+                    style={{
+                      background: 'conic-gradient(from 0deg, #06B6D4, #F59E0B, #1E3A8A, #06B6D4)',
+                    }}
+                  />
+                  <span className="relative h-full w-full overflow-hidden rounded-full border-[1.5px] border-white bg-white">
+                    <img
+                      src={
+                        provider?.avatarUrl ||
+                        currentUser?.avatarUrl ||
+                        '/assets/providers/provider-meera.jpg'
+                      }
+                      alt={provider?.displayName || currentUser?.name || 'Profile'}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuthSheet('/provider')}
+                  className="inline-flex min-h-[36px] items-center rounded-full bg-[#1E3A8A] px-3.5 py-1 text-[13.5px] font-semibold text-white shadow-[0_2px_8px_rgba(30,58,138,0.22)] hover:bg-[#172E6E] cursor-pointer"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthSheet('/provider/account')}
+                  aria-label="Guest avatar — sign in"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-xs transition-transform active:scale-95 cursor-pointer"
+                >
+                  <img
+                    src="/assets/onboarding/3d-role-user.jpg"
+                    alt="Guest avatar"
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              </>
             )}
-          </Link>
-
-          <Link
-            to="/provider/account"
-            aria-label="Account profile"
-            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[2.5px] shadow-xs transition-transform active:scale-95"
-          >
-            <motion.span
-              aria-hidden="true"
-              animate={reducedMotion ? undefined : { rotate: 360 }}
-              transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-              className="absolute inset-0 rounded-full"
-              style={{
-                background: 'conic-gradient(from 0deg, #06B6D4, #F59E0B, #1E3A8A, #06B6D4)',
-              }}
-            />
-            <span className="relative h-full w-full overflow-hidden rounded-full border-[1.5px] border-white bg-white">
-              <img
-                src={
-                  provider?.avatarUrl ||
-                  currentUser?.avatarUrl ||
-                  '/assets/providers/provider-meera.jpg'
-                }
-                alt={provider?.displayName || currentUser?.name || 'Profile'}
-                className="h-full w-full object-cover object-top"
-              />
-            </span>
-          </Link>
-        </div>
+          </div>
       </header>
 
       <div className="relative z-10 mx-auto max-w-2xl space-y-5 px-4 pt-2">
         {/* 2. Editorial Character-Animated Welcome Text Over Silk Wave */}
         <section aria-label="Welcome" className="space-y-1 pt-1">
           <p className="text-[14px] font-semibold tracking-[0.02em] text-[#1E3A8A]">
-            Welcome to Rahi
+            {isSignedIn ? 'Welcome to Rahi' : 'Partner Preview'}
           </p>
           <CharacterGreeting
-            prefix="Namaste, "
-            highlight={`${firstName}!`}
+            prefix={isSignedIn ? 'Namaste, ' : 'Welcome, '}
+            highlight={isSignedIn ? `${firstName}!` : 'Partner!'}
             reducedMotion={reducedMotion}
           />
           <motion.p
@@ -435,12 +483,15 @@ export function ProviderDashboardPage() {
             transition={{ duration: reducedMotion ? 0 : 0.35, delay: reducedMotion ? 0 : 0.28 }}
             className="text-[14px] font-medium text-[#475569]"
           >
-            Start sharing. Start earning.
+            {isSignedIn
+              ? 'Start sharing. Start earning.'
+              : 'Preview sample listings and see how offering services works before signing in.'}
           </motion.p>
         </section>
 
-        {/* 3. Four Compact Overview Cards (Dynamic, 0 for New Providers) */}
-        <section aria-label="Service overview statistics">
+        {/* 3. Four Compact Overview Cards (Authenticated Providers Only) */}
+        {isSignedIn && (
+          <section aria-label="Service overview statistics">
           <div className="grid grid-cols-2 gap-3">
             {overviewCards.map((card, idx) => {
               const Icon = card.icon;
@@ -487,15 +538,16 @@ export function ProviderDashboardPage() {
             })}
           </div>
         </section>
+        )}
 
         {/* 4. Centre-Aligned Service Carousel (when empty) OR My Services List */}
         <section aria-labelledby="my-services-heading" className="space-y-3">
           <div className="flex items-center justify-between">
             <h2
               id="my-services-heading"
-              className="text-[19px] leading-[26px] font-bold tracking-[-0.01em] text-[#111827]"
+              className="text-[19px] leading-[26px] font-bold tracking-[-0.01em] text-[var(--rahi-fg)]"
             >
-              {hasServices ? 'My Services' : 'No services added'}
+              {hasServices ? 'My Services' : 'Start earning with Raahi'}
             </h2>
             {hasServices && (
               <div className="flex items-center gap-3">
@@ -521,7 +573,10 @@ export function ProviderDashboardPage() {
               <SkeletonLoader className="h-[248px] rounded-[22px]" />
             </div>
           ) : !hasServices ? (
-            <ProviderHeroCarousel />
+            <>
+              <ProviderHeroCarousel />
+              {!isSignedIn && <GuestProviderPreviewSection />}
+            </>
           ) : (
             <ul className="space-y-3">
               {listings.slice(0, 4).map((item) => (
@@ -686,8 +741,8 @@ export function ProviderDashboardPage() {
           </>
         )}
 
-        {/* 4. Compact Circular Profile Completion Strip Below My Services (Hidden once 100%) */}
-        {!isInitialLoading && !allStepsCompleted && nextPendingStep && (
+        {/* 4. Compact Circular Profile Completion Strip Below My Services (Signed-In Providers Only) */}
+        {isSignedIn && !isInitialLoading && !allStepsCompleted && nextPendingStep && (
           <motion.section
             aria-label="Profile completion"
             initial={reducedMotion ? false : { opacity: 0, y: 8 }}
@@ -797,6 +852,10 @@ export function ProviderDashboardPage() {
                     type="button"
                     onClick={() => {
                       setCompletionSheetOpen(false);
+                      if (!isSignedIn) {
+                        openAuthSheet(step.to);
+                        return;
+                      }
                       navigate(step.to);
                     }}
                     className="inline-flex min-h-[36px] shrink-0 items-center rounded-[10px] bg-[#1E3A8A] px-3 text-[14px] font-semibold text-white hover:bg-[#1E40AF] cursor-pointer"

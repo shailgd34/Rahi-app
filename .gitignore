@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+/.figma/entity_refs.json
 
 # Production build outputs
 dist/

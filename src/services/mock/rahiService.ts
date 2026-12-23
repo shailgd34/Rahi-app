@@ -11,6 +11,8 @@ import type {
   PaymentMethod,
   ProviderProfile,
   ProviderReview,
+  ReferralRecord,
+  ReferralSummary,
   Report,
   ServiceCategory,
   SupportedLanguage,
@@ -25,11 +27,96 @@ import type { DiscoveryListingResult, IRahiService, ListingInput, VoiceIntentRes
 import { mockDb } from './mockDatabase';
 import { calculateHaversineKm } from '@/utils/geo';
 import { useUIStore } from '@/stores/useUIStore';
+import { getExportRuntime } from '@/stores/exportSupport';
 import { SAMPLE_PROVIDER_LISTINGS } from '@/features/listings/sampleProviderListings';
 
 const DEMO_OTP = '123456';
+const REFERRAL_REWARD_MINOR = 10000; // ₹100 wallet reward
+
+function normalizePhoneDigits(phone?: string): string | undefined {
+  if (!phone) return undefined;
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return undefined;
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+function maskIndianPhone(phone?: string): string | undefined {
+  const norm = normalizePhoneDigits(phone);
+  if (!norm || norm.length < 6) return undefined;
+  return `+91 ${norm.slice(0, 2)}••• ••${norm.slice(-3)}`;
+}
+
+function buildUserReferralCode(user: Pick<User, 'id' | 'name'>): string {
+  if (user.id === 'usr-customer-1') return 'RAAHI-AARAV72';
+  if (user.id === 'usr-provider-1') return 'RAAHI-MEERA64';
+  const alpha = user.name.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 5) || 'RAHI';
+  let sum = 0;
+  for (let i = 0; i < user.id.length; i += 1) {
+    sum = (sum * 31 + user.id.charCodeAt(i)) % 900;
+  }
+  const suffix = String((sum % 90) + 10);
+  return `RAAHI-${alpha}${suffix}`;
+}
+
+function creditReferralRewardInDraft(
+  draft: ReturnType<typeof mockDb.read>,
+  rec: ReferralRecord,
+  now: string,
+): Transaction {
+  const rewardMinor = rec.rewardMinor || REFERRAL_REWARD_MINOR;
+  const tx: Transaction = {
+    id: `tx-ref-${Date.now()}-${Math.floor(100 + Math.random() * 899)}`,
+    userId: rec.referrerUserId,
+    purpose: 'referral_reward',
+    listingId: '',
+    listingTitle: `Referral Reward — ${rec.referredName}`,
+    category: 'food',
+    amountMinor: rewardMinor,
+    currency: draft.appSettings.currency,
+    method: 'wallet_mock',
+    status: 'succeeded',
+    receiptNumber: `RHI-REF-${Math.floor(10000 + Math.random() * 90000)}`,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  rec.status = 'rewarded';
+  rec.completedBookingAt = rec.completedBookingAt ?? now;
+  rec.rewardedAt = now;
+  rec.walletTransactionId = tx.id;
+
+  draft.transactions.unshift(tx);
+  draft.notifications.unshift({
+    id: `ntf-${Date.now()}-${Math.floor(100 + Math.random() * 899)}`,
+    userId: rec.referrerUserId,
+    targetRole: 'customer',
+    type: 'wallet_credit',
+    title: '₹100 referral reward credited',
+    body: `${rec.referredName} completed their first booking. ₹100 was added to your Rahi Wallet.`,
+    relatedId: rec.id,
+    actionRoute: '/app/account/refer/history',
+    isRead: false,
+    createdAt: now,
+  });
+
+  return tx;
+}
 
 async function simulateNetworkDelay(): Promise<void> {
+  const exp = getExportRuntime();
+  if (exp) {
+    if (exp.holdLoading) {
+      return new Promise<void>(() => {});
+    }
+    if (exp.offlineSimulated) {
+      throw new Error('OFFLINE: You appear to be offline. Check your connection and retry.');
+    }
+    if (exp.serverErrorSimulated) {
+      throw new Error('SERVER_ERROR: Simulated service error occurred. Please try again.');
+    }
+    return;
+  }
+
   const { isOfflineSimulated, isSlowNetworkSimulated, isServerErrorSimulated } =
     useUIStore.getState();
 
@@ -729,6 +816,46 @@ export class MockRahiService implements IRahiService {
     return results;
   }
 
+  async getPublicListingPreview(
+    listingId: string,
+    userLocation: Location,
+  ): Promise<DiscoveryListingResult | null> {
+    await simulateNetworkDelay();
+    const db = mockDb.read();
+    const dbListing = db.listings.find((l) => l.id === listingId);
+    const isDevMode = Boolean(
+      (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV,
+    );
+    const sampleListing =
+      !dbListing && isDevMode
+        ? SAMPLE_PROVIDER_LISTINGS.find((l) => l.id === listingId)
+        : undefined;
+    const listing = dbListing ?? sampleListing;
+    if (!listing) return null;
+    const provider =
+      db.providers.find((p) => p.id === listing.providerId) ??
+      (sampleListing ? db.providers[0] : undefined);
+    if (!provider) return null;
+
+    const distanceKm = calculateHaversineKm(
+      userLocation.coordinates,
+      listing.publicLocation.coordinates,
+    );
+
+    return {
+      listing: { ...listing, privateAddress: undefined },
+      provider: {
+        ...provider,
+        contactPhone: '',
+        contactWhatsApp: undefined,
+        contactEmail: undefined,
+        bio: '',
+      },
+      distanceKm,
+      isUnlocked: false,
+    };
+  }
+
   async getListingDetail(
     listingId: string,
     userLocation: Location,
@@ -736,6 +863,12 @@ export class MockRahiService implements IRahiService {
   ): Promise<DiscoveryListingResult | null> {
     await simulateNetworkDelay();
     const db = mockDb.read();
+    if (!userId && !getExportRuntime()) {
+      throw new Error('UNAUTHORIZED: Please sign in to view complete service details.');
+    }
+    if (userId && !getExportRuntime() && !db.users.some((u) => u.id === userId)) {
+      throw new Error('UNAUTHORIZED: Valid authenticated account required.');
+    }
     const dbListing = db.listings.find((l) => l.id === listingId);
     const isDevMode = Boolean(
       (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV,
@@ -1005,6 +1138,9 @@ export class MockRahiService implements IRahiService {
   }): Promise<{ transaction: Transaction; entitlement?: ContactEntitlement }> {
     await simulateNetworkDelay();
     const db = mockDb.read();
+    if (!params.userId || !db.users.some((u) => u.id === params.userId)) {
+      throw new Error('UNAUTHORIZED: Please sign in before unlocking contact details.');
+    }
 
     const listing = db.listings.find((l) => l.id === params.listingId);
     if (!listing) {
@@ -1072,6 +1208,15 @@ export class MockRahiService implements IRahiService {
         if (targetListing) {
           targetListing.unlockCount += 1;
         }
+        // Automatically settle any eligible pending/registered referral for this user's first completed booking
+        const eligibleReferral = (draft.referrals ?? []).find(
+          (r) =>
+            r.referredUserId === params.userId &&
+            (r.status === 'registered' || r.status === 'pending'),
+        );
+        if (eligibleReferral) {
+          creditReferralRewardInDraft(draft, eligibleReferral, now);
+        }
         const provider = draft.providers.find((p) => p.id === listing.providerId);
         if (provider) {
           provider.completedConnections += 1;
@@ -1132,6 +1277,9 @@ export class MockRahiService implements IRahiService {
   }): Promise<{ transaction: Transaction; listing: Listing }> {
     await simulateNetworkDelay();
     const db = mockDb.read();
+    if (!params.userId || !db.users.some((u) => u.id === params.userId)) {
+      throw new Error('UNAUTHORIZED: Sign in required to publish a service.');
+    }
     const listing = db.listings.find((l) => l.id === params.listingId);
     if (!listing) throw new Error('Listing not found');
 
@@ -1322,6 +1470,9 @@ export class MockRahiService implements IRahiService {
   }): Promise<Conversation> {
     await simulateNetworkDelay();
     const db = mockDb.read();
+    if (!params.customerId || !db.users.some((u) => u.id === params.customerId)) {
+      throw new Error('UNAUTHORIZED: Sign in required to start a conversation.');
+    }
     const listing = db.listings.find((l) => l.id === params.listingId);
     const provider = db.providers.find((p) => p.id === params.providerId);
     if (!listing || !provider) throw new Error('Listing or provider not found');
@@ -1416,6 +1567,10 @@ export class MockRahiService implements IRahiService {
     simulateFailure?: boolean;
   }): Promise<Message> {
     await simulateNetworkDelay();
+    const dbCheck = mockDb.read();
+    if (!params.senderId || !dbCheck.users.some((u) => u.id === params.senderId)) {
+      throw new Error('UNAUTHORIZED: Sign in required to send messages.');
+    }
     const now = new Date().toISOString();
     const msgType = params.type ?? 'text';
     const previewLabel =
@@ -1795,6 +1950,210 @@ export class MockRahiService implements IRahiService {
           ? 'मैं इसे समझ नहीं पाया। उदाहरण के लिए बोलें: "मेरे पास शाकाहारी खाना खोजो" या "भोपाल की सवारी दिखाओ"। '
           : 'I could not match that command in demo mode. Try "Find vegetarian food near me", "Find a ride to Bhopal", or "Show rooms under ₹5,000".',
     };
+  }
+
+  async getReferralSummary(userId: string): Promise<ReferralSummary> {
+    await simulateNetworkDelay();
+    const db = mockDb.read();
+    const user = db.users.find((u) => u.id === userId);
+    if (!user) {
+      throw new Error('UNAUTHORIZED: Please sign in to access Refer & Earn.');
+    }
+
+    const referralCode = buildUserReferralCode(user);
+    const referrals = (db.referrals ?? [])
+      .filter((r) => r.referrerUserId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    const rewarded = referrals.filter((r) => r.status === 'rewarded');
+    const totalEarningsMinor = rewarded.reduce((sum, r) => sum + r.rewardMinor, 0);
+
+    return {
+      referralCode,
+      shareLink: `https://rahi.app/join?ref=${encodeURIComponent(referralCode)}`,
+      rewardPerReferralMinor: REFERRAL_REWARD_MINOR,
+      totalEarningsMinor,
+      successfulReferrals: rewarded.length,
+      pendingCount: referrals.length - rewarded.length,
+      referrals,
+    };
+  }
+
+  async recordReferralInvite(params: {
+    userId: string;
+    friendName: string;
+    friendPhone?: string;
+  }): Promise<ReferralRecord> {
+    await simulateNetworkDelay();
+    const db = mockDb.read();
+    const user = db.users.find((u) => u.id === params.userId);
+    if (!user) {
+      throw new Error('UNAUTHORIZED: Please sign in to invite friends.');
+    }
+
+    const cleanName = params.friendName.trim();
+    if (cleanName.length < 2) {
+      throw new Error('Please enter your friend’s name.');
+    }
+
+    const normFriendPhone = normalizePhoneDigits(params.friendPhone);
+    const normSelfPhone = normalizePhoneDigits(user.phone);
+
+    if (normFriendPhone && normSelfPhone && normFriendPhone === normSelfPhone) {
+      throw new Error('SELF_REFERRAL: You cannot refer your own mobile number.');
+    }
+    if (!normFriendPhone && cleanName.toLowerCase() === user.name.trim().toLowerCase()) {
+      throw new Error('SELF_REFERRAL: You cannot refer yourself.');
+    }
+
+    const existingForUser = (db.referrals ?? []).filter(
+      (r) => r.referrerUserId === params.userId,
+    );
+    const duplicate = existingForUser.some((r) => {
+      if (normFriendPhone && r.referredPhoneNormalized) {
+        return r.referredPhoneNormalized === normFriendPhone;
+      }
+      return r.referredName.trim().toLowerCase() === cleanName.toLowerCase();
+    });
+    if (duplicate) {
+      throw new Error('DUPLICATE_REFERRAL: You have already invited this friend.');
+    }
+
+    if (normFriendPhone) {
+      const alreadyReferredElsewhere = (db.referrals ?? []).some(
+        (r) => r.referredPhoneNormalized === normFriendPhone && r.status === 'rewarded',
+      );
+      if (alreadyReferredElsewhere) {
+        throw new Error('DUPLICATE_REFERRAL: This friend has already claimed a referral reward.');
+      }
+    }
+
+    const now = new Date().toISOString();
+    const record: ReferralRecord = {
+      id: makeId('ref'),
+      referrerUserId: params.userId,
+      referredName: cleanName,
+      referredPhoneMasked: maskIndianPhone(params.friendPhone),
+      referredPhoneNormalized: normFriendPhone,
+      referralCode: buildUserReferralCode(user),
+      status: 'invited',
+      rewardMinor: REFERRAL_REWARD_MINOR,
+      createdAt: now,
+    };
+
+    mockDb.update((draft) => {
+      if (!draft.referrals) draft.referrals = [];
+      draft.referrals.unshift(record);
+    });
+
+    return record;
+  }
+
+  async applyReferralCode(params: {
+    referredUserId: string;
+    referralCode: string;
+  }): Promise<ReferralRecord> {
+    await simulateNetworkDelay();
+    const db = mockDb.read();
+    const referredUser = db.users.find((u) => u.id === params.referredUserId);
+    if (!referredUser) {
+      throw new Error('UNAUTHORIZED: Valid account required.');
+    }
+
+    const normalizedCode = params.referralCode.trim().toUpperCase();
+    if (!normalizedCode) {
+      throw new Error('Please enter a referral code.');
+    }
+
+    const referrer = db.users.find(
+      (u) => buildUserReferralCode(u) === normalizedCode,
+    );
+    if (!referrer) {
+      throw new Error('Invalid referral code. Please check with your friend.');
+    }
+    if (referrer.id === referredUser.id) {
+      throw new Error('SELF_REFERRAL: You cannot use your own referral code.');
+    }
+
+    const normPhone = normalizePhoneDigits(referredUser.phone);
+    const alreadyClaimed = (db.referrals ?? []).some(
+      (r) =>
+        r.referredUserId === referredUser.id ||
+        (normPhone && r.referredPhoneNormalized === normPhone && r.status !== 'invited'),
+    );
+    if (alreadyClaimed) {
+      throw new Error('DUPLICATE_REFERRAL: A referral code has already been applied to this account.');
+    }
+
+    const now = new Date().toISOString();
+    let createdOrUpdated!: ReferralRecord;
+
+    mockDb.update((draft) => {
+      if (!draft.referrals) draft.referrals = [];
+      const existingInvite = normPhone
+        ? draft.referrals.find(
+            (r) =>
+              r.referrerUserId === referrer.id &&
+              r.referredPhoneNormalized === normPhone &&
+              r.status === 'invited',
+          )
+        : undefined;
+
+      if (existingInvite) {
+        existingInvite.referredUserId = referredUser.id;
+        existingInvite.referredName = referredUser.name || existingInvite.referredName;
+        existingInvite.status = 'registered';
+        existingInvite.registeredAt = now;
+        createdOrUpdated = existingInvite;
+      } else {
+        createdOrUpdated = {
+          id: makeId('ref'),
+          referrerUserId: referrer.id,
+          referredUserId: referredUser.id,
+          referredName: referredUser.name,
+          referredPhoneMasked: maskIndianPhone(referredUser.phone),
+          referredPhoneNormalized: normPhone,
+          referralCode: normalizedCode,
+          status: 'registered',
+          rewardMinor: REFERRAL_REWARD_MINOR,
+          createdAt: now,
+          registeredAt: now,
+        };
+        draft.referrals.unshift(createdOrUpdated);
+      }
+    });
+
+    return createdOrUpdated;
+  }
+
+  async completeReferralReward(params: {
+    referralRecordId?: string;
+    referredUserId?: string;
+  }): Promise<{ record: ReferralRecord; transaction: Transaction }> {
+    await simulateNetworkDelay();
+    let settledRecord!: ReferralRecord;
+    let settledTx!: Transaction;
+    const now = new Date().toISOString();
+
+    mockDb.update((draft) => {
+      if (!draft.referrals) draft.referrals = [];
+      const rec = draft.referrals.find((r) =>
+        params.referralRecordId
+          ? r.id === params.referralRecordId
+          : r.referredUserId === params.referredUserId,
+      );
+      if (!rec) {
+        throw new Error('Referral record not found.');
+      }
+      if (rec.status === 'rewarded') {
+        throw new Error('DUPLICATE_REFERRAL: Reward already credited for this referral.');
+      }
+
+      settledTx = creditReferralRewardInDraft(draft, rec, now);
+      settledRecord = rec;
+    });
+
+    return { record: settledRecord, transaction: settledTx };
   }
 
   async resetDemoDatabase(): Promise<void> {

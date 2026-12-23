@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CreditCard,
   FileText,
+  Gift,
   Globe,
   HelpCircle,
   Info,
@@ -69,13 +70,13 @@ function GroupedMenuCard({ title, rows }: { title: string; rows: MenuRow[] }) {
   );
 }
 
-export function ProfilePage() {
+export function ProfilePage({ exportLogoutOpen = false }: { exportLogoutOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const { currentUser, logout } = useAuthStore();
   const language = usePreferencesStore((s) => s.language);
   const queryClient = useQueryClient();
 
-  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(exportLogoutOpen);
 
   const quickActions = [
     { to: '/app/saved', label: 'Saved', icon: Bookmark },
@@ -84,6 +85,7 @@ export function ProfilePage() {
   ];
 
   const activityRows: MenuRow[] = [
+    { to: '/app/account/refer', label: 'Refer & Earn', value: 'Earn ₹100', icon: Gift },
     { to: '/app/account/contacts', label: 'Contact History', icon: KeyRound },
     { to: '/app/account/reviews', label: 'My Reviews', icon: Star },
     { to: '/app/account/addresses', label: 'Saved Addresses', icon: MapPin },

@@ -62,16 +62,26 @@ const FALLBACK_SAMPLE_REVIEWS: ProviderReview[] = [
   },
 ];
 
-export function ProviderReviewsPage() {
+export function ProviderReviewsPage({
+  exportTab = 'all',
+  exportOverlay,
+}: {
+  exportTab?: ReviewsTabId;
+  exportOverlay?: 'reply' | 'report';
+} = {}) {
   const currentUser = useAuthStore((s) => s.currentUser);
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const addToast = useUIStore((s) => s.addToast);
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<ReviewsTabId>('all');
-  const [replyTarget, setReplyTarget] = useState<ProviderReview | null>(null);
+  const [activeTab, setActiveTab] = useState<ReviewsTabId>(exportTab);
+  const [replyTarget, setReplyTarget] = useState<ProviderReview | null>(() =>
+    exportOverlay === 'reply' ? FALLBACK_SAMPLE_REVIEWS[0]! : null,
+  );
   const [replyText, setReplyText] = useState('');
-  const [reportTarget, setReportTarget] = useState<ProviderReview | null>(null);
+  const [reportTarget, setReportTarget] = useState<ProviderReview | null>(() =>
+    exportOverlay === 'report' ? FALLBACK_SAMPLE_REVIEWS[0]! : null,
+  );
   const [reportReason, setReportReason] = useState('Abusive or irrelevant comment');
   const [submitting, setSubmitting] = useState(false);
 

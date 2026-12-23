@@ -15,16 +15,12 @@ export function ProviderModeSwitchCard({
   className,
 }: ProviderModeSwitchCardProps) {
   const navigate = useNavigate();
-  const { currentUser, switchRole } = useAuthStore();
+  const { currentUser, intendedRole, switchRole } = useAuthStore();
 
-  const isProviderMode = (mode ?? currentUser?.activeRole) === 'provider';
+  const isProviderMode = (mode ?? currentUser?.activeRole ?? intendedRole) === 'provider';
 
   const handleToggle = () => {
     onBeforeSwitch?.();
-    if (!currentUser) {
-      navigate('/auth');
-      return;
-    }
     const nextRole = isProviderMode ? 'customer' : 'provider';
     switchRole(nextRole);
     navigate(nextRole === 'provider' ? '/provider' : '/app');

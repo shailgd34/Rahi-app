@@ -1,5 +1,7 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import type { SupportedLanguage } from '@/types/domain';
+import { withExportScope } from './exportSupport';
 
 export interface VoiceHistoryItem {
   id: string;
@@ -28,7 +30,7 @@ interface VoiceState {
   clearHistory: () => void;
 }
 
-export const useVoiceStore = create<VoiceState>((set, get) => ({
+const createVoiceSlice: StateCreator<VoiceState> = (set, get) => ({
   isOpen: false,
   status: 'idle',
   transcript: '',
@@ -43,4 +45,14 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   setSelectedLanguage: (selectedLanguage) => set({ selectedLanguage }),
   addHistoryItem: (item) => set({ history: [item, ...get().history].slice(0, 12) }),
   clearHistory: () => set({ history: [] }),
-}));
+});
+
+const useRawVoiceStore = create<VoiceState>(createVoiceSlice);
+
+export const useVoiceStore = withExportScope(useRawVoiceStore, 'voice');
+
+export function createIsolatedVoiceStore(patch?: Partial<VoiceState>) {
+  const store = createStore<VoiceState>()(createVoiceSlice);
+  if (patch) store.setState(patch);
+  return store;
+}

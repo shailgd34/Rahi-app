@@ -31,6 +31,7 @@ import type { ServiceCategory, StayListing, VehicleInfo } from '@/types/domain';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
 import {
   applyModuleFiltersAndSort,
@@ -341,10 +342,13 @@ export function FilterBottomSheet({
       : undefined;
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px]" />
         <DialogPrimitive.Content
+          onOpenAutoFocus={(e) => {
+            if (isFigmaExportActive()) e.preventDefault();
+          }}
           aria-label={`${category} filters`}
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] max-w-2xl flex-col overflow-hidden rounded-t-[24px] bg-[var(--rahi-surface-elevated)] text-[var(--rahi-fg)] shadow-[0_-8px_32px_rgba(15,23,42,0.14)] focus:outline-none"
         >

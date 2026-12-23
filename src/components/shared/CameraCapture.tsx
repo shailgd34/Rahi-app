@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/utils/cn';
 
@@ -37,6 +38,9 @@ interface CameraCaptureProps {
   description?: string;
   fallbackSampleUrls?: string[];
   accentColor?: string;
+  exportCameraOpen?: boolean;
+  exportPermissionState?: 'idle' | 'requesting' | 'ready' | 'denied' | 'unavailable';
+  exportErrorMessage?: string | null;
 }
 
 export function CameraCapture({
@@ -50,6 +54,9 @@ export function CameraCapture({
   title = 'Photos',
   description = 'Capture photos using your camera.',
   accentColor = '#1E3A8A',
+  exportCameraOpen = false,
+  exportPermissionState = 'idle',
+  exportErrorMessage = null,
 }: CameraCaptureProps) {
   const { portalContainer } = useMobileFrame();
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
@@ -57,13 +64,13 @@ export function CameraCapture({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraModalOpen, setCameraModalOpen] = useState(exportCameraOpen);
   const [targetSlotIdx, setTargetSlotIdx] = useState<number>(0);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>(defaultFacingMode);
   const [permissionState, setPermissionState] = useState<
     'idle' | 'requesting' | 'ready' | 'denied' | 'unavailable'
-  >('idle');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  >(exportPermissionState);
+  const [errorMessage, setErrorMessage] = useState<string | null>(exportErrorMessage);
   const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(null);
 
   const stopStream = useCallback(() => {
@@ -343,12 +350,17 @@ export function CameraCapture({
       )}
 
       {/* Live Camera Viewfinder & Preview Modal */}
-      <DialogPrimitive.Root open={cameraModalOpen} onOpenChange={setCameraModalOpen}>
+      <DialogPrimitive.Root open={cameraModalOpen} modal={!isFigmaExportActive()} onOpenChange={setCameraModalOpen}>
         <AnimatePresence>
           {cameraModalOpen && (
             <DialogPrimitive.Portal container={portalContainer ?? undefined} forceMount>
               <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#0F172A]/85" />
-              <DialogPrimitive.Content className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0F172A] text-white focus:outline-none">
+              <DialogPrimitive.Content
+                onOpenAutoFocus={(e) => {
+                  if (isFigmaExportActive()) e.preventDefault();
+                }}
+                className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0F172A] text-white focus:outline-none"
+              >
                 <DialogPrimitive.Title className="sr-only">Take photo</DialogPrimitive.Title>
                 <DialogPrimitive.Description className="sr-only">
                   Capture a photo with your camera and confirm

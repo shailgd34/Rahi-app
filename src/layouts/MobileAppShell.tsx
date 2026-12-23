@@ -67,8 +67,6 @@ export function MobileAppShell() {
     location.pathname === '/app/stay';
   const isFullBleedTop =
     isSplash ||
-    location.pathname === '/onboarding' ||
-    location.pathname === '/role-choice' ||
     isDiscoveryHome;
   const statusBarTone: 'light' | 'dark' = isFullBleedTop ? 'light' : 'dark';
 

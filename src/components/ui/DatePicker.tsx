@@ -23,6 +23,7 @@ import type { ServiceCategory } from '@/types/domain';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -279,7 +280,7 @@ export function DatePicker({
       )}
 
       {/* Smooth Bottom Sheet Custom Calendar */}
-      <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={setOpen}>
         <AnimatePresence>
           {open && (
             <DialogPrimitive.Portal container={portalContainer ?? undefined} forceMount>
@@ -293,7 +294,12 @@ export function DatePicker({
                 />
               </DialogPrimitive.Overlay>
 
-              <DialogPrimitive.Content asChild>
+              <DialogPrimitive.Content
+                asChild
+                onOpenAutoFocus={(e) => {
+                  if (isFigmaExportActive()) e.preventDefault();
+                }}
+              >
                 <motion.div
                   aria-label={title}
                   initial={reducedMotion ? false : { y: '100%' }}

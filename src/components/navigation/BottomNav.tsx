@@ -1,20 +1,24 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { useLocation, useNavigate, NavLink } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Car,
   ChatCircle,
   ForkKnife,
   House,
-  List,
   Plus as PhosphorPlus,
   SquaresFour,
   User as PhosphorUser,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useDiscoveryStore } from '@/stores/useDiscoveryStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useUIStore } from '@/stores/useUIStore';
+import { useVoiceStore } from '@/stores/useVoiceStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
+import { RaahiAIAssistantButton } from './RaahiAIAssistantButton';
 import { cn } from '@/utils/cn';
 import type { ServiceCategory } from '@/types/domain';
 
@@ -22,16 +26,29 @@ interface BottomNavProps {
   mode: 'customer' | 'provider';
   unreadMessages?: number;
   onOpenMenu?: () => void;
+  isVisible?: boolean;
+  className?: string;
 }
 
-export function BottomNav({ mode, unreadMessages = 0, onOpenMenu }: BottomNavProps) {
+export function BottomNav({
+  mode,
+  unreadMessages = 0,
+  isVisible = true,
+  className,
+}: BottomNavProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { isPhoneFrame } = useMobileFrame();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
+  const openVoice = useVoiceStore((s) => s.openAssistant);
   const activeCategory = useDiscoveryStore((s) => s.activeCategory);
   const setActiveCategory = useDiscoveryStore((s) => s.setActiveCategory);
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
+  const sysReduced = useReducedMotion();
+  const disableMotion = Boolean(reducedMotion || sysReduced || isFigmaExportActive());
 
   if (mode === 'customer') {
     const resolvedCategory: ServiceCategory =
@@ -63,30 +80,23 @@ export function BottomNav({ mode, unreadMessages = 0, onOpenMenu }: BottomNavPro
 
     return (
       <nav
-        aria-label="Customer services and menu"
+        aria-label="Customer AI assistant and services"
+        aria-hidden={!isVisible || undefined}
         className={cn(
           'pointer-events-none fixed inset-x-0 z-30 px-4',
           isPhoneFrame
             ? 'bottom-[34px] pb-2'
             : 'bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] md:hidden',
+          className,
         )}
       >
         <div className="mx-auto flex max-w-md items-center justify-between gap-3">
-          {/* Left Standalone Circular Floating Menu Button (Soft Layered Shadow, Zero Border) */}
-          <button
-            type="button"
-            onClick={onOpenMenu}
-            aria-label="Open menu"
-            className="pointer-events-auto relative inline-flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-white/88 text-[#111827] shadow-[0_10px_28px_rgba(15,23,42,0.11),0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-md transition-[transform,background-color,box-shadow] duration-200 ease-out active:scale-95 hover:bg-white/95 dark:bg-[#1E293B]/90 dark:text-[#F8FAFC] dark:shadow-[0_12px_30px_rgba(2,6,23,0.45),0_2px_8px_rgba(2,6,23,0.3)] cursor-pointer"
-          >
-            <List className="h-6 w-6" weight="bold" />
-            {unreadMessages > 0 && (
-              <span
-                aria-label={`${unreadMessages} unread messages`}
-                className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[var(--rahi-error)] ring-2 ring-white dark:ring-[#1E293B]"
-              />
-            )}
-          </button>
+          {/* Left Standalone 52px White Circular Lottie AI Assistant Button */}
+          <RaahiAIAssistantButton
+            onClick={openVoice}
+            isVisible={isVisible}
+            disableMotion={disableMotion}
+          />
 
           {/* Right Floating Translucent Pill Service Switcher (Food, Ride, Stay) */}
           <div
@@ -113,9 +123,13 @@ export function BottomNav({ mode, unreadMessages = 0, onOpenMenu }: BottomNavPro
                 >
                   {isSelected && (
                     <motion.span
-                      layoutId="rahi-bottom-nav-active-pill"
+                      layoutId={
+                        reducedMotion || isFigmaExportActive()
+                          ? undefined
+                          : 'rahi-bottom-nav-active-pill'
+                      }
                       transition={
-                        reducedMotion
+                        reducedMotion || isFigmaExportActive()
                           ? { duration: 0 }
                           : { type: 'spring', stiffness: 380, damping: 32 }
                       }
@@ -171,6 +185,12 @@ export function BottomNav({ mode, unreadMessages = 0, onOpenMenu }: BottomNavPro
               <NavLink
                 to={item.to}
                 end={item.end}
+                onClick={(e) => {
+                  if (item.to !== '/provider' && (!isAuthenticated || !currentUser)) {
+                    e.preventDefault();
+                    openAuthSheet(item.to);
+                  }
+                }}
                 aria-label={item.label}
                 className={cn(
                   'relative z-10 flex min-h-[46px] min-w-[46px] items-center justify-center rounded-full transition-transform duration-200 active:scale-90',

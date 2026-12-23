@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Laptop } from 'lucide-react';
 import {
   Briefcase,
   CaretDown,
@@ -18,7 +19,6 @@ import { cn } from '@/utils/cn';
 export const PREVIEW_SCREEN_OPTIONS = [
   { label: 'Splash Animation', route: '/splash?replay=1' },
   { label: 'Language Selection', route: '/language' },
-  { label: 'Onboarding Slides', route: '/onboarding' },
   { label: 'Sign In / OTP', route: '/auth' },
   { label: 'Account Setup', route: '/setup' },
   { label: 'Customer Home', route: '/app' },
@@ -161,9 +161,18 @@ export function DevicePreviewToolbar({
             </button>
 
             <Link
-              to="/admin"
-              title="Open Admin Console"
-              aria-label="Open Admin Console"
+              to="/admin-laptop"
+              title="Open Admin Portal (Laptop View)"
+              aria-label="Open Admin Portal in Laptop Mockup"
+              className={iconBtn}
+            >
+              <Laptop className="h-4.5 w-4.5" />
+            </Link>
+
+            <Link
+              to="/admin-portal"
+              title="Open Full Admin Portal"
+              aria-label="Open Full Admin Portal"
               className={iconBtn}
             >
               <ShieldCheck className="h-4.5 w-4.5" />

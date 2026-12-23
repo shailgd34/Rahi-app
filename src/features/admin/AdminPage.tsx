@@ -32,14 +32,14 @@ type AdminTab =
   | 'reports'
   | 'config';
 
-export function AdminPage() {
+export function AdminPage({ exportTab }: { exportTab?: AdminTab } = {}) {
   const { isAdminAuthenticated, setAdminAuthenticated } = useAuthStore();
   const addToast = useUIStore((s) => s.addToast);
   const queryClient = useQueryClient();
 
   const [passcode, setPasscode] = useState('RAHI-ADMIN-2026');
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useState<AdminTab>(exportTab ?? 'overview');
   const [reviewNote, setReviewNote] = useState('');
   const [unlockFeeInput, setUnlockFeeInput] = useState('9');
   const [publishFeeInput, setPublishFeeInput] = useState('29');

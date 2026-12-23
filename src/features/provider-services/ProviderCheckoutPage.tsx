@@ -8,6 +8,7 @@ import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePaymentStore } from '@/stores/usePaymentStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { PRESET_INDIAN_LOCATIONS } from '@/utils/geo';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
@@ -41,7 +42,17 @@ const OPTION_LABELS: Record<CheckoutOptionId, string> = {
 
 const PRIMARY_BLUE = '#1E3A8A';
 
-export function ProviderCheckoutPage() {
+interface ProviderCheckoutPageProps {
+  exportViewState?: CheckoutViewState;
+  exportPublishedStatus?: ListingStatus;
+  exportTermsOpen?: boolean;
+}
+
+export function ProviderCheckoutPage({
+  exportViewState,
+  exportPublishedStatus,
+  exportTermsOpen = false,
+}: ProviderCheckoutPageProps = {}) {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const actionType =
@@ -59,12 +70,38 @@ export function ProviderCheckoutPage() {
 
   const [selectedOption, setSelectedOption] = useState<CheckoutOptionId>('gpay');
   const [upiExpanded, setUpiExpanded] = useState(true);
-  const [termsOpen, setTermsOpen] = useState(false);
-  const [viewState, setViewState] = useState<CheckoutViewState>('select');
+  const [termsOpen, setTermsOpen] = useState(exportTermsOpen);
+  const [viewState, setViewState] = useState<CheckoutViewState>(exportViewState ?? 'select');
   const [submitting, setSubmitting] = useState(false);
-  const [resultTx, setResultTx] = useState<Transaction | null>(null);
-  const [publishedStatus, setPublishedStatus] = useState<ListingStatus>('active');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [resultTx, setResultTx] = useState<Transaction | null>(() =>
+    exportViewState === 'success' || exportViewState === 'failed' || exportViewState === 'pending'
+      ? {
+          id: 'tx-prv-export',
+          userId: 'usr-provider-1',
+          listingId: id ?? 'lst-food-1',
+          listingTitle: 'Homemade Satvik Lunch Thali',
+          category: 'food',
+          purpose: 'listing_publish',
+          amountMinor: 5000,
+          currency: 'INR',
+          method: 'upi_mock',
+          status: exportViewState === 'success' ? 'succeeded' : exportViewState,
+          receiptNumber: 'RHI-PRV-2026',
+          createdAt: '2026-12-17T10:00:00.000Z',
+          updatedAt: '2026-12-17T10:00:00.000Z',
+        }
+      : null,
+  );
+  const [publishedStatus, setPublishedStatus] = useState<ListingStatus>(
+    exportPublishedStatus ?? 'active',
+  );
+  const [errorMsg, setErrorMsg] = useState<string | null>(
+    exportViewState === 'failed'
+      ? 'Payment declined. No amount was deducted.'
+      : exportViewState === 'pending'
+        ? 'Waiting for UPI bank confirmation.'
+        : null,
+  );
   const [idempotencyKey, setIdempotencyKey] = useState(
     () => `tx-prv-${id ?? 'item'}-${Date.now()}`,
   );
@@ -72,6 +109,7 @@ export function ProviderCheckoutPage() {
   const [redirectPaused, setRedirectPaused] = useState(false);
 
   useEffect(() => {
+    if (isFigmaExportActive()) return;
     if (viewState !== 'success' || redirectPaused || !id) return;
     if (redirectSeconds <= 0) {
       navigate(`/provider/services/${id}`, { replace: true });

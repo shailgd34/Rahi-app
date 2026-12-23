@@ -9,12 +9,13 @@ import { BottomNav } from '@/components/navigation/BottomNav';
 import { SideMenuDrawer } from '@/components/navigation/SideMenuDrawer';
 import { OfflineBanner, Toaster } from '@/components/ui/Overlay';
 import { LocationPickerModal } from '@/components/shared/LocationPickerModal';
+import { AuthPromptSheet } from '@/features/auth/AuthPromptSheet';
 import { VoiceAssistantSheet } from '@/features/voice-assistant/VoiceAssistantSheet';
 import { useVoiceStore } from '@/stores/useVoiceStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { cn } from '@/utils/cn';
 
-export function CustomerLayout() {
+export function CustomerLayout({ exportMenuOpen = false }: { exportMenuOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, switchRole } = useAuthStore();
@@ -22,7 +23,7 @@ export function CustomerLayout() {
   const isVoiceOpen = useVoiceStore((s) => s.isOpen);
   const { isPhoneFrame } = useMobileFrame();
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(exportMenuOpen);
 
   const isListingDetail = location.pathname.startsWith('/app/listings/');
   const isCheckout = location.pathname.startsWith('/app/checkout/');
@@ -124,16 +125,15 @@ export function CustomerLayout() {
             : 'mx-auto max-w-6xl px-5 py-6',
         )}
       >
-        <Outlet />
+        <Outlet context={{ onOpenCustomerMenu: () => setMenuOpen(true) }} />
       </main>
 
-      {!hideBottomNav && (
-        <BottomNav
-          mode="customer"
-          unreadMessages={unreadMessages}
-          onOpenMenu={() => setMenuOpen(true)}
-        />
-      )}
+      <BottomNav
+        mode="customer"
+        unreadMessages={unreadMessages}
+        isVisible={!hideBottomNav}
+        className={hideBottomNav ? 'hidden' : undefined}
+      />
       <SideMenuDrawer
         open={menuOpen}
         onOpenChange={setMenuOpen}
@@ -142,6 +142,7 @@ export function CustomerLayout() {
         onSwitchRole={handleSwitchRole}
       />
       <LocationPickerModal open={locationModalOpen} onOpenChange={setLocationModalOpen} />
+      <AuthPromptSheet />
       <VoiceAssistantSheet />
       <Toaster />
     </div>

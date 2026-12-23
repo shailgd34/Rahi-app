@@ -5,9 +5,6 @@ export type BoardRoleFilter = 'All' | 'Public' | 'Customer' | 'Provider' | 'Admi
 export type BoardScreenPreset =
   | 'splash'
   | 'language'
-  | 'onboarding_food'
-  | 'onboarding_ride'
-  | 'onboarding_stay'
   | 'auth_welcome'
   | 'auth_phone'
   | 'auth_otp'
@@ -72,9 +69,6 @@ export const BOARD_JOURNEYS: BoardJourneySection[] = [
     module: 'Launch & Onboarding',
     screens: [
       { id: 'SCR-01', name: 'Animated Brand Splash', module: 'Launch', role: 'Public', route: '/splash?replay=1', status: 'Implemented', preset: 'splash', themeOverride: 'dark' },
-      { id: 'SCR-03A', name: 'Onboarding — Food', module: 'Onboarding', role: 'Public', route: '/onboarding', status: 'Implemented', preset: 'onboarding_food' },
-      { id: 'SCR-03B', name: 'Onboarding — Ride', module: 'Onboarding', role: 'Public', route: '/onboarding', status: 'Implemented', preset: 'onboarding_ride' },
-      { id: 'SCR-03C', name: 'Onboarding — Stay', module: 'Onboarding', role: 'Public', route: '/onboarding', status: 'Implemented', preset: 'onboarding_stay' },
       { id: 'SCR-02', name: 'Language Selection', module: 'Onboarding', role: 'Public', route: '/language', status: 'Implemented', preset: 'language' },
     ],
   },

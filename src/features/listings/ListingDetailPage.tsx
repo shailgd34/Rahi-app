@@ -49,7 +49,9 @@ import {
   ContactDetailsBlock,
   DetailSection,
   ExpandableDescription,
+  GuestBlurredRow,
   InformationTile,
+  LockedGuestDetailsBlock,
   PriceDisplay,
   ProviderProfileBlock,
   ReviewSection,
@@ -68,6 +70,7 @@ import { ErrorState, SkeletonLoader } from '@/components/ui/Feedback';
 import { BottomSheet, ModalDialog } from '@/components/ui/Overlay';
 import { SelectField } from '@/components/ui/Controls';
 import { TextAreaField } from '@/components/ui/Input';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 
 const SAMPLE_REVIEWS: Record<'food' | 'ride' | 'stay', DetailReviewItem[]> = {
   food: [
@@ -159,29 +162,50 @@ const STAY_PROPERTY_LABELS: Record<string, string> = {
   pg: 'PG Room',
 };
 
-export function ListingDetailPage() {
+interface ListingDetailPageProps {
+  exportOverlay?:
+    | 'gallery'
+    | 'allReviews'
+    | 'giveReview'
+    | 'reviewSuccess'
+    | 'providerProfile'
+    | 'callDialog'
+    | 'report';
+}
+
+export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const currentUser = useAuthStore((s) => s.currentUser);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isGuest = !isFigmaExportActive() && (!isAuthenticated || !currentUser);
   const currentLocation = useLocationStore((s) => s.currentLocation);
   const language = usePreferencesStore((s) => s.language);
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const { savedListingIds, toggleSavedListing } = useDiscoveryStore();
   const addToast = useUIStore((s) => s.addToast);
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
   const { isPhoneFrame, portalContainer } = useMobileFrame();
 
+  const promptGuestLogin = (reason?: string) => {
+    openAuthSheet(
+      id ? `/app/listings/${id}` : '/app',
+      reason ?? 'Sign in or create an account to view contact details and exact address.',
+    );
+  };
+
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [allReviewsOpen, setAllReviewsOpen] = useState(false);
-  const [giveReviewOpen, setGiveReviewOpen] = useState(false);
-  const [reviewSuccessOpen, setReviewSuccessOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(exportOverlay === 'gallery');
+  const [allReviewsOpen, setAllReviewsOpen] = useState(exportOverlay === 'allReviews');
+  const [giveReviewOpen, setGiveReviewOpen] = useState(exportOverlay === 'giveReview');
+  const [reviewSuccessOpen, setReviewSuccessOpen] = useState(exportOverlay === 'reviewSuccess');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [submittedReviews, setSubmittedReviews] = useState<DetailReviewItem[]>([]);
-  const [providerProfileOpen, setProviderProfileOpen] = useState(false);
+  const [providerProfileOpen, setProviderProfileOpen] = useState(exportOverlay === 'providerProfile');
   const swipeMoved = useRef(false);
-  const [callDialogOpen, setCallDialogOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [callDialogOpen, setCallDialogOpen] = useState(exportOverlay === 'callDialog');
+  const [reportOpen, setReportOpen] = useState(exportOverlay === 'report');
   const [reportReason, setReportReason] = useState('Misleading information');
   const [reportDetails, setReportDetails] = useState('');
 
@@ -191,9 +215,13 @@ export function ListingDetailPage() {
   });
 
   const detailQuery = useQuery({
-    queryKey: ['listing-detail', id, currentLocation.id, currentUser?.id],
-    queryFn: () =>
-      id ? rahiService.getListingDetail(id, currentLocation, currentUser?.id) : null,
+    queryKey: ['listing-detail', id, currentLocation.id, currentUser?.id, isGuest],
+    queryFn: () => {
+      if (!id) return null;
+      return isGuest
+        ? rahiService.getPublicListingPreview(id, currentLocation)
+        : rahiService.getListingDetail(id, currentLocation, currentUser?.id);
+    },
     enabled: Boolean(id),
   });
 
@@ -463,7 +491,13 @@ export function ListingDetailPage() {
 
               <button
                 type="button"
-                onClick={() => toggleSavedListing(listing.id)}
+                onClick={() => {
+                  if (isGuest) {
+                    promptGuestLogin('Sign in to save listings.');
+                    return;
+                  }
+                  toggleSavedListing(listing.id);
+                }}
                 aria-label={isSaved ? 'Remove from saved' : 'Save listing'}
                 aria-pressed={isSaved}
                 className={cn(
@@ -613,6 +647,14 @@ export function ListingDetailPage() {
                       {distanceKm >= 0.1 ? ` · ${formatDistanceKm(distanceKm, language)}` : ''}
                     </span>
                   </p>
+
+                  {isGuest && (
+                    <GuestBlurredRow
+                      label="Exact address hidden"
+                      blurredPlaceholder="House 14, Lane 3, Near Main Square"
+                      onLoginClick={() => promptGuestLogin()}
+                    />
+                  )}
                 </section>
 
                 {/* Availability */}
@@ -659,7 +701,9 @@ export function ListingDetailPage() {
                 <ProviderProfileBlock
                   sectionTitle="Provider"
                   provider={provider}
+                  isGuest={isGuest}
                   onViewProfile={() => setProviderProfileOpen(true)}
+                  onLoginClick={() => promptGuestLogin()}
                 />
               </>
             );
@@ -693,6 +737,14 @@ export function ListingDetailPage() {
                       {listing.availableSeats === 1 ? 'seat' : 'seats'} left
                     </span>
                   </div>
+
+                  {isGuest && (
+                    <GuestBlurredRow
+                      label="Pickup point & vehicle number hidden"
+                      blurredPlaceholder="Gate 2 Pickup · MP 09 XX 4821"
+                      onLoginClick={() => promptGuestLogin()}
+                    />
+                  )}
                 </section>
 
                 {/* Route Timeline */}
@@ -742,7 +794,9 @@ export function ListingDetailPage() {
                 <ProviderProfileBlock
                   sectionTitle="Driver"
                   provider={provider}
+                  isGuest={isGuest}
                   onViewProfile={() => setProviderProfileOpen(true)}
+                  onLoginClick={() => promptGuestLogin()}
                 />
               </>
             );
@@ -787,6 +841,14 @@ export function ListingDetailPage() {
                       {distanceKm >= 0.1 ? ` · ${formatDistanceKm(distanceKm, language)}` : ''}
                     </span>
                   </p>
+
+                  {isGuest && (
+                    <GuestBlurredRow
+                      label="Exact address hidden"
+                      blurredPlaceholder="Plot 24, Scheme 54, Main Road"
+                      onLoginClick={() => promptGuestLogin()}
+                    />
+                  )}
                 </section>
 
                 {/* Property Highlights */}
@@ -850,19 +912,28 @@ export function ListingDetailPage() {
                 <ProviderProfileBlock
                   sectionTitle="Owner"
                   provider={provider}
+                  isGuest={isGuest}
                   onViewProfile={() => setProviderProfileOpen(true)}
+                  onLoginClick={() => promptGuestLogin()}
                 />
               </>
             );
           })()}
 
-        {/* Unlocked Contact Information (Displayed Once Here When Unlocked) */}
-        {isUnlocked && (
-          <ContactDetailsBlock
-            phone={provider.contactPhone}
-            address={listing.privateAddress}
-            onCopyPhone={() => void handleCopyPhone()}
+        {/* Guest Locked/Blurred Contact & Address Card OR Unlocked Contact Details */}
+        {isGuest ? (
+          <LockedGuestDetailsBlock
+            addressLabel={listing.category === 'ride' ? 'Pickup Landmark' : 'Exact Address'}
+            onLoginClick={() => promptGuestLogin()}
           />
+        ) : (
+          isUnlocked && (
+            <ContactDetailsBlock
+              phone={provider.contactPhone}
+              address={listing.privateAddress}
+              onCopyPhone={() => void handleCopyPhone()}
+            />
+          )
         )}
 
         {/* Consistent Reviews Section (Without Fake Progress Charts) */}
@@ -877,8 +948,20 @@ export function ListingDetailPage() {
                 : 'Customer reviews for this kitchen'
           }
           reviews={reviews}
-          onSeeAll={() => setAllReviewsOpen(true)}
-          onGiveReview={() => setGiveReviewOpen(true)}
+          onSeeAll={() => {
+            if (isGuest) {
+              promptGuestLogin('Sign in to view all customer reviews.');
+              return;
+            }
+            setAllReviewsOpen(true);
+          }}
+          onGiveReview={() => {
+            if (isGuest) {
+              promptGuestLogin('Sign in to submit a review.');
+              return;
+            }
+            setGiveReviewOpen(true);
+          }}
         />
 
         {/* Secondary Actions (Read Aloud, Report & Date) */}
@@ -896,7 +979,13 @@ export function ListingDetailPage() {
             />
             <button
               type="button"
-              onClick={() => setReportOpen(true)}
+              onClick={() => {
+                if (isGuest) {
+                  promptGuestLogin('Sign in to report a listing.');
+                  return;
+                }
+                setReportOpen(true);
+              }}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-[14px] font-medium text-[var(--rahi-fg-muted)] hover:bg-[var(--rahi-canvas)] hover:text-[var(--rahi-fg)] cursor-pointer"
             >
               <Flag size={16} />
@@ -928,7 +1017,13 @@ export function ListingDetailPage() {
                       item={recItem}
                       layout="grid2"
                       isSaved={savedListingIds.includes(recItem.listing.id)}
-                      onToggleSave={toggleSavedListing}
+                      onToggleSave={(recId) => {
+                        if (isGuest) {
+                          promptGuestLogin('Sign in to save listings.');
+                          return;
+                        }
+                        toggleSavedListing(recId);
+                      }}
                     />
                   </div>
                 ))}
@@ -941,7 +1036,13 @@ export function ListingDetailPage() {
                     item={recItem}
                     layout="grid2"
                     isSaved={savedListingIds.includes(recItem.listing.id)}
-                    onToggleSave={toggleSavedListing}
+                    onToggleSave={(recId) => {
+                      if (isGuest) {
+                        promptGuestLogin('Sign in to save listings.');
+                        return;
+                      }
+                      toggleSavedListing(recId);
+                    }}
                   />
                 ))}
               </div>
@@ -950,23 +1051,28 @@ export function ListingDetailPage() {
         )}
       </div>
 
-      {/* Sticky Contact / Unlock Bottom Bar */}
+      {/* Sticky Contact / Login / Unlock Bottom Bar */}
       <StickyContactBar
+        isGuest={isGuest}
         isUnlocked={isUnlocked}
         isUnavailable={isUnavailable}
         unlockFeeFormatted={unlockFeeFormatted}
         accentColor={serviceTheme.primaryHex}
         isPhoneFrame={isPhoneFrame}
+        onLogin={() => promptGuestLogin()}
         onUnlock={() => navigate(`/app/checkout/${listing.id}`)}
         onCall={() => setCallDialogOpen(true)}
         onChat={() => void handleStartChat()}
       />
 
       {/* Full-Screen Gallery Lightbox on Image Tap */}
-      <DialogPrimitive.Root open={galleryOpen} onOpenChange={setGalleryOpen}>
+      <DialogPrimitive.Root open={galleryOpen} modal={!isFigmaExportActive()} onOpenChange={setGalleryOpen}>
         <DialogPrimitive.Portal container={portalContainer ?? undefined}>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#0F172A]/95" />
           <DialogPrimitive.Content
+            onOpenAutoFocus={(e) => {
+              if (isFigmaExportActive()) e.preventDefault();
+            }}
             aria-label={`${listing.title} full-screen gallery`}
             className="fixed inset-0 z-50 flex flex-col justify-between p-4 focus:outline-none"
           >

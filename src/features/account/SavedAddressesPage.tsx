@@ -19,10 +19,12 @@ function AddressIcon({ tag }: { tag: SavedAddress['tag'] }) {
   return <MapPin size={20} strokeWidth={1.75} />;
 }
 
-export function SavedAddressesPage() {
+export function SavedAddressesPage({ exportDeleteOpen = false }: { exportDeleteOpen?: boolean } = {}) {
   const { currentUser, updateUser } = useAuthStore();
   const addToast = useUIStore((s) => s.addToast);
-  const [deleteTarget, setDeleteTarget] = useState<SavedAddress | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SavedAddress | null>(() =>
+    exportDeleteOpen ? (currentUser?.savedAddresses[0] ?? null) : null,
+  );
 
   const addresses = currentUser?.savedAddresses ?? [];
 

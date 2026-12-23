@@ -212,7 +212,13 @@ function FaqAccordion({
   );
 }
 
-export function HelpSupportPage() {
+export function HelpSupportPage({
+  exportSupportChatOpen = false,
+  exportOpenFaqId = null,
+}: {
+  exportSupportChatOpen?: boolean;
+  exportOpenFaqId?: string | null;
+} = {}) {
   const location = useLocation();
   const basePrefix = location.pathname.startsWith('/provider') ? '/provider' : '/app';
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -220,8 +226,8 @@ export function HelpSupportPage() {
   const queryClient = useQueryClient();
 
   const [query, setQuery] = useState('');
-  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
-  const [supportChatOpen, setSupportChatOpen] = useState(false);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(exportOpenFaqId);
+  const [supportChatOpen, setSupportChatOpen] = useState(exportSupportChatOpen);
   const [chatCategory, setChatCategory] = useState<'payment' | 'safety' | 'verification' | 'account'>('payment');
   const [chatSubject, setChatSubject] = useState('');
   const [chatMessage, setChatMessage] = useState('');

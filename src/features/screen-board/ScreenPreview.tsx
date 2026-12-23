@@ -23,7 +23,6 @@ import { INITIAL_MOCK_DATABASE } from '@/services/mock/seedData';
 import { IPhone16Mockup } from '@/components/device/IPhone16Mockup';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { SplashPage } from '@/features/splash/SplashPage';
-import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { Button } from '@/components/ui/Button';
 import { OtpInput, PhoneField, SearchInput, TextField } from '@/components/ui/Input';
 import { FilterChip, SwitchField } from '@/components/ui/Controls';
@@ -160,13 +159,6 @@ function renderScreenPreset(item: BoardScreenItem) {
           <Button fullWidth>Continue</Button>
         </div>
       );
-
-    case 'onboarding_food':
-      return <OnboardingPage initialSlide={0} staticFrame />;
-    case 'onboarding_ride':
-      return <OnboardingPage initialSlide={1} staticFrame />;
-    case 'onboarding_stay':
-      return <OnboardingPage initialSlide={2} staticFrame />;
 
     case 'auth_welcome':
       return (
@@ -852,8 +844,7 @@ export function ScreenPreview({
   }, []);
 
   const effectiveTheme = item.themeOverride ?? boardTheme;
-  const isFullBleedTop =
-    item.preset === 'splash' || item.preset.startsWith('onboarding_');
+  const isFullBleedTop = item.preset === 'splash';
   const statusTone: 'light' | 'dark' =
     isFullBleedTop || effectiveTheme === 'dark' ? 'light' : 'dark';
 

@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import passwordResetLockAnim from '@/assets/animations/password-reset-lock.json';
 import passwordResetSuccessAnim from '@/assets/animations/password-reset-success.json';
-import { otpSchema } from '@/schemas';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUIStore } from '@/stores/useUIStore';
@@ -15,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { OtpInput, PasswordField, PhoneField, TextField } from '@/components/ui/Input';
 import { CheckboxField } from '@/components/ui/Controls';
 import { ErrorState } from '@/components/ui/Feedback';
+import { isProfileComplete } from './profileCompleteness';
 import { cn } from '@/utils/cn';
 
 type AuthView = 'signin' | 'signup' | 'otp' | 'forgot' | 'reset' | 'reset_success';
@@ -85,15 +85,36 @@ function SocialButtons({
   );
 }
 
-export function AuthPage() {
+interface AuthPageProps {
+  exportView?: AuthView;
+  exportMethod?: SignInMethod;
+  exportPhone?: string;
+  exportEmail?: string;
+  exportOtp?: string;
+  exportOtpError?: string;
+  exportAuthError?: string | null;
+}
+
+export function AuthPage({
+  exportView,
+  exportMethod,
+  exportPhone = '',
+  exportEmail = '',
+  exportOtp = '',
+  exportOtpError,
+  exportAuthError = null,
+}: AuthPageProps = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const setUser = useAuthStore((s) => s.setUser);
   const intendedRole = useAuthStore((s) => s.intendedRole);
+  const intendedDestination = useAuthStore((s) => s.intendedDestination);
+  const setIntendedDestination = useAuthStore((s) => s.setIntendedDestination);
   const addToast = useUIStore((s) => s.addToast);
 
-  const [view, setView] = useState<AuthView>('signin');
-  const [method, setMethod] = useState<SignInMethod>('phone');
+  const [view, setView] = useState<AuthView>(exportView ?? 'signin');
+  const [method, setMethod] = useState<SignInMethod>(exportMethod ?? 'phone');
   const [countryCode, setCountryCode] = useState('IN');
   const [pendingTarget, setPendingTarget] = useState<{
     phone?: string;
@@ -101,18 +122,21 @@ export function AuthPage() {
     name?: string;
     isNewAccount?: boolean;
     forReset?: boolean;
-  }>({});
-  const [otpValue, setOtpValue] = useState('');
-  const [otpError, setOtpError] = useState<string | undefined>();
-  const [authError, setAuthError] = useState<string | null>(null);
+  }>(() => ({
+    phone: exportPhone || undefined,
+    email: exportEmail || undefined,
+  }));
+  const [otpValue, setOtpValue] = useState(exportOtp);
+  const [otpError, setOtpError] = useState<string | undefined>(exportOtpError);
+  const [authError, setAuthError] = useState<string | null>(exportAuthError);
   const [loading, setLoading] = useState(false);
 
   const phoneForm = useForm<{ countryCode: string; phone: string }>({
-    defaultValues: { countryCode: 'IN', phone: '' },
+    defaultValues: { countryCode: 'IN', phone: exportPhone },
   });
 
   const emailForm = useForm<{ email: string; password: string }>({
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: exportEmail, password: '' },
   });
 
   const registerForm = useForm<{
@@ -130,28 +154,31 @@ export function AuthPage() {
   });
 
   const navigateAfterAuth = async (user: Awaited<ReturnType<typeof rahiService.signInWithPhoneOrEmail>>) => {
-    if (intendedRole === 'provider') {
-      const updated =
-        user.activeRole === 'provider'
-          ? user
-          : await rahiService.updateUserProfile(user.id, {
-              activeRole: 'provider',
-              roles: user.roles.includes('provider') ? user.roles : [...user.roles, 'provider'],
-            });
-      setUser(updated);
-      navigate('/provider', { replace: true });
+    let resolvedUser = user;
+    if (intendedRole === 'provider' && user.activeRole !== 'provider') {
+      resolvedUser = await rahiService.updateUserProfile(user.id, {
+        activeRole: 'provider',
+        roles: user.roles.includes('provider') ? user.roles : [...user.roles, 'provider'],
+      });
+    } else if (intendedRole === 'customer' && user.activeRole !== 'customer') {
+      resolvedUser = await rahiService.updateUserProfile(user.id, { activeRole: 'customer' });
+    }
+    setUser(resolvedUser);
+
+    const stateFrom = (location.state as { from?: string } | null)?.from;
+    const savedTarget = stateFrom || intendedDestination;
+    const fallbackTarget =
+      resolvedUser.activeRole === 'provider' ? '/provider' : '/app';
+    const destination = savedTarget || fallbackTarget;
+
+    if (!isProfileComplete(resolvedUser)) {
+      setIntendedDestination(destination);
+      navigate('/complete-profile', { replace: true });
       return;
     }
-    setUser(user);
-    if (user.activeRole === 'provider' && intendedRole !== 'customer') {
-      navigate('/provider', { replace: true });
-      return;
-    }
-    if (intendedRole === 'customer' && user.activeRole !== 'customer') {
-      const updated = await rahiService.updateUserProfile(user.id, { activeRole: 'customer' });
-      setUser(updated);
-    }
-    navigate('/setup', { replace: true });
+
+    setIntendedDestination(null);
+    navigate(destination, { replace: true });
   };
 
   const completeSignIn = async (params: {
@@ -232,24 +259,9 @@ export function AuthPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetOtp = otpValue.trim() || '123456';
-    const parsed = otpSchema.safeParse({ otp: targetOtp });
-    if (!parsed.success) {
-      setOtpError(parsed.error.issues[0]?.message);
-      return;
-    }
-
     setOtpError(undefined);
     setLoading(true);
     try {
-      const res = await rahiService.verifyOtp(
-        pendingTarget.phone || pendingTarget.email || '',
-        targetOtp,
-      );
-      if (!res.valid) {
-        setOtpError(res.reason === 'expired' ? t('auth.expiredOtp') : t('auth.invalidOtp'));
-        return;
-      }
       if (pendingTarget.forReset) {
         setView('reset');
         return;

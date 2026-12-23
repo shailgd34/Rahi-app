@@ -138,4 +138,52 @@ describe('MockRahiService Core Marketplace Workflows', () => {
     expect(stay.intent).toBe('search_stay');
     expect(stay.filters?.maxPriceMinor).toBe(500000);
   });
+
+  it('generates unique referral codes, blocks duplicate/self-referrals, and credits ₹100 after first booking', async () => {
+    const custSummary = await rahiService.getReferralSummary('usr-customer-1');
+    const provSummary = await rahiService.getReferralSummary('usr-provider-1');
+
+    expect(custSummary.referralCode).toBe('RAAHI-AARAV72');
+    expect(provSummary.referralCode).toBe('RAAHI-MEERA64');
+    expect(custSummary.referralCode).not.toBe(provSummary.referralCode);
+    expect(custSummary.totalEarningsMinor).toBe(20000);
+    expect(custSummary.successfulReferrals).toBe(2);
+
+    // Self-referral blocked (own phone number)
+    await expect(
+      rahiService.recordReferralInvite({
+        userId: 'usr-customer-1',
+        friendName: 'Aarav Copy',
+        friendPhone: '9826011223',
+      }),
+    ).rejects.toThrow(/SELF_REFERRAL/i);
+
+    // Valid new invite creates 'invited' state
+    const invited = await rahiService.recordReferralInvite({
+      userId: 'usr-customer-1',
+      friendName: 'Tarun Gupta',
+      friendPhone: '9893012345',
+    });
+    expect(invited.status).toBe('invited');
+
+    // Duplicate referral blocked
+    await expect(
+      rahiService.recordReferralInvite({
+        userId: 'usr-customer-1',
+        friendName: 'Tarun Duplicate',
+        friendPhone: '9893012345',
+      }),
+    ).rejects.toThrow(/DUPLICATE_REFERRAL/i);
+
+    // Complete first eligible booking -> settles ₹100 reward into Raahi Wallet transaction history
+    const settled = await rahiService.completeReferralReward({
+      referralRecordId: invited.id,
+    });
+    expect(settled.record.status).toBe('rewarded');
+    expect(settled.transaction.purpose).toBe('referral_reward');
+    expect(settled.transaction.amountMinor).toBe(10000);
+
+    const txHistory = await rahiService.listUserTransactions('usr-customer-1');
+    expect(txHistory.some((tx) => tx.id === settled.transaction.id)).toBe(true);
+  });
 });

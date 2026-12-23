@@ -9,7 +9,7 @@ import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import type { Message } from '@/types/domain';
 import { generatePrototypeReply } from './chatUtils';
 import { ChatListView } from './ChatListView';
-import { ChatThreadView } from './ChatThreadView';
+import { ChatThreadView, type ChatThreadExportOverlay } from './ChatThreadView';
 import { ChatSettingsSheet } from './ChatSettingsSheet';
 import { CallScreensOverlay, type CallScreenMode } from './CallScreensOverlay';
 import { ModalDialog } from '@/components/ui/Overlay';
@@ -17,7 +17,17 @@ import { TextAreaField } from '@/components/ui/Input';
 import { SelectField } from '@/components/ui/Controls';
 import { Button } from '@/components/ui/Button';
 
-export function MessagesPage() {
+export function MessagesPage({
+  exportSettingsOpen = false,
+  exportCallMode = null,
+  exportReportOpen = false,
+  exportThreadOverlay,
+}: {
+  exportSettingsOpen?: boolean;
+  exportCallMode?: CallScreenMode | null;
+  exportReportOpen?: boolean;
+  exportThreadOverlay?: ChatThreadExportOverlay;
+} = {}) {
   const currentUser = useAuthStore((s) => s.currentUser);
   const { conversationId: paramConvId } = useParams<{ conversationId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -34,9 +44,9 @@ export function MessagesPage() {
     clearMessageDraft,
   } = useCommunicationStore();
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [callMode, setCallMode] = useState<CallScreenMode | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(exportSettingsOpen);
+  const [callMode, setCallMode] = useState<CallScreenMode | null>(exportCallMode);
+  const [reportOpen, setReportOpen] = useState(exportReportOpen);
   const [reportReason, setReportReason] = useState('Harassment or inappropriate behaviour');
   const [reportNote, setReportNote] = useState('');
 
@@ -302,6 +312,7 @@ export function MessagesPage() {
                 onOpenReport={() => setReportOpen(true)}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onCopyText={(txt) => void handleCopyText(txt)}
+                exportThreadOverlay={exportThreadOverlay}
               />
             ) : null}
           </div>

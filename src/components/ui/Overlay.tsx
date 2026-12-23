@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { CheckCircle, Info, Warning, WifiSlash, X, XCircle } from '@phosphor-icons/react';
 import { useUIStore } from '@/stores/useUIStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
 
 export function ModalDialog({
@@ -20,10 +21,15 @@ export function ModalDialog({
   const { portalContainer } = useMobileFrame();
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px]" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--rahi-radius-sheet)] border border-[var(--rahi-border)] bg-[var(--rahi-surface-elevated)] p-5 shadow-[var(--rahi-shadow-md)] focus:outline-none max-h-[88dvh] overflow-y-auto">
+        <DialogPrimitive.Content
+          onOpenAutoFocus={(e) => {
+            if (isFigmaExportActive()) e.preventDefault();
+          }}
+          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--rahi-radius-sheet)] border border-[var(--rahi-border)] bg-[var(--rahi-surface-elevated)] p-5 shadow-[var(--rahi-shadow-md)] focus:outline-none max-h-[88dvh] overflow-y-auto"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <DialogPrimitive.Title className="type-title text-[var(--rahi-fg)]">
@@ -65,10 +71,15 @@ export function BottomSheet({
   const { portalContainer } = useMobileFrame();
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50" />
-        <DialogPrimitive.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl rounded-t-[var(--rahi-radius-sheet)] border-t border-[var(--rahi-border)] bg-[var(--rahi-surface-elevated)] px-5 pt-3 pb-6 shadow-[var(--rahi-shadow-sheet)] focus:outline-none max-h-[82%] overflow-y-auto no-scrollbar safe-bottom">
+        <DialogPrimitive.Content
+          onOpenAutoFocus={(e) => {
+            if (isFigmaExportActive()) e.preventDefault();
+          }}
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl rounded-t-[var(--rahi-radius-sheet)] border-t border-[var(--rahi-border)] bg-[var(--rahi-surface-elevated)] px-5 pt-3 pb-6 shadow-[var(--rahi-shadow-sheet)] focus:outline-none max-h-[82%] overflow-y-auto no-scrollbar safe-bottom"
+        >
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--rahi-border-strong)]" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <div>

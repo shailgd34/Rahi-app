@@ -38,7 +38,21 @@ const MEAL_CHOICES: Array<{ id: FoodListing['mealType']; label: string }> = [
   { id: 'dinner', label: 'Dinner' },
 ];
 
-export function FoodWizardPage() {
+interface WizardExportProps {
+  exportStepIdx?: number;
+  exportMoreOpen?: boolean;
+  exportAiOpen?: boolean;
+  exportAiInitialState?: import('./ProviderAIAssistantSheet').ProviderAIExportState;
+  exportPhotos?: CapturedPhoto[];
+}
+
+export function FoodWizardPage({
+  exportStepIdx,
+  exportMoreOpen = false,
+  exportAiOpen = false,
+  exportAiInitialState,
+  exportPhotos,
+}: WizardExportProps = {}) {
   const { id: editListingId } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -68,8 +82,10 @@ export function FoodWizardPage() {
   const savedDraft = !editListingId ? listingDrafts.food : undefined;
 
   // 0 = Step 2 of 4 (Details & Features), 1 = Step 3 of 4 (Photos), 2 = Step 4 of 4 (Preview & Publish)
-  const [stepIdx, setStepIdx] = useState<number>(() => Math.min(2, savedDraft?.step ?? 0));
-  const [aiOpen, setAiOpen] = useState(false);
+  const [stepIdx, setStepIdx] = useState<number>(() =>
+    exportStepIdx ?? Math.min(2, savedDraft?.step ?? 0),
+  );
+  const [aiOpen, setAiOpen] = useState(exportAiOpen);
 
   const [title, setTitle] = useState<string>(() => (savedDraft?.data.title as string) || '');
   const [priceRupees, setPriceRupees] = useState<string>(
@@ -104,13 +120,13 @@ export function FoodWizardPage() {
   const [isHomemade, setIsHomemade] = useState<boolean>(true);
   const [allowPickup, setAllowPickup] = useState<boolean>(true);
   const [allowDelivery, setAllowDelivery] = useState<boolean>(false);
-  const [moreOpen, setMoreOpen] = useState<boolean>(false);
+  const [moreOpen, setMoreOpen] = useState<boolean>(exportMoreOpen);
   const [portionSize, setPortionSize] = useState<string>('1 full plate');
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>([]);
   const [allergenStatus, setAllergenStatus] = useState<'declared' | 'none' | 'unknown'>('unknown');
   const [fssaiNumber, setFssaiNumber] = useState<string>('');
 
-  const [photos, setPhotos] = useState<CapturedPhoto[]>([]);
+  const [photos, setPhotos] = useState<CapturedPhoto[]>(exportPhotos ?? []);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
@@ -662,6 +678,7 @@ export function FoodWizardPage() {
         onOpenChange={setAiOpen}
         categoryHint="food"
         onApplyDraft={handleApplyAI}
+        exportInitialState={exportAiInitialState}
       />
     </>
   );

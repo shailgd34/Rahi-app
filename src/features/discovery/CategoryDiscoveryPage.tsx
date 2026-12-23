@@ -36,6 +36,7 @@ export function CategoryDiscoveryPage({ category }: { category?: ServiceCategory
       : undefined);
 
   const currentUser = useAuthStore((s) => s.currentUser);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { currentLocation, searchRadiusKm, setSearchRadiusKm } = useLocationStore();
   const {
     filters,
@@ -48,6 +49,7 @@ export function CategoryDiscoveryPage({ category }: { category?: ServiceCategory
     addSavedSearch,
   } = useDiscoveryStore();
   const addToast = useUIStore((s) => s.addToast);
+  const openAuthSheet = useUIStore((s) => s.openAuthSheet);
   const { isPhoneFrame } = useMobileFrame();
   const [filterOpen, setFilterOpen] = useState(false);
   const [cardLayout, setCardLayout] = useState<'double' | 'single'>('double');
@@ -90,6 +92,10 @@ export function CategoryDiscoveryPage({ category }: { category?: ServiceCategory
           : `Showing results within ${searchRadiusKm} km of ${currentLocation.area}.`;
 
   const handleSaveAlert = () => {
+    if (!isAuthenticated || !currentUser) {
+      openAuthSheet('/app/saved');
+      return;
+    }
     addSavedSearch({
       id: `ss-${Date.now()}`,
       userId: currentUser?.id ?? 'guest',
@@ -108,8 +114,40 @@ export function CategoryDiscoveryPage({ category }: { category?: ServiceCategory
     });
   };
 
+  const handleToggleSaveListing = (id: string) => {
+    if (!isAuthenticated || !currentUser) {
+      openAuthSheet('/app/saved');
+      return;
+    }
+    const added = toggleSavedListing(id);
+    addToast({
+      title: added ? 'Saved to your list' : 'Removed from saved',
+      variant: 'default',
+    });
+  };
+
+  const handleGuestClickCapture: React.MouseEventHandler<HTMLDivElement> = (e) => {
+    if (isAuthenticated && currentUser) return;
+    const anchor = (e.target as HTMLElement | null)?.closest('a');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href');
+    if (!href) return;
+    const isPublicRoute =
+      href === '/app' ||
+      href === '/app/food' ||
+      href === '/app/ride' ||
+      href === '/app/stay' ||
+      href.startsWith('/app/search') ||
+      href.startsWith('/app/listings/');
+    if (!isPublicRoute) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAuthSheet(href);
+    }
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onClickCapture={handleGuestClickCapture}>
       <AppHeader variant="internal" title={title} className="md:hidden -mx-5 -mt-6 mb-2" />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="hidden md:block">
@@ -319,11 +357,11 @@ export function CategoryDiscoveryPage({ category }: { category?: ServiceCategory
           }
         >
           {items.map((item) => (
-            <ListingCard
+              <ListingCard
               key={item.listing.id}
               item={item}
               isSaved={savedListingIds.includes(item.listing.id)}
-              onToggleSave={toggleSavedListing}
+              onToggleSave={handleToggleSaveListing}
               layout={cardLayout === 'double' ? 'grid2' : item.listing.category === 'ride' ? 'rideFull' : 'vertical'}
             />
           ))}

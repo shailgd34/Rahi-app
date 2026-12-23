@@ -83,7 +83,11 @@ const MODULE_SOFT_BG = {
   stay: 'bg-[#FDF2F8]',
 } as const;
 
-export function ManageServicePage() {
+interface ManageServicePageProps {
+  exportModal?: 'availability' | 'edit' | 'renew' | 'pause' | 'delete';
+}
+
+export function ManageServicePage({ exportModal }: ManageServicePageProps = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -94,11 +98,11 @@ export function ManageServicePage() {
   const addToast = useUIStore((s) => s.addToast);
 
   const [availHovered, setAvailHovered] = useState(false);
-  const [availSheetOpen, setAvailSheetOpen] = useState(false);
-  const [editConfirmOpen, setEditConfirmOpen] = useState(false);
-  const [renewConfirmOpen, setRenewConfirmOpen] = useState(false);
-  const [pauseModalOpen, setPauseModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [availSheetOpen, setAvailSheetOpen] = useState(exportModal === 'availability');
+  const [editConfirmOpen, setEditConfirmOpen] = useState(exportModal === 'edit');
+  const [renewConfirmOpen, setRenewConfirmOpen] = useState(exportModal === 'renew');
+  const [pauseModalOpen, setPauseModalOpen] = useState(exportModal === 'pause');
+  const [deleteModalOpen, setDeleteModalOpen] = useState(exportModal === 'delete');
   const [busyAction, setBusyAction] = useState(false);
 
   // Module-specific quick availability state
