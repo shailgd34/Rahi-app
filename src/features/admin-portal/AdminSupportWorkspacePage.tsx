@@ -61,7 +61,7 @@ type StatusFilter = 'all' | 'open' | 'waiting' | 'in_progress' | 'resolved';
 function formatMessageForDisplay(raw: string): string {
   return raw
     .replace(/^(\[(?:prototype|demo|mock|system|auto|internal)\]\s*)+/i, '')
-    .replace(/^(?:prototype\s*note|mock\s*event)\s*:\s*/i, '')
+    .replace(/^(?:prototype\s*note|mock\s*event|preview\s*ticket)\s*:\s*/i, '')
     .trim();
 }
 

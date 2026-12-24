@@ -617,7 +617,7 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     await page.getByRole('link', { name: 'Support & Disputes' }).click();
     await expect(page).toHaveURL(/\/admin-portal\/support/);
     await expect(page.getByRole('heading', { name: 'Support & Disputes' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /reply to user/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^reply$/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /internal note/i })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

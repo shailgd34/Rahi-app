@@ -3230,7 +3230,9 @@ export const adminPortalService = {
             (doc.previewUrl &&
             doc.previewUrl !== req.profilePhotoUrl &&
             doc.previewUrl !== provider?.avatarUrl &&
-            !/avatar|profile|food|stay|listing/i.test(doc.previewUrl)
+            !/\/(?:avatar|avatars|profile|provider|providers|food|foods|stay|stays|ride|rides|listing|listings)\b/i.test(
+              doc.previewUrl,
+            )
               ? doc.previewUrl
               : undefined),
         };
