@@ -5,6 +5,8 @@ import {
   KeyRound,
   Lock,
   Plus,
+  RotateCcw,
+  ShieldBan,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
@@ -23,7 +25,7 @@ import {
   type AdminRoleDefinition,
   type PermissionMatrix,
 } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import {
   AdminDataTable,
   AdminDetailDrawer,
@@ -32,9 +34,9 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
   AdminModerationDialog,
   AdminSectionCard,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateTime,
   useAdminRole,
@@ -60,11 +62,16 @@ const MODULE_GROUPS: Array<{ title: string; ids: AdminModuleId[] }> = [
 export function AdminRolesPage() {
   const session = useAdminAuthStore((s) => s.session);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [tab, setTab] = useState<'team' | 'roles' | 'permissions'>('team');
+  const [tab, setTab] = usePersistedAdminTab<'team' | 'roles' | 'permissions'>('roles', 'team');
   const [selectedRole, setSelectedRole] = useState<AdminRoleDefinition | null>(null);
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [confirmSensitive, setConfirmSensitive] = useState(false);
+  const [toggleTarget, setToggleTarget] = useState<{
+    id: string;
+    name: string;
+    nextStatus: 'active' | 'revoked';
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [inviteName, setInviteName] = useState('');
@@ -189,18 +196,18 @@ export function AdminRolesPage() {
 
       {errorMsg && <AdminErrorState message={errorMsg} />}
 
-      <AdminAnimatedTabs
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as 'team' | 'roles' | 'permissions')}
         tabs={[
-          { id: 'team', label: 'Team members', count: admins.length },
-          { id: 'roles', label: 'Roles', count: roles.length },
+          { id: 'team', label: 'Team members' },
+          { id: 'roles', label: 'Roles' },
           { id: 'permissions', label: 'Permissions' },
         ]}
-      />
+      >
 
       {tab === 'team' && (
-        <section className="rounded-[12px] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+        <section className="adm-section-card">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[14px]">
               <thead>
@@ -252,12 +259,14 @@ export function AdminRolesPage() {
                           {
                             id: 'toggle',
                             label: adm.status === 'active' ? 'Revoke access' : 'Restore access',
+                            icon: adm.status === 'active' ? ShieldBan : ShieldCheck,
                             destructive: adm.status === 'active',
                             onSelect: () =>
-                              handleToggleAdmin(
-                                adm.id,
-                                adm.status === 'active' ? 'revoked' : 'active',
-                              ),
+                              setToggleTarget({
+                                id: adm.id,
+                                name: adm.name,
+                                nextStatus: adm.status === 'active' ? 'revoked' : 'active',
+                              }),
                           },
                         ]}
                       />
@@ -378,6 +387,7 @@ export function AdminRolesPage() {
           </div>
         </AdminSectionCard>
       )}
+      </AdminTabPanelContainer>
 
       {/* Role Editor Drawer */}
       <AdminDetailDrawer
@@ -450,10 +460,41 @@ export function AdminRolesPage() {
         onOpenChange={setConfirmSensitive}
         title="Confirm role permission update?"
         description="Permission updates alter administrator authority immediately and are audited."
-        confirmLabel="Confirm update"
+        affectedEntity={draftName || selectedRole?.name}
+        confirmLabel="Save permissions"
+        showReasonInput={false}
         requireReason={false}
         onConfirm={async () => commitRoleSave()}
       />
+
+      {toggleTarget && (
+        <AdminModerationDialog
+          open={Boolean(toggleTarget)}
+          onOpenChange={(o) => !o && setToggleTarget(null)}
+          title={
+            toggleTarget.nextStatus === 'revoked'
+              ? 'Revoke administrator access?'
+              : 'Restore administrator access?'
+          }
+          description={
+            toggleTarget.nextStatus === 'revoked'
+              ? 'This operator will immediately lose access to all management routes.'
+              : 'Restores workspace sign-in access under their assigned role.'
+          }
+          affectedEntity={toggleTarget.name}
+          confirmLabel={
+            toggleTarget.nextStatus === 'revoked' ? 'Revoke access' : 'Restore access'
+          }
+          tone={toggleTarget.nextStatus === 'revoked' ? 'destructive' : 'primary'}
+          icon={toggleTarget.nextStatus === 'revoked' ? ShieldBan : ShieldCheck}
+          requireReason={false}
+          showReasonInput={false}
+          onConfirm={async () => {
+            handleToggleAdmin(toggleTarget.id, toggleTarget.nextStatus);
+            setToggleTarget(null);
+          }}
+        />
+      )}
 
       {/* Invite Admin Drawer */}
       <AdminDetailDrawer
@@ -544,13 +585,17 @@ export function AdminAuditLogsPage() {
     },
     {
       id: 'action',
-      header: 'Action',
+      header: 'Event',
       sortValue: (l) => l.action,
-      cell: (l) => (
-        <span className="font-mono text-[12.5px] font-medium text-[#1E3A8A] dark:text-blue-400">
-          {l.action}
-        </span>
-      ),
+      cell: (l) => {
+        const clean = l.action.replace(/_/g, ' ').trim().toLowerCase();
+        const formatted = clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : clean;
+        return (
+          <span className="text-[14px] font-medium text-[#101828] dark:text-slate-100">
+            {formatted}
+          </span>
+        );
+      },
     },
     {
       id: 'entity',
@@ -705,7 +750,7 @@ export function AdminSettingsPage() {
     [session],
   );
 
-  const [section, setSection] = useState<SettingsSectionId>('general');
+  const [section, setSection] = usePersistedAdminTab<SettingsSectionId>('settings', 'general');
   const [unlockFee, setUnlockFee] = useState(
     String(Math.round(initial.appSettings.contactUnlockFeeMinor / 100)),
   );
@@ -717,6 +762,7 @@ export function AdminSettingsPage() {
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pendingSection, setPendingSection] = useState<SettingsSectionId | null>(null);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -951,18 +997,33 @@ export function AdminSettingsPage() {
               </div>
             )}
 
-            {canEdit && dirty && (
-              <div className="mt-5 flex items-center gap-3 border-t border-[#EAECF0] pt-4 dark:border-slate-800">
-                <Button type="submit" variant="primary" size="sm">
-                  Save changes
-                </Button>
+            {canEdit && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAECF0] pt-4 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  {dirty && (
+                    <>
+                      <Button type="submit" variant="primary" size="sm">
+                        Save changes
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        size="sm"
+                        onClick={() => setDirty(false)}
+                      >
+                        Discard
+                      </Button>
+                    </>
+                  )}
+                </div>
                 <Button
                   type="button"
-                  variant="tertiary"
+                  variant="secondary"
                   size="sm"
-                  onClick={() => setDirty(false)}
+                  onClick={() => setResetConfirmOpen(true)}
                 >
-                  Discard
+                  <RotateCcw size={14} strokeWidth={1.65} className="mr-1.5" />
+                  Reset configuration
                 </Button>
               </div>
             )}
@@ -980,13 +1041,38 @@ export function AdminSettingsPage() {
         onOpenChange={(o) => !o && setPendingSection(null)}
         title="Discard unsaved settings?"
         description="You have unsaved configuration changes in this section."
-        confirmLabel="Discard & switch"
-        destructive
+        confirmLabel="Discard changes"
+        tone="warning"
         requireReason={false}
+        showReasonInput={false}
         onConfirm={async () => {
           setDirty(false);
           if (pendingSection) setSection(pendingSection);
           setPendingSection(null);
+        }}
+      />
+
+      <AdminModerationDialog
+        open={resetConfirmOpen}
+        onOpenChange={setResetConfirmOpen}
+        title="Reset configuration?"
+        description="Restores Contact unlock fee (₹9), Referral reward (₹100), and policy defaults."
+        confirmLabel="Reset configuration"
+        tone="warning"
+        icon={RotateCcw}
+        requireReason={false}
+        showReasonInput={false}
+        onConfirm={async () => {
+          setUnlockFee('9');
+          setRewardRupees('100');
+          setMaintenance(false);
+          adminPortalService.updateSettings(session, {
+            contactUnlockFeeRupees: 9,
+            maintenanceMode: false,
+          });
+          setDirty(false);
+          setSaved(true);
+          setTimeout(() => setSaved(false), 2500);
         }}
       />
     </div>

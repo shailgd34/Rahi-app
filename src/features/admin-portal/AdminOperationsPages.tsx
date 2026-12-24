@@ -1,27 +1,31 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   CircleMinus,
   Clock,
+  ExternalLink,
   Eye,
   EyeOff,
   Flag,
   Gift,
   IndianRupee,
+  Info,
   MessageSquare,
   Plus,
   RotateCcw,
   ShieldAlert,
   SlidersHorizontal,
   Star,
+  Trash2,
   UserCheck,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { hasAdminPermission } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import {
   adminPortalService,
   type AdminPayoutItem,
@@ -37,13 +41,13 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
   AdminAvatar,
   AdminBreadcrumb,
   AdminCategoryIndicator,
   AdminModerationDialog,
   AdminSectionCard,
   AdminSummaryStrip,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateShort,
   formatDateTime,
@@ -196,8 +200,8 @@ export function AdminReviewsPage() {
                 },
                 {
                   id: 'remove',
-                  label: 'Remove policy violation',
-                  icon: CircleMinus,
+                  label: 'Remove review',
+                  icon: Trash2,
                   destructive: true,
                   dividerBefore: true,
                   onSelect: () => setModModal({ id: r.id, action: 'remove' }),
@@ -307,10 +311,33 @@ export function AdminReviewsPage() {
         <AdminModerationDialog
           open={Boolean(modModal)}
           onOpenChange={(o) => !o && setModModal(null)}
-          title={`Confirm review ${modModal.action}`}
-          description="Contact unlock is not treated as verified service fulfilment. Do not remove honest negative feedback."
-          confirmLabel={`Confirm ${modModal.action}`}
-          destructive={modModal.action === 'remove'}
+          title={
+            modModal.action === 'remove'
+              ? 'Remove review?'
+              : modModal.action === 'hide'
+                ? 'Hide review from public view?'
+                : modModal.action === 'investigate'
+                  ? 'Mark review under investigation?'
+                  : 'Restore review?'
+          }
+          description="Contact unlock is not treated as verified service fulfilment. Honest negative ratings must remain intact."
+          confirmLabel={
+            modModal.action === 'remove'
+              ? 'Remove review'
+              : modModal.action === 'hide'
+                ? 'Hide review'
+                : modModal.action === 'investigate'
+                  ? 'Mark investigating'
+                  : 'Restore review'
+          }
+          tone={
+            modModal.action === 'remove'
+              ? 'destructive'
+              : modModal.action === 'hide'
+                ? 'warning'
+                : 'primary'
+          }
+          icon={modModal.action === 'remove' ? Trash2 : EyeOff}
           requireReason={modModal.action === 'remove' || modModal.action === 'hide'}
           onConfirm={async ({ reason }) => {
             adminPortalService.moderateReview(session, modModal.id, modModal.action, reason);
@@ -327,13 +354,34 @@ export function AdminReviewDetailPage() {
   const navigate = useNavigate();
   const session = useAdminAuthStore((s) => s.session);
   const [tick, setTick] = useState(0);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [modAction, setModAction] = useState<
     'dismiss' | 'remove' | 'hide' | 'restore' | 'investigate' | null
   >(null);
 
+  useEffect(() => {
+    if (!actionsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (actionsRef.current && !actionsRef.current.contains(e.target as Node)) {
+        setActionsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActionsOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [actionsOpen]);
+
   const state = useMemo(() => {
     void tick;
-    if (!id) return { error: 'Missing review ID.' };
+    if (!id) return { error: 'Missing review identifier.' };
     try {
       return { data: adminPortalService.getReviewDetail(session, id) };
     } catch (err) {
@@ -347,7 +395,7 @@ export function AdminReviewDetailPage() {
         <AdminBreadcrumb
           backTo="/admin-portal/reviews"
           backLabel="Reviews & Ratings"
-          items={[{ label: 'Reviews & Ratings', to: '/admin-portal/reviews' }, { label: 'Not Found' }]}
+          items={[{ label: 'Not Found' }]}
         />
         <AdminErrorState message={state.error ?? 'Review could not be found.'} />
       </div>
@@ -356,115 +404,332 @@ export function AdminReviewDetailPage() {
 
   const { review, canModerate } = state.data;
 
+  const notify = (msg: string) => {
+    setFeedback(msg);
+    setTimeout(() => setFeedback(null), 2600);
+  };
+
+  const validActions = [
+    ...(review.moderationStatus !== 'published'
+      ? [
+          {
+            id: 'restore' as const,
+            label: 'Restore review',
+            icon: RotateCcw,
+            iconClass: 'text-[#15803D] dark:text-emerald-400',
+            textClass: 'text-[#0F172A] dark:text-slate-100',
+          },
+        ]
+      : []),
+    ...(review.moderationStatus !== 'hidden'
+      ? [
+          {
+            id: 'hide' as const,
+            label: 'Hide review',
+            icon: EyeOff,
+            iconClass: 'text-[#B45309] dark:text-amber-300',
+            textClass: 'text-[#0F172A] dark:text-slate-100',
+          },
+        ]
+      : []),
+    ...(review.moderationStatus !== 'investigating'
+      ? [
+          {
+            id: 'investigate' as const,
+            label: 'Mark investigating',
+            icon: ShieldAlert,
+            iconClass: 'text-[#1E3A8A] dark:text-blue-400',
+            textClass: 'text-[#0F172A] dark:text-slate-100',
+          },
+        ]
+      : []),
+    ...(review.moderationStatus !== 'removed'
+      ? [
+          {
+            id: 'remove' as const,
+            label: 'Remove review',
+            icon: Trash2,
+            iconClass: 'text-[#DC2626] dark:text-rose-400',
+            textClass: 'text-[#DC2626] dark:text-rose-400',
+            dividerBefore: true,
+          },
+        ]
+      : []),
+  ];
+
+  const dialogCopy: Record<
+    'dismiss' | 'remove' | 'hide' | 'restore' | 'investigate',
+    { title: string; description: string; confirmLabel: string; tone: 'primary' | 'warning' | 'destructive' }
+  > = {
+    restore: {
+      title: 'Restore review to public listing',
+      description: 'Restores customer review visibility and clears any active report flags.',
+      confirmLabel: 'Restore review',
+      tone: 'primary',
+    },
+    dismiss: {
+      title: 'Dismiss review flag',
+      description: 'Keeps this review published and clears the moderation report.',
+      confirmLabel: 'Dismiss flag',
+      tone: 'primary',
+    },
+    hide: {
+      title: 'Hide review from public view',
+      description:
+        'Temporarily hides the review while preserving the original rating record and audit trail.',
+      confirmLabel: 'Hide review',
+      tone: 'warning',
+    },
+    investigate: {
+      title: 'Flag review for investigation',
+      description: 'Marks this review under investigation for compliance audit.',
+      confirmLabel: 'Mark investigating',
+      tone: 'primary',
+    },
+    remove: {
+      title: 'Remove review for policy violation',
+      description:
+        'Permanently removes this review for verified policy violations—never remove for honest negative feedback.',
+      confirmLabel: 'Remove review',
+      tone: 'destructive',
+    },
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <AdminBreadcrumb
         backTo="/admin-portal/reviews"
         backLabel="Reviews & Ratings"
-        items={[{ label: 'Reviews & Ratings', to: '/admin-portal/reviews' }, { label: review.id }]}
+        items={[{ label: 'Review details' }]}
       />
 
-      <AdminSectionCard>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <AdminAvatar src={review.customerAvatar} name={review.customerName} size="lg" />
+      {feedback && (
+        <div className="rounded-[8px] bg-[#F0FDF4] px-4 py-2.5 text-[13px] font-medium text-[#15803D] dark:bg-emerald-950/40 dark:text-emerald-300">
+          {feedback}
+        </div>
+      )}
+
+      {/* Unified Review Container */}
+      <div className="rounded-[8px] bg-white p-5 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+        {/* Header Row */}
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F1F5F9] pb-4 dark:border-slate-800">
+          <div className="flex items-center gap-3.5">
+            <AdminAvatar src={review.customerAvatar} name={review.customerName} size="md" />
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-[22px] font-semibold text-[#101828] dark:text-slate-100">
-                  {review.customerName}
-                </h1>
-                <AdminCategoryIndicator category={review.category} />
-                <span className="inline-flex items-center gap-1 text-[14px] font-medium text-[#B45309]">
-                  <Star size={14} /> {review.rating.toFixed(1)}
-                </span>
+                {review.customerId ? (
+                  <h1 className="text-[19px] font-semibold text-[#101828] dark:text-slate-100">
+                    <Link
+                      to={`/admin/customers/${review.customerId}`}
+                      className="inline-flex items-center gap-1 hover:text-[#1E3A8A] hover:underline dark:hover:text-blue-300"
+                    >
+                      <span>{review.customerName}</span>
+                      <ExternalLink size={13} className="opacity-60" />
+                    </Link>
+                  </h1>
+                ) : (
+                  <h1 className="text-[19px] font-semibold text-[#101828] dark:text-slate-100">
+                    {review.customerName}
+                  </h1>
+                )}
+                <AdminStatusPill status={review.moderationStatus} />
               </div>
-              <p className="mt-1 text-[13px] text-[#667085]">
-                For{' '}
-                <Link to={`/admin/listings/${review.listingId}`} className="text-[#1E3A8A] hover:underline">
-                  {review.listingTitle}
-                </Link>{' '}
-                by{' '}
-                <Link to={`/admin/providers/${review.providerId}`} className="text-[#1E3A8A] hover:underline">
-                  {review.providerName}
-                </Link>{' '}
-                · {formatDateTime(review.createdAt)}
-              </p>
-              <p className="mt-1 text-[12px] text-[#667085]">
-                {review.verifiedContact
-                  ? 'Contact details unlocked by customer (service fulfilment itself is coordinated offline)'
-                  : 'Submitted without prior unlock record'}
-              </p>
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#64748B] dark:text-slate-400">
+                <span className="inline-flex items-center gap-1 font-medium text-[#B45309] dark:text-amber-300">
+                  <Star size={14} className="fill-[#F59E0B] text-[#F59E0B]" />
+                  <span className="tabular-nums">{review.rating.toFixed(1)}</span>
+                  <span className="font-normal text-[#64748B]">/ 5.0</span>
+                </span>
+                <span className="tabular-nums">{formatDateTime(review.createdAt)}</span>
+              </div>
             </div>
           </div>
 
-          {canModerate && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setModAction('restore')}>
-                Keep / Restore
+          {canModerate && validActions.length > 0 && (
+            <div ref={actionsRef} className="relative">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setActionsOpen((v) => !v)}
+                className="h-[36px] min-h-0 gap-1.5 rounded-[6px] px-3"
+              >
+                <span>Actions</span>
+                <ChevronDown size={14} />
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => setModAction('hide')}>
-                Hide
-              </Button>
-              <Button variant="tertiary" size="sm" onClick={() => setModAction('investigate')}>
-                Investigate
-              </Button>
-              <Button variant="destructive" size="sm" onClick={() => setModAction('remove')}>
-                Remove
-              </Button>
+              {actionsOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-40 mt-1.5 w-52 rounded-[8px] bg-white p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-700"
+                >
+                  {validActions.map((act) => {
+                    const ActIcon = act.icon;
+                    return (
+                      <div key={act.id}>
+                        {act.dividerBefore && (
+                          <div className="my-1 h-px bg-[#F1F5F9] dark:bg-slate-800" />
+                        )}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setActionsOpen(false);
+                            setModAction(act.id);
+                          }}
+                          className={`flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13px] font-medium hover:bg-[#F8FAFC] cursor-pointer dark:hover:bg-slate-800 ${act.textClass}`}
+                        >
+                          <ActIcon size={15} strokeWidth={1.75} className={act.iconClass} />
+                          <span>{act.label}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        <div className="mt-5 rounded-[10px] bg-[#F6F7F9] p-4 text-[14px] leading-relaxed text-[#101828] dark:bg-slate-800/70 dark:text-slate-100">
-          {review.comment}
+        {/* Review Content */}
+        <div className="py-5">
+          <p className="text-[15px] leading-relaxed text-[#101828] dark:text-slate-100">
+            {review.comment}
+          </p>
+
+          {review.providerReply && (
+            <div className="mt-4 border-l-2 border-[#1E3A8A] pl-3.5 text-[13.5px]">
+              <p className="text-[12.5px] font-medium text-[#1E3A8A] dark:text-blue-300">
+                Provider reply
+              </p>
+              <p className="mt-0.5 text-[#334155] dark:text-slate-300">{review.providerReply}</p>
+            </div>
+          )}
+
+          {review.reportedReason && (
+            <div className="mt-4 inline-flex items-center gap-2 rounded-[6px] bg-[#FEF2F2] px-3 py-1.5 text-[12.5px] font-medium text-[#DC2626] dark:bg-rose-950/30 dark:text-rose-300">
+              <Flag size={13.5} />
+              <span>Flagged: {review.reportedReason}</span>
+            </div>
+          )}
         </div>
 
-        {review.providerReply && (
-          <div className="mt-3 rounded-[10px] border-l-2 border-[#1E3A8A] bg-[#EFF6FF]/60 p-3.5 text-[13.5px] dark:bg-blue-950/30">
-            <p className="font-medium text-[#1E3A8A] dark:text-blue-300">Provider response</p>
-            <p className="mt-1 text-[#334155] dark:text-slate-300">{review.providerReply}</p>
+        {/* Compact Context Information Grid */}
+        <div className="grid grid-cols-1 gap-4 border-t border-[#F1F5F9] py-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800">
+          <div>
+            <p className="text-[12px] text-[#64748B]">Service</p>
+            <Link
+              to={`/admin/listings/${review.listingId}`}
+              className="mt-1 inline-flex items-center gap-1 text-[13.5px] font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"
+            >
+              <span>{review.listingTitle}</span>
+              <ExternalLink size={12} />
+            </Link>
           </div>
-        )}
+          <div>
+            <p className="text-[12px] text-[#64748B]">Provider</p>
+            <Link
+              to={`/admin/providers/${review.providerId}`}
+              className="mt-1 inline-flex items-center gap-1 text-[13.5px] font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"
+            >
+              <span>{review.providerName}</span>
+              <ExternalLink size={12} />
+            </Link>
+          </div>
+          <div>
+            <p className="text-[12px] text-[#64748B]">Category</p>
+            <div className="mt-1">
+              <AdminCategoryIndicator category={review.category} />
+            </div>
+          </div>
+          <div>
+            <p className="text-[12px] text-[#64748B]">Unlock status</p>
+            <p className="mt-1 text-[13.5px] font-medium text-[#0F172A] dark:text-slate-100">
+              {review.verifiedContact ? 'Contact unlocked' : 'No prior unlock'}
+            </p>
+          </div>
+        </div>
 
-        {review.reportedReason && (
-          <div className="mt-3 flex items-center gap-2 rounded-[8px] bg-[#FEF2F2] px-3 py-2 text-[13px] text-[#DC2626] dark:bg-rose-950/30">
-            <Flag size={14} />
-            <span>Reported reason: {review.reportedReason}</span>
-          </div>
-        )}
-      </AdminSectionCard>
+        <div className="flex items-center gap-2 border-t border-[#F1F5F9] py-2.5 text-[12px] text-[#64748B] dark:border-slate-800">
+          <Info size={13.5} className="shrink-0" />
+          <span>
+            Neither a paid contact unlock nor a customer review verifies offline service fulfilment.
+          </span>
+        </div>
 
-      <AdminSectionCard title="Moderation history">
-        {review.moderationHistory.length === 0 ? (
-          <p className="text-[13.5px] text-[#667085]">No moderation events logged yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {review.moderationHistory.map((h) => (
-              <div key={h.id} className="flex justify-between text-[13.5px]">
-                <div>
-                  <p className="font-medium capitalize">{h.title}</p>
-                  <p className="text-[#667085]">{h.detail} · {h.actor}</p>
-                </div>
-                <span className="text-[12px] text-[#667085]">{formatDateTime(h.at)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </AdminSectionCard>
+        {/* Moderation History inside same container separated by divider */}
+        <div className="border-t border-[#EAECF0] pt-5 dark:border-slate-800">
+          <h2 className="mb-3.5 text-[15px] font-semibold text-[#101828] dark:text-slate-100">
+            Moderation history
+          </h2>
+          {review.moderationHistory.length === 0 ? (
+            <p className="text-[13px] text-[#64748B]">No moderation actions recorded yet.</p>
+          ) : (
+            <ol className="relative ml-3.5 space-y-3.5 border-l border-[#E2E8F0] pl-5 dark:border-slate-800">
+              {review.moderationHistory.map((h) => {
+                const lower = h.title.toLowerCase();
+                const Icon = lower.includes('remove')
+                  ? Trash2
+                  : lower.includes('hide')
+                    ? EyeOff
+                    : lower.includes('investigate')
+                      ? ShieldAlert
+                      : CheckCircle2;
+                const iconTone = lower.includes('remove')
+                  ? 'bg-[#FEF2F2] text-[#DC2626]'
+                  : lower.includes('hide')
+                    ? 'bg-[#FFFBEB] text-[#B45309]'
+                    : lower.includes('investigate')
+                      ? 'bg-[#EFF6FF] text-[#1E3A8A]'
+                      : 'bg-[#ECFDF5] text-[#15803D]';
+
+                return (
+                  <li key={h.id} className="relative flex items-start justify-between gap-4">
+                    <span
+                      className={`absolute -left-[33px] top-0 flex h-6 w-6 items-center justify-center rounded-full ring-2 ring-white dark:ring-slate-900 ${iconTone}`}
+                    >
+                      <Icon size={12.5} strokeWidth={1.85} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-medium capitalize text-[#0F172A] dark:text-slate-100">
+                        {h.title}
+                      </p>
+                      <p className="text-[12.5px] text-[#64748B]">
+                        {h.detail} · {h.actor}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[12px] text-[#64748B] tabular-nums">
+                      {formatDateTime(h.at)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+      </div>
 
       {modAction && (
         <AdminModerationDialog
           open={Boolean(modAction)}
           onOpenChange={(o) => !o && setModAction(null)}
-          title={`Confirm review ${modAction}`}
-          description="Only remove reviews for genuine policy violations—never for honest negative ratings."
-          confirmLabel="Confirm"
-          destructive={modAction === 'remove'}
+          title={dialogCopy[modAction].title}
+          description={dialogCopy[modAction].description}
+          confirmLabel={dialogCopy[modAction].confirmLabel}
+          tone={dialogCopy[modAction].tone}
           requireReason={modAction === 'remove' || modAction === 'hide'}
+          showReasonInput
+          reasonLabel={
+            modAction === 'remove' || modAction === 'hide'
+              ? 'Moderation reason (required)'
+              : 'Optional note for audit log'
+          }
           onConfirm={async ({ reason }) => {
             adminPortalService.moderateReview(session, review.id, modAction, reason);
             if (modAction === 'remove') navigate('/admin-portal/reviews');
-            else setTick((t) => t + 1);
+            else {
+              setTick((t) => t + 1);
+              notify('Review moderation status updated.');
+            }
           }}
         />
       )}
@@ -528,7 +793,9 @@ export function AdminTransactionsPage() {
           <p className="text-[14px] font-medium text-[#101828] dark:text-slate-100">
             {t.listingTitle || 'Wallet activity'}
           </p>
-          <p className="font-mono text-[12px] text-[#667085]">{t.userId}</p>
+          <p className="capitalize text-[12px] text-[#667085]">
+            {t.method ? t.method.replace(/_/g, ' ') : 'Online payment'}
+          </p>
         </div>
       ),
     },
@@ -727,14 +994,14 @@ export function AdminTransactionDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-mono text-[24px] font-semibold text-[#101828] dark:text-slate-100">
+              <h1 className="font-mono text-[22px] font-semibold text-[#101828] dark:text-slate-100">
                 {tx.receiptNumber}
               </h1>
               <AdminStatusPill status={effectiveStatus} />
             </div>
             <p className="mt-1 text-[14px] text-[#667085]">{revenueClassification}</p>
           </div>
-          <p className="text-[28px] font-medium tabular-nums text-[#101828] dark:text-slate-100">
+          <p className="text-[22px] font-semibold tabular-nums text-[#101828] dark:text-slate-100">
             {formatInr(tx.amountMinor)}
           </p>
         </div>
@@ -791,7 +1058,7 @@ export function AdminWalletsPage() {
   const canExport = hasAdminPermission(role, 'wallets', 'export');
 
   const [tick, setTick] = useState(0);
-  const [tab, setTab] = useState<'wallets' | 'payouts'>('wallets');
+  const [tab, setTab] = usePersistedAdminTab<'wallets' | 'payouts'>('wallets', 'wallets');
   const [payoutModal, setPayoutModal] = useState<{
     payout: AdminPayoutItem;
     decision: 'completed' | 'failed';
@@ -986,33 +1253,33 @@ export function AdminWalletsPage() {
         )}
       </div>
 
-      <AdminAnimatedTabs
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as 'wallets' | 'payouts')}
         tabs={[
-          { id: 'wallets', label: 'Account wallets', count: wallets.length },
-          { id: 'payouts', label: 'Provider payouts', count: payouts.length },
+          { id: 'wallets', label: 'Account wallets', icon: Wallet },
+          { id: 'payouts', label: 'Provider payouts', icon: IndianRupee },
         ]}
-      />
-
-      {tab === 'wallets' ? (
-        <AdminDataTable
-          rows={wallets}
-          columns={walletColumns}
-          searchPlaceholder="Search wallets..."
-          exportFilename="rahi-wallets.csv"
-          canExport={canExport}
-          onRowClick={(w) => navigate(`/admin/wallets/${w.id}`)}
-        />
-      ) : (
-        <AdminDataTable
-          rows={payouts}
-          columns={payoutColumns}
-          searchPlaceholder="Search payouts..."
-          exportFilename="rahi-payouts.csv"
-          canExport={canExport}
-        />
-      )}
+      >
+        {tab === 'wallets' ? (
+          <AdminDataTable
+            rows={wallets}
+            columns={walletColumns}
+            searchPlaceholder="Search wallets..."
+            exportFilename="rahi-wallets.csv"
+            canExport={canExport}
+            onRowClick={(w) => navigate(`/admin/wallets/${w.id}`)}
+          />
+        ) : (
+          <AdminDataTable
+            rows={payouts}
+            columns={payoutColumns}
+            searchPlaceholder="Search payouts..."
+            exportFilename="rahi-payouts.csv"
+            canExport={canExport}
+          />
+        )}
+      </AdminTabPanelContainer>
 
       <AdminModerationDialog
         open={Boolean(payoutModal)}
@@ -1139,7 +1406,7 @@ export function AdminWalletDetailPage() {
           <div className="flex items-center gap-3.5">
             <AdminAvatar src={wallet.avatarUrl} name={wallet.name} size="lg" />
             <div>
-              <h1 className="text-[22px] font-semibold text-[#101828] dark:text-slate-100">
+              <h1 className="adm-page-title text-[#101828] dark:text-slate-100">
                 {wallet.name}
               </h1>
               <p className="text-[13px] capitalize text-[#667085]">
@@ -1149,14 +1416,14 @@ export function AdminWalletDetailPage() {
           </div>
           <div className="flex gap-6 text-right">
             <div>
-              <p className="text-[12px] text-[#667085]">Available balance</p>
-              <p className="text-[26px] font-medium tabular-nums text-[#101828] dark:text-slate-100">
+              <p className="text-[12.5px] font-medium text-[#667085]">Available balance</p>
+              <p className="text-[24px] font-semibold tabular-nums text-[#101828] dark:text-slate-100">
                 {formatInr(wallet.availableBalanceMinor)}
               </p>
             </div>
             <div>
-              <p className="text-[12px] text-[#667085]">Promo / referral credits</p>
-              <p className="text-[26px] font-medium tabular-nums text-[#15803D]">
+              <p className="text-[12.5px] font-medium text-[#667085]">Promo / referral credits</p>
+              <p className="text-[24px] font-semibold tabular-nums text-[#15803D]">
                 {formatInr(wallet.promotionalBalanceMinor)}
               </p>
             </div>

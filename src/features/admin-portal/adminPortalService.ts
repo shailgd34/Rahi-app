@@ -2484,13 +2484,18 @@ export const adminPortalService = {
         },
       }));
 
-    // 6. Audit + login + verification + custom timeline
+    // 6. Audit + login + verification + custom timeline (natural sentence case, owner name not repeated)
+    const sentenceCase = (raw: string) => {
+      const s = raw.replace(/_/g, ' ').trim().toLowerCase();
+      return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+    };
+
     const adminAuditForUser: AccountTimelineEvent[] = adm.auditLogs
       .filter((log) => log.resourceLabel.includes(customerId) || log.resourceLabel.includes(customer.name))
       .map((log) => ({
         id: log.id,
         kind: 'account' as const,
-        title: log.action.replace(/_/g, ' ').toLowerCase(),
+        title: sentenceCase(log.action),
         detail: log.updatedValue ?? log.resourceLabel,
         actor: log.adminName,
         at: log.createdAt,
@@ -2502,27 +2507,33 @@ export const adminPortalService = {
       ...unlockHistory.map((u) => ({
         id: `act-u-${u.id}`,
         kind: 'unlock' as const,
-        title: `Unlocked details for ${u.serviceName}`,
-        detail: `${u.category.toUpperCase()} · Fee ₹${Math.round(u.unlockFeeMinor / 100)} (${u.paymentStatus})`,
-        actor: customer.name,
+        title: `Unlocked ${u.serviceName}`,
+        detail: `${sentenceCase(u.category)} · ₹${Math.round(u.unlockFeeMinor / 100)} (${sentenceCase(u.paymentStatus)})`,
+        actor: 'Account member',
         at: u.unlockDate,
       })),
       {
         id: `act-ver-${customerId}`,
         kind: 'verification' as const,
-        title: customer.mobileVerified ? 'Mobile OTP verified' : 'Mobile pending verification',
-        detail: customer.emailVerified
-          ? 'Email and mobile security checks active'
-          : 'Mobile verified; email confirmation pending',
+        title: customer.mobileVerified
+          ? customer.emailVerified
+            ? 'Verified identity'
+            : 'Verified mobile number'
+          : 'Verification pending',
+        detail: !customer.mobileVerified
+          ? 'Mobile OTP verification is pending'
+          : customer.emailVerified
+            ? 'Mobile OTP and email verified'
+            : 'Mobile OTP verified · Email verification pending',
         actor: 'Raahi Auth',
         at: customer.createdAt,
       },
       {
         id: `act-login-${customerId}`,
         kind: 'login' as const,
-        title: 'Last authenticated session',
-        detail: `Active on mobile prototype (${customer.locationLabel})`,
-        actor: customer.name,
+        title: 'Signed in',
+        detail: `Active session (${customer.locationLabel})`,
+        actor: 'Account member',
         at: customer.updatedAt,
       },
     ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
@@ -2883,12 +2894,17 @@ export const adminPortalService = {
         },
       }));
 
+    const toSentence = (raw: string) => {
+      const s = raw.replace(/_/g, ' ').trim().toLowerCase();
+      return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+    };
+
     const auditEvents: AccountTimelineEvent[] = adm.auditLogs
       .filter((l) => l.resourceLabel.includes(providerId) || l.resourceLabel.includes(provider.displayName))
       .map((l) => ({
         id: l.id,
         kind: 'account',
-        title: l.action.replace(/_/g, ' ').toLowerCase(),
+        title: toSentence(l.action),
         detail: l.updatedValue ?? l.resourceLabel,
         actor: l.adminName,
         at: l.createdAt,
@@ -2900,7 +2916,7 @@ export const adminPortalService = {
       ...providerVerifications.map((v) => ({
         id: `pver-${v.id}`,
         kind: 'verification' as const,
-        title: `${v.category.toUpperCase()} verification ${v.status}`,
+        title: `${toSentence(v.category)} verification ${v.status.replace(/_/g, ' ')}`,
         detail: v.reviewerNote ?? 'Verification submission recorded',
         actor: v.assignedReviewer ?? 'Verification Desk',
         at: v.reviewedAt ?? v.submittedAt,
@@ -3101,16 +3117,22 @@ export const adminPortalService = {
         : 'approve';
     const actor = assertSessionAndPermission(session, 'listings', actionNeeded);
     if (
-      (decision === 'rejected' ||
-        decision === 'changes_requested' ||
-        decision === 'suspended' ||
-        decision === 'paused' ||
-        decision === 'unpublished' ||
-        decision === 'archived') &&
+      (decision === 'rejected' || decision === 'changes_requested') &&
       (!reason || reason.trim().length < 4)
     ) {
       throw new Error('Please enter a moderation reason.');
     }
+    const resolvedReason =
+      reason?.trim() ||
+      (decision === 'paused'
+        ? 'Paused by administrator'
+        : decision === 'unpublished'
+          ? 'Unpublished by administrator'
+          : decision === 'archived'
+            ? 'Archived by administrator'
+            : decision === 'suspended'
+              ? 'Suspended by administrator'
+              : undefined);
     const rahi = mockDb.read();
     const listing = rahi.listings.find((l) => l.id === listingId);
     if (!listing) throw new Error('Listing not found.');
@@ -3119,13 +3141,13 @@ export const adminPortalService = {
       const target = draft.listings.find((l) => l.id === listingId);
       if (target && (decision === 'active' || decision === 'rejected')) {
         target.status = decision;
-        target.rejectionReason = decision === 'rejected' ? reason?.trim() : undefined;
+        target.rejectionReason = decision === 'rejected' ? resolvedReason : undefined;
       }
     });
     adminDb.update((draft) => {
       const prev = draft.listingStatusOverride[listingId] ?? listing.status;
       draft.listingStatusOverride[listingId] = decision;
-      if (reason?.trim()) draft.listingModerationNotes[listingId] = reason.trim();
+      if (resolvedReason) draft.listingModerationNotes[listingId] = resolvedReason;
       else if (decision === 'active') delete draft.listingModerationNotes[listingId];
 
       const logs = draft.listingActivityLogs[listingId] ?? [];
@@ -3203,7 +3225,14 @@ export const adminPortalService = {
           expiresAt: dMeta?.expiresAt ?? req.expiresAt,
           rejectionReason: dMeta?.rejectionReason ?? doc.rejectionReason,
           extractedSummary: dMeta?.extractedSummary ?? `Submitted by ${req.applicantName}`,
-          previewImageUrl: dMeta?.previewImageUrl ?? doc.previewUrl ?? req.profilePhotoUrl ?? provider?.avatarUrl,
+          previewImageUrl:
+            dMeta?.previewImageUrl ??
+            (doc.previewUrl &&
+            doc.previewUrl !== req.profilePhotoUrl &&
+            doc.previewUrl !== provider?.avatarUrl &&
+            !/avatar|profile|food|stay|listing/i.test(doc.previewUrl)
+              ? doc.previewUrl
+              : undefined),
         };
       });
 
@@ -3460,7 +3489,7 @@ export const adminPortalService = {
 
   addVerificationNote(session: AdminSession | null, requestId: string, note: string) {
     const actor = assertSessionAndPermission(session, 'verifications', 'edit');
-    if (note.trim().length < 3) throw new Error('Note cannot be empty.');
+    if (!note.trim()) throw new Error('Note cannot be empty.');
     adminDb.update((draft) => {
       const meta = draft.verificationMeta[requestId] ?? {
         documentMeta: {},
@@ -3698,23 +3727,38 @@ export const adminPortalService = {
       (rep) => rep.targetId === listingId || rep.targetType === 'listing',
     );
 
-    // Strictly calculate Raahi platform earnings from successful Get Details unlocks & listing fees minus refunds
-    const successfulUnlockRevenueMinor = unlockTransactions
-      .filter((t) => t.status === 'succeeded')
-      .reduce((s, t) => s + t.amountMinor, 0);
+    // Strictly calculate Raahi platform earnings from actual succeeded payments minus refunds
+    // (never assume free, discounted, pending, failed, or refunded unlocks generate revenue).
+    const succeededUnlockTxIds = new Set<string>();
+    let successfulUnlockRevenueMinor = 0;
+    for (const t of unlockTransactions) {
+      if (t.status === 'succeeded') {
+        succeededUnlockTxIds.add(t.id);
+        successfulUnlockRevenueMinor += Math.max(0, t.amountMinor);
+      }
+    }
+    for (const ent of entitlements) {
+      const tx = rahi.transactions.find((t) => t.id === ent.transactionId);
+      if (tx && tx.status === 'succeeded' && !succeededUnlockTxIds.has(tx.id)) {
+        succeededUnlockTxIds.add(tx.id);
+        successfulUnlockRevenueMinor += Math.max(0, tx.amountMinor);
+      }
+    }
     const refundedUnlockMinor = unlockTransactions
       .filter((t) => t.status === 'refunded')
-      .reduce((s, t) => s + t.amountMinor, 0);
+      .reduce((s, t) => s + Math.max(0, t.amountMinor), 0);
     const successfulPublishFeeMinor = publishTransactions
       .filter((t) => t.status === 'succeeded')
-      .reduce((s, t) => s + t.amountMinor, 0);
-    const estimatedEntitlementsRevenueMinor =
-      successfulUnlockRevenueMinor > 0
-        ? successfulUnlockRevenueMinor
-        : unlockHistory.length * rahi.appSettings.contactUnlockFeeMinor;
+      .reduce((s, t) => s + Math.max(0, t.amountMinor), 0);
+    const refundedPublishFeeMinor = publishTransactions
+      .filter((t) => t.status === 'refunded')
+      .reduce((s, t) => s + Math.max(0, t.amountMinor), 0);
     const platformEarningsMinor = Math.max(
       0,
-      estimatedEntitlementsRevenueMinor + successfulPublishFeeMinor - refundedUnlockMinor,
+      successfulUnlockRevenueMinor +
+        successfulPublishFeeMinor -
+        refundedUnlockMinor -
+        refundedPublishFeeMinor,
     );
 
     const auditForListing: AccountTimelineEvent[] = adm.auditLogs
@@ -3788,7 +3832,7 @@ export const adminPortalService = {
 
   addListingInternalNote(session: AdminSession | null, listingId: string, note: string) {
     const caller = assertSessionAndPermission(session, 'listings', 'edit');
-    if (note.trim().length < 3) throw new Error('Note cannot be empty.');
+    if (!note.trim()) throw new Error('Note cannot be empty.');
     const listing = mockDb.read().listings.find((l) => l.id === listingId);
     if (!listing) throw new Error('Service listing not found.');
     adminDb.update((draft) => {
@@ -4157,7 +4201,7 @@ export const adminPortalService = {
 
   addUnlockInternalNote(session: AdminSession | null, unlockId: string, note: string) {
     const actor = assertSessionAndPermission(session, 'bookings', 'edit');
-    if (note.trim().length < 3) throw new Error('Note cannot be empty.');
+    if (!note.trim()) throw new Error('Note cannot be empty.');
     adminDb.update((draft) => {
       const notes = draft.unlockInternalNotes[unlockId] ?? [];
       notes.unshift({
@@ -4510,9 +4554,13 @@ export const adminPortalService = {
     const adm = adminDb.read();
     return rahi.providerReviews.map((rev) => {
       const provider = rahi.providers.find((p) => p.id === rev.providerId);
+      const matchedCustomer = rahi.users.find(
+        (u) => u.name.trim().toLowerCase() === rev.customerName.trim().toLowerCase(),
+      );
       const state = adm.reviewModerationState[rev.id];
       return {
         ...rev,
+        customerId: matchedCustomer?.id,
         providerName: provider?.displayName ?? 'Rahi Partner',
         moderationStatus: state?.status ?? (rev.reportedReason ? 'investigating' : 'published'),
         moderationHistory: state?.history ?? [],

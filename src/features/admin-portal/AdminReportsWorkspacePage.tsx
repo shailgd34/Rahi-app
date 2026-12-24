@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/Button';
 import { cn } from '@/utils/cn';
 import type { Report } from '@/types/domain';
 import { hasAdminPermission } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import {
   RAAHI_REPORT_CATEGORIES,
   adminPortalService,
@@ -42,11 +42,11 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
   AdminAvatar,
   AdminBreadcrumb,
   AdminModerationDialog,
   AdminSectionCard,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateShort,
   formatDateTime,
@@ -76,7 +76,7 @@ export function AdminReportsPage() {
   const canExport = hasAdminPermission(role, 'reports', 'export');
 
   const [tick, setTick] = useState(0);
-  const [tab, setTab] = useState<ReportsTab>('queue');
+  const [tab, setTab] = usePersistedAdminTab<ReportsTab>('reports', 'queue');
   const [filters, setFilters, resetFilters] = usePersistedFilters('reports-v2', {
     category: 'all',
     targetType: 'all',
@@ -265,15 +265,15 @@ export function AdminReportsPage() {
         </p>
       </div>
 
-      <AdminAnimatedTabs
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as ReportsTab)}
         tabs={[
-          { id: 'queue', label: 'Review queue', count: queueReports.length },
-          { id: 'resolved', label: 'Resolved reports', count: resolvedReports.length },
-          { id: 'history', label: 'Moderation history', count: moderationHistory.length },
+          { id: 'queue', label: 'Review queue', icon: ShieldAlert },
+          { id: 'resolved', label: 'Resolved reports', icon: ShieldCheck },
+          { id: 'history', label: 'Moderation history', icon: History },
         ]}
-      />
+      >
 
       {tab === 'history' ? (
         <AdminSectionCard
@@ -366,6 +366,7 @@ export function AdminReportsPage() {
           emptyDescription="Adjust filters or switch tabs to inspect moderation history."
         />
       )}
+      </AdminTabPanelContainer>
 
       <AdminModerationDialog
         open={Boolean(actionModal)}

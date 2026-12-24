@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Activity,
+  Check,
+  Copy,
   CreditCard,
+  ExternalLink,
   Eye,
   FileText,
   IndianRupee,
+  Info,
   KeyRound,
   Layers,
   MessageSquare,
@@ -18,7 +21,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import type { ServiceCategory } from '@/types/domain';
 import { hasAdminPermission } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import { adminPortalService, type AdminDisputeItem } from './adminPortalService';
 import {
   AdminDataTable,
@@ -30,7 +33,7 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
+  AdminAccountActivityTimeline,
   AdminAvatar,
   AdminBreadcrumb,
   AdminCategoryIndicator,
@@ -38,6 +41,7 @@ import {
   AdminModerationDialog,
   AdminSectionCard,
   AdminSummaryStrip,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateShort,
   formatDateTime,
@@ -57,7 +61,7 @@ export function AdminUnlocksPage() {
   const canExport = hasAdminPermission(role, 'bookings', 'export');
 
   const [tick, setTick] = useState(0);
-  const [tab, setTab] = useState<UnlockTab>('unlocks');
+  const [tab, setTab] = usePersistedAdminTab<UnlockTab>('unlocks', 'unlocks');
   const [filters, setFilters, resetFilters] = usePersistedFilters('unlocks-v1', {
     category: 'all',
     paymentStatus: 'all',
@@ -592,15 +596,15 @@ export function AdminUnlocksPage() {
 
       <AdminSummaryStrip items={summaryItems} />
 
-      <AdminAnimatedTabs
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as UnlockTab)}
         tabs={[
-          { id: 'unlocks', label: 'Unlock history', count: data.unlocks.length },
-          { id: 'connections', label: 'Connections', count: data.connections.length },
-          { id: 'disputes', label: 'Disputes', count: data.disputes.length },
+          { id: 'unlocks', label: 'Unlock history', icon: KeyRound },
+          { id: 'connections', label: 'Connections', icon: UserPlus },
+          { id: 'disputes', label: 'Disputes', icon: ShieldAlert },
         ]}
-      />
+      >
 
       {tab === 'unlocks' && (
         <AdminDataTable
@@ -696,6 +700,7 @@ export function AdminUnlocksPage() {
           onRowClick={(d) => navigate(`/admin/disputes/${d.id}`)}
         />
       )}
+      </AdminTabPanelContainer>
 
       {refundTarget && (
         <AdminModerationDialog
@@ -738,7 +743,10 @@ export function AdminUnlockDetailPage() {
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [noteInput, setNoteInput] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<'unlock' | 'tx' | 'receipt' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -759,9 +767,18 @@ export function AdminUnlockDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-5">
-        <AdminSkeletonBlock className="h-8 w-64" />
-        <AdminSkeletonBlock className="h-44 w-full rounded-[12px]" />
+      <div className="space-y-4">
+        <AdminSkeletonBlock className="h-7 w-56 rounded-[6px]" />
+        <AdminSkeletonBlock className="h-32 w-full rounded-[8px]" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((k) => (
+            <AdminSkeletonBlock key={k} className="h-[92px] rounded-[8px]" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <AdminSkeletonBlock className="h-28 rounded-[8px]" />
+          <AdminSkeletonBlock className="h-28 rounded-[8px]" />
+        </div>
       </div>
     );
   }
@@ -772,10 +789,7 @@ export function AdminUnlockDetailPage() {
         <AdminBreadcrumb
           backTo="/admin-portal/unlocks"
           backLabel="Unlocks & Connections"
-          items={[
-            { label: 'Unlocks & Connections', to: '/admin-portal/unlocks' },
-            { label: 'Not Found' },
-          ]}
+          items={[{ label: 'Not Found' }]}
         />
         <AdminErrorState message={detailState.error ?? 'Unlock record not found.'} />
       </div>
@@ -790,265 +804,460 @@ export function AdminUnlockDetailPage() {
     setTimeout(() => setFeedback(null), 2600);
   };
 
+  const copyToken = async (key: 'unlock' | 'tx' | 'receipt', val: string) => {
+    try {
+      await navigator.clipboard?.writeText(val);
+    } catch {
+      // Clipboard blocked in headless sandbox
+    }
+    setCopiedId(key);
+    setTimeout(() => setCopiedId(null), 1600);
+  };
+
+  const isMockMethod =
+    unlock.paymentMethod.includes('mock') || unlock.paymentMethod.includes('test');
+  const formattedMethod = unlock.paymentMethod
+    .replace(/_mock/gi, '')
+    .replace(/_/g, ' ')
+    .toUpperCase();
+  const refundableBalanceMinor =
+    unlock.paymentStatus === 'succeeded' && !unlock.refundInfo ? unlock.unlockFeeMinor : 0;
+  const refundEligible = detail.canRefund && refundableBalanceMinor > 0;
+  const refundedMinor = unlock.refundInfo ? unlock.unlockFeeMinor : 0;
+
+  const hasCustomerPhone = customerProfile.displayPhone !== 'Not provided';
+  const hasCustomerEmail = customerProfile.displayEmail !== 'Not provided';
+  const hasProviderPhone = providerProfile.displayPhone !== 'Not provided';
+  const hasProviderEmail = providerProfile.displayEmail !== 'Not provided';
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <AdminBreadcrumb
         backTo="/admin-portal/unlocks"
         backLabel="Unlocks & Connections"
-        items={[
-          { label: 'Unlocks & Connections', to: '/admin-portal/unlocks' },
-          { label: unlock.receiptNumber },
-        ]}
+        items={[{ label: unlock.receiptNumber }]}
       />
 
       {feedback && (
-        <div className="rounded-[10px] bg-[#F0FDF4] px-4 py-2.5 text-[13px] text-[#15803D] dark:bg-emerald-950/40 dark:text-emerald-300">
+        <div className="rounded-[8px] bg-[#F0FDF4] px-4 py-2.5 text-[13px] font-medium text-[#15803D] dark:bg-emerald-950/40 dark:text-emerald-300">
           {feedback}
         </div>
       )}
 
-      {/* Header Overview */}
-      <AdminSectionCard>
+      {/* Header Overview — Service primary identity + Compact Transaction Details */}
+      <div className="rounded-[8px] bg-white p-5 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
+          <div className="flex min-w-0 items-start gap-3.5">
             {unlock.serviceImage && (
               <img
                 src={unlock.serviceImage}
                 alt={unlock.serviceName}
-                className="h-16 w-16 shrink-0 rounded-[10px] object-cover"
+                className="h-14 w-14 shrink-0 rounded-[8px] object-cover"
               />
             )}
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-[24px] font-semibold text-[#0F172A] dark:text-slate-100">
-                  {unlock.receiptNumber}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[22px] font-semibold leading-tight text-[#0F172A] dark:text-slate-100">
+                  <Link
+                    to={`/admin/listings/${unlock.listingId}`}
+                    className="inline-flex items-center gap-1.5 hover:text-[#1E3A8A] hover:underline dark:hover:text-blue-300"
+                  >
+                    <span>{unlock.serviceName}</span>
+                    <ExternalLink size={14} className="shrink-0 opacity-60" />
+                  </Link>
                 </h1>
-                <AdminStatusPill status={unlock.paymentStatus} />
-                <AdminCategoryIndicator category={unlock.category} />
               </div>
-              <p className="mt-1 text-[14px] text-[#334155] dark:text-slate-300">
-                <Link
-                  to={`/admin/listings/${unlock.listingId}`}
-                  className="font-medium hover:text-[#1E3A8A] hover:underline"
-                >
-                  {unlock.serviceName}
-                </Link>{' '}
-                (Listed service price: {formatInr(unlock.servicePriceMinor)} — settled directly between parties)
-              </p>
-              <p className="mt-1 font-mono text-[12px] text-[#64748B]">
-                Unlock ID: {unlock.id} · Tx ID: {unlock.transactionId} ·{' '}
-                {formatDateTime(unlock.createdAt)} · Method: {unlock.paymentMethod.replace(/_/g, ' ')}
-              </p>
+
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#475567] dark:text-slate-300">
+                <span className="font-medium text-[#0F172A] dark:text-slate-100">
+                  Receipt {unlock.receiptNumber}
+                </span>
+                <AdminCategoryIndicator category={unlock.category} />
+                <AdminStatusPill status={unlock.paymentStatus} />
+                <span className="text-[#64748B] tabular-nums dark:text-slate-400">
+                  {formatDateTime(unlock.createdAt)}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Link
               to="/admin-portal/transactions"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="inline-flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              <CreditCard size={14} />
-              <span>Transactions ledger</span>
+              <CreditCard size={14} strokeWidth={1.6} />
+              <span>Transactions</span>
             </Link>
-            {detail.canRefund && unlock.paymentStatus === 'succeeded' && (
-              <Button variant="destructive" size="sm" onClick={() => setRefundOpen(true)}>
-                Process refund
-              </Button>
+            {refundEligible && (
+              <button
+                type="button"
+                onClick={() => setRefundOpen(true)}
+                className="inline-flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[#FECACA] bg-white px-3 text-[13px] font-medium text-[#DC2626] transition-colors hover:bg-[#FEF2F2] cursor-pointer dark:border-rose-900/60 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+              >
+                <RotateCcw size={14} strokeWidth={1.7} />
+                <span>Issue refund</span>
+              </button>
             )}
           </div>
         </div>
-      </AdminSectionCard>
 
-      {/* 4 Financial & Connection Metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AdminSectionCard>
-          <p className="text-[13px] text-[#64748B]">Get Details unlock fee</p>
-          <p className="mt-1.5 text-[28px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
-            {formatInr(unlock.unlockFeeMinor)}
-          </p>
-        </AdminSectionCard>
-        <AdminSectionCard>
-          <p className="text-[13px] text-[#64748B]">Refund status</p>
-          <p className="mt-1.5 text-[28px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
-            {unlock.refundInfo ? formatInr(unlock.unlockFeeMinor) : '₹0'}
-          </p>
-          {unlock.refundInfo && (
-            <p className="mt-0.5 text-[12px] text-[#64748B]">{unlock.refundInfo.reason}</p>
-          )}
-        </AdminSectionCard>
-        <AdminSectionCard>
-          <p className="text-[13px] text-[#64748B]">Net unlock revenue</p>
-          <p className="mt-1.5 text-[28px] font-medium tabular-nums text-[#15803D] dark:text-emerald-400">
-            {formatInr(unlock.netUnlockRevenueMinor)}
-          </p>
-        </AdminSectionCard>
-        <AdminSectionCard>
-          <p className="text-[13px] text-[#64748B]">Recorded connection</p>
-          <div className="mt-2.5">
-            <AdminStatusPill status={unlock.connectionStatus} />
+        {/* Compact Technical Transaction Details + Revenue Boundary */}
+        <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-[#F1F5F9] pt-3.5 text-[12.5px] sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#64748B] dark:text-slate-400">Unlock ID</span>
+            <button
+              type="button"
+              onClick={() => copyToken('unlock', unlock.id)}
+              title="Copy unlock ID"
+              className="inline-flex max-w-[165px] items-center gap-1.5 font-mono text-[12px] text-[#0F172A] hover:text-[#1E3A8A] cursor-pointer dark:text-slate-200"
+            >
+              <span className="truncate">{unlock.id}</span>
+              {copiedId === 'unlock' ? (
+                <Check size={12.5} className="shrink-0 text-[#15803D]" />
+              ) : (
+                <Copy size={12.5} className="shrink-0 text-[#94A3B8]" />
+              )}
+            </button>
           </div>
-        </AdminSectionCard>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#64748B] dark:text-slate-400">Transaction ID</span>
+            <button
+              type="button"
+              onClick={() => copyToken('tx', unlock.transactionId)}
+              title="Copy transaction ID"
+              className="inline-flex max-w-[165px] items-center gap-1.5 font-mono text-[12px] text-[#0F172A] hover:text-[#1E3A8A] cursor-pointer dark:text-slate-200"
+            >
+              <span className="truncate">{unlock.transactionId}</span>
+              {copiedId === 'tx' ? (
+                <Check size={12.5} className="shrink-0 text-[#15803D]" />
+              ) : (
+                <Copy size={12.5} className="shrink-0 text-[#94A3B8]" />
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#64748B] dark:text-slate-400">Payment method</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#0F172A] dark:text-slate-200">
+              <span>{formattedMethod}</span>
+              {isMockMethod && (
+                <span className="rounded-[4px] bg-[#FFFBEB] px-1.5 py-0.5 text-[11px] font-medium text-[#B45309] dark:bg-amber-950/50 dark:text-amber-300">
+                  Test payment method
+                </span>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#64748B] dark:text-slate-400">Listed service price</span>
+            <span
+              title="Paid directly between customer and provider — excluded from Raahi earnings"
+              className="font-medium tabular-nums text-[#0F172A] dark:text-slate-200"
+            >
+              {formatInr(unlock.servicePriceMinor)} · Direct
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* Customer & Provider Cards */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <AdminSectionCard
-          title="Customer"
-          action={
-            <AdminContactMenu
-              recipientName={customerProfile.name}
-              rawPhone={customerProfile.rawPhone}
-              rawEmail={customerProfile.rawEmail}
-              canRevealContact={detail.canRevealContact}
-              canSupportMessage={detail.canSupportMessage}
-              onAction={(ch, msg) => {
-                adminPortalService.logCustomerContactAction(
-                  session,
-                  customerProfile.id,
-                  ch,
-                  msg,
-                );
-                notify(`Contacted ${customerProfile.name}.`);
-              }}
+      {/* 4 Compact KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-medium text-[#475467] dark:text-slate-400">
+              Unlock fee
+            </p>
+            <KeyRound size={17} strokeWidth={1.65} className="text-[#1E3A8A] dark:text-blue-400" />
+          </div>
+          <p className="mt-2 text-[22px] font-semibold tabular-nums leading-7 text-[#0F172A] dark:text-slate-100">
+            {formatInr(unlock.unlockFeeMinor)}
+          </p>
+        </div>
+
+        <div className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-medium text-[#475467] dark:text-slate-400">
+              Refunded amount
+            </p>
+            <RotateCcw size={17} strokeWidth={1.65} className="text-[#64748B] dark:text-slate-400" />
+          </div>
+          <p className="mt-2 text-[22px] font-semibold tabular-nums leading-7 text-[#0F172A] dark:text-slate-100">
+            {formatInr(refundedMinor)}
+          </p>
+        </div>
+
+        <div className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-medium text-[#475467] dark:text-slate-400">
+              Net revenue
+            </p>
+            <IndianRupee
+              size={17}
+              strokeWidth={1.65}
+              className="text-[#15803D] dark:text-emerald-400"
             />
-          }
-        >
-          <div className="flex items-center gap-3.5">
-            <AdminAvatar src={customerProfile.avatarUrl} name={customerProfile.name} size="md" />
-            <div>
+          </div>
+          <p className="mt-2 text-[22px] font-semibold tabular-nums leading-7 text-[#15803D] dark:text-emerald-400">
+            {formatInr(unlock.netUnlockRevenueMinor)}
+          </p>
+        </div>
+
+        <div className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-medium text-[#475467] dark:text-slate-400">
+              Connection status
+            </p>
+            <MessageSquare
+              size={17}
+              strokeWidth={1.65}
+              className="text-[#0891B2] dark:text-cyan-400"
+            />
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <AdminStatusPill status={unlock.connectionStatus} />
+            <span className="text-[12px] text-[#64748B]">
+              {unlock.connectionStatus === 'connected' ? 'Chat active' : 'No chat yet'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Two-Column Customer & Provider Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <p className="mb-3 text-[12.5px] font-semibold text-[#475467] dark:text-slate-400">
+            Customer
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <AdminAvatar
+                src={customerProfile.avatarUrl}
+                name={customerProfile.name}
+                size="md"
+              />
+              <div className="min-w-0">
+                <Link
+                  to={`/admin/customers/${customerProfile.id}`}
+                  className="block truncate text-[15px] font-semibold text-[#0F172A] hover:text-[#1E3A8A] hover:underline dark:text-slate-100"
+                >
+                  {customerProfile.name}
+                </Link>
+                {(hasCustomerPhone || hasCustomerEmail) && (
+                  <p className="truncate text-[13px] text-[#64748B]">
+                    {[
+                      hasCustomerPhone ? customerProfile.displayPhone : null,
+                      hasCustomerEmail ? customerProfile.displayEmail : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 to={`/admin/customers/${customerProfile.id}`}
-                className="text-[15px] font-medium text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100"
+                className="inline-flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               >
-                {customerProfile.name}
+                <User size={14} strokeWidth={1.6} />
+                <span>View profile</span>
               </Link>
-              <p className="text-[13px] text-[#64748B]">
-                {customerProfile.displayPhone} · {customerProfile.displayEmail}
-              </p>
-            </div>
-          </div>
-        </AdminSectionCard>
-
-        <AdminSectionCard
-          title="Service provider"
-          action={
-            <AdminContactMenu
-              recipientName={providerProfile.name}
-              rawPhone={providerProfile.rawPhone}
-              rawEmail={providerProfile.rawEmail}
-              canRevealContact={detail.canRevealContact}
-              canSupportMessage={detail.canSupportMessage}
-              onAction={(ch, msg) => {
-                if (providerProfile.id) {
-                  adminPortalService.logProviderContactAction(
+              <AdminContactMenu
+                recipientName={customerProfile.name}
+                rawPhone={customerProfile.rawPhone}
+                rawEmail={customerProfile.rawEmail}
+                canRevealContact={detail.canRevealContact}
+                canSupportMessage={detail.canSupportMessage}
+                showUnavailableMethods
+                onAction={(ch, msg) => {
+                  adminPortalService.logCustomerContactAction(
                     session,
-                    providerProfile.id,
+                    customerProfile.id,
                     ch,
                     msg,
                   );
-                }
-                notify(`Contacted ${providerProfile.name}.`);
-              }}
-            />
-          }
-        >
-          <div className="flex items-center gap-3.5">
-            <AdminAvatar src={providerProfile.avatarUrl} name={providerProfile.name} size="md" />
-            <div>
-              <Link
-                to={`/admin/providers/${providerProfile.id}`}
-                className="text-[15px] font-medium text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100"
-              >
-                {providerProfile.name}
-              </Link>
-              <p className="text-[13px] text-[#64748B]">
-                {providerProfile.displayPhone} · {providerProfile.displayEmail}
-              </p>
+                  notify(`Contacted ${customerProfile.name}.`);
+                }}
+              />
             </div>
           </div>
-        </AdminSectionCard>
+        </div>
+
+        <div className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <p className="mb-3 text-[12.5px] font-semibold text-[#475467] dark:text-slate-400">
+            Service provider
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <AdminAvatar
+                src={providerProfile.avatarUrl}
+                name={providerProfile.name}
+                size="md"
+              />
+              <div className="min-w-0">
+                <Link
+                  to={`/admin/providers/${providerProfile.id}`}
+                  className="block truncate text-[15px] font-semibold text-[#0F172A] hover:text-[#1E3A8A] hover:underline dark:text-slate-100"
+                >
+                  {providerProfile.name}
+                </Link>
+                {(hasProviderPhone || hasProviderEmail) && (
+                  <p className="truncate text-[13px] text-[#64748B]">
+                    {[
+                      hasProviderPhone ? providerProfile.displayPhone : null,
+                      hasProviderEmail ? providerProfile.displayEmail : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to={`/admin/providers/${providerProfile.id}`}
+                className="inline-flex h-[36px] items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <Store size={14} strokeWidth={1.6} />
+                <span>View profile</span>
+              </Link>
+              <AdminContactMenu
+                recipientName={providerProfile.name}
+                rawPhone={providerProfile.rawPhone}
+                rawEmail={providerProfile.rawEmail}
+                canRevealContact={detail.canRevealContact}
+                canSupportMessage={detail.canSupportMessage}
+                showUnavailableMethods
+                onAction={(ch, msg) => {
+                  if (providerProfile.id) {
+                    adminPortalService.logProviderContactAction(
+                      session,
+                      providerProfile.id,
+                      ch,
+                      msg,
+                    );
+                  }
+                  notify(`Contacted ${providerProfile.name}.`);
+                }}
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Activity Timeline & Notes */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <AdminSectionCard title="Activity timeline">
-          <div className="space-y-4">
-            {detail.activityTimeline.map((ev) => (
-              <div key={ev.id} className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F6F7FA] text-[#475569] dark:bg-slate-800">
-                    <Activity size={14} strokeWidth={1.6} />
-                  </span>
-                  <div>
-                    <p className="text-[14px] font-medium capitalize text-[#0F172A] dark:text-slate-100">
-                      {ev.title}
-                    </p>
-                    <p className="text-[13px] text-[#64748B]">
-                      {ev.detail} · {ev.actor}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 text-[12px] text-[#64748B]">
-                  {formatDateTime(ev.at)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </AdminSectionCard>
+      {/* Revenue / Connection Clarification Strip */}
+      <div className="flex items-center gap-2 rounded-[8px] bg-[#F8FAFC] px-3.5 py-2.5 text-[12.5px] text-[#475567] dark:bg-slate-900/70 dark:text-slate-300">
+        <Info size={14} strokeWidth={1.7} className="shrink-0 text-[#1E3A8A] dark:text-blue-400" />
+        <span>
+          Raahi earns only from the paid Get Details fee ({formatInr(unlock.unlockFeeMinor)}). A
+          paid unlock does not represent a confirmed connection or completed booking.
+        </span>
+      </div>
 
-        <AdminSectionCard title="Internal administrator notes">
+      {/* Activity Timeline & Internal Notes */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-[8px] bg-white p-5 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <AdminAccountActivityTimeline
+            events={detail.activityTimeline}
+            title="Activity timeline"
+          />
+        </div>
+
+        <div className="rounded-[8px] bg-white p-5 shadow-[0_1px_6px_rgba(15,23,42,0.04)] dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="adm-section-title text-[#101828] dark:text-slate-100">Internal notes</h2>
+            <span className="text-[12px] text-[#64748B]">Private to admins</span>
+          </div>
+
+          {noteError && (
+            <div className="mb-3 rounded-[6px] bg-[#FEF2F2] px-3 py-2 text-[12.5px] text-[#DC2626] dark:bg-rose-950/40 dark:text-rose-300">
+              {noteError}
+            </div>
+          )}
+
           {detail.canEdit && (
             <div className="mb-4 space-y-2">
               <textarea
                 rows={3}
                 value={noteInput}
-                onChange={(e) => setNoteInput(e.target.value)}
+                onChange={(e) => {
+                  setNoteInput(e.target.value);
+                  if (noteError) setNoteError(null);
+                }}
                 placeholder="Add internal note about this unlock…"
-                className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[13px] dark:border-slate-700 dark:bg-slate-800"
+                className="w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[13px] text-[#0F172A] focus:border-[#1E3A8A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={noteInput.trim().length < 3}
+                className="h-[36px] min-h-0 rounded-[6px]"
+                loading={savingNote}
+                disabled={!noteInput.trim() || savingNote}
                 onClick={() => {
-                  adminPortalService.addUnlockInternalNote(session, unlock.id, noteInput);
-                  setNoteInput('');
-                  setTick((t) => t + 1);
+                  setNoteError(null);
+                  setSavingNote(true);
+                  try {
+                    adminPortalService.addUnlockInternalNote(session, unlock.id, noteInput);
+                    setNoteInput('');
+                    setTick((t) => t + 1);
+                    notify('Internal note saved.');
+                  } catch (err) {
+                    setNoteError(
+                      err instanceof Error ? err.message : 'Unable to save internal note.',
+                    );
+                  } finally {
+                    setSavingNote(false);
+                  }
                 }}
               >
-                Save internal note
+                Save note
               </Button>
             </div>
           )}
+
           {detail.internalNotes.length === 0 ? (
-            <p className="text-[13px] text-[#64748B]">No notes added yet.</p>
+            <p className="rounded-[6px] border border-dashed border-[#E2E8F0] px-3 py-5 text-center text-[13px] text-[#64748B] dark:border-slate-800">
+              No internal notes recorded yet.
+            </p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#F1F5F9] rounded-[6px] border border-[#E2E8F0] dark:divide-slate-800 dark:border-slate-800">
               {detail.internalNotes.map((n) => (
-                <div
-                  key={n.id}
-                  className="rounded-[8px] bg-[#F8FAFC] p-3 text-[13px] dark:bg-slate-800/70"
-                >
-                  <p>{n.text}</p>
-                  <p className="mt-1 text-[11.5px] text-[#64748B]">
+                <div key={n.id} className="px-3.5 py-2.5 text-[13px]">
+                  <p className="text-[#0F172A] dark:text-slate-100">{n.text}</p>
+                  <p className="mt-1 text-[12px] text-[#64748B]">
                     {n.author} · {formatDateTime(n.at)}
                   </p>
                 </div>
               ))}
             </div>
           )}
-        </AdminSectionCard>
+        </div>
       </div>
 
       <AdminModerationDialog
         open={refundOpen}
         onOpenChange={setRefundOpen}
-        title={`Process ₹9 refund for ${unlock.receiptNumber}?`}
-        description="Updates unlock payment state to refunded and logs an immutable finance audit event."
+        title="Confirm unlock fee refund"
+        description="Issues a full refund for this Get Details transaction, updates net platform earnings, and records an immutable finance audit entry."
+        summaryRows={[
+          { label: 'Receipt ID', value: unlock.receiptNumber },
+          { label: 'Paid amount', value: formatInr(unlock.unlockFeeMinor) },
+          { label: 'Refundable balance', value: formatInr(refundableBalanceMinor) },
+          { label: 'Refund amount', value: formatInr(refundableBalanceMinor) },
+        ]}
         confirmLabel="Confirm refund"
-        destructive
+        tone="destructive"
         requireReason
+        reasonLabel="Refund reason (required)"
+        reasonPlaceholder="e.g. Duplicate payment or unreachable provider details…"
         onConfirm={async ({ reason }) => {
+          if (!refundEligible) {
+            throw new Error('This unlock has already been refunded or is not eligible.');
+          }
           adminPortalService.processUnlockRefund(session, unlock.id, reason);
           setTick((t) => t + 1);
           notify('Unlock fee refund processed.');

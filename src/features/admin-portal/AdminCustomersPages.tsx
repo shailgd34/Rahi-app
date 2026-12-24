@@ -2,13 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
+  Calendar,
+  Check,
   CheckCircle2,
   CircleMinus,
   Clock,
+  Copy,
   Eye,
   FileText,
   Gift,
+  IndianRupee,
   KeyRound,
+  LayoutGrid,
   LifeBuoy,
   Lock,
   Mail,
@@ -19,16 +24,17 @@ import {
   ShieldBan,
   ShieldCheck,
   UserCheck,
-  UserPlus,
   Users,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/utils/cn';
 import { hasAdminPermission } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import { adminPortalService, type CustomerAccountStatus } from './adminPortalService';
 import {
   AdminDataTable,
+  AdminDetailDrawer,
   AdminEmptyState,
   AdminErrorState,
   AdminSkeletonBlock,
@@ -37,7 +43,7 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
+  AdminAccountActivityTimeline,
   AdminAvatar,
   AdminBreadcrumb,
   AdminCategoryIndicator,
@@ -45,6 +51,7 @@ import {
   AdminModerationDialog,
   AdminSectionCard,
   AdminSummaryStrip,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateShort,
   formatDateTime,
@@ -503,8 +510,20 @@ export function AdminCustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const session = useAdminAuthStore((s) => s.session);
   const [tick, setTick] = useState(0);
-  const [tab, setTab] = useState<CustomerTabId>('overview');
+  const [tab, setTab] = usePersistedAdminTab<CustomerTabId>(`customer-${id ?? 'unknown'}`, 'overview');
   const [loadingSkeleton, setLoadingSkeleton] = useState(true);
+  const [copiedId, setCopiedId] = useState(false);
+  const [activeConnection, setActiveConnection] = useState<{
+    id: string;
+    providerId: string;
+    providerName: string;
+    providerAvatar?: string;
+    category: 'food' | 'ride' | 'stay';
+    serviceName: string;
+    connectionDate: string;
+    historyNote: string;
+    coordinationState: string;
+  } | null>(null);
   const [noteInput, setNoteInput] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [modAction, setModAction] = useState<
@@ -612,76 +631,96 @@ export function AdminCustomerDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminBreadcrumb
         backTo="/admin-portal/users"
         backLabel="Customers"
-        items={[
-          { label: 'Customers', to: '/admin-portal/users' },
-          { label: customer.name },
-        ]}
+        items={[{ label: customer.name }]}
       />
 
       {feedbackMsg && (
-        <div className="rounded-[10px] bg-[#F0FDF4] px-4 py-2.5 text-[13px] text-[#15803D] dark:bg-emerald-950/40 dark:text-emerald-300">
+        <div className="rounded-[8px] bg-[#F0FDF4] px-4 py-2.5 text-[13px] text-[#15803D] dark:bg-emerald-950/40 dark:text-emerald-300">
           {feedbackMsg}
         </div>
       )}
 
       {/* Profile Header Card */}
-      <AdminSectionCard>
+      <AdminSectionCard className="rounded-[8px]">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex flex-wrap items-start gap-4">
             <AdminAvatar src={customer.avatarUrl} name={customer.name} size="lg" />
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-[24px] font-semibold tracking-tight text-[#0F172A] dark:text-slate-100">
                   {customer.name}
                 </h1>
                 <AdminStatusPill status={customer.status} />
-                {customer.isDemoAccount && (
-                  <span className="text-[12px] text-[#64748B] dark:text-slate-400">
+                {(import.meta as { env?: { DEV?: boolean } }).env?.DEV && customer.isDemoAccount && (
+                  <span className="rounded-[6px] bg-[#F1F5F9] px-2 py-0.5 text-[12px] text-[#64748B] dark:bg-slate-800 dark:text-slate-400">
                     Prototype account
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[#475569] dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <KeyRound size={14} strokeWidth={1.6} className="text-[#64748B]" />
-                  <span className="font-mono text-[12.5px]">{customer.id}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone size={14} strokeWidth={1.6} className="text-[#64748B]" />
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5',
+                    !customer.phone
+                      ? 'text-[#64748B] dark:text-slate-400'
+                      : 'text-[#334155] dark:text-slate-200',
+                  )}
+                >
+                  <Phone size={14} strokeWidth={1.65} className="shrink-0 text-[#64748B]" />
                   <span>{customer.displayPhone}</span>
-                  {customer.mobileVerified && (
-                    <CheckCircle2 size={13} className="text-[#15803D]" aria-label="Mobile verified" />
+                  {customer.mobileVerified && customer.phone && (
+                    <CheckCircle2 size={13.5} className="text-[#15803D]" aria-label="Mobile verified" />
                   )}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail size={14} strokeWidth={1.6} className="text-[#64748B]" />
+
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5',
+                    !customer.email
+                      ? 'text-[#64748B] dark:text-slate-400'
+                      : 'text-[#334155] dark:text-slate-200',
+                  )}
+                >
+                  <Mail size={14} strokeWidth={1.65} className="shrink-0 text-[#64748B]" />
                   <span>{customer.displayEmail}</span>
-                  {customer.emailVerified ? (
-                    <CheckCircle2 size={13} className="text-[#15803D]" aria-label="Email verified" />
-                  ) : (
-                    <Clock size={13} className="text-[#D97706]" aria-label="Email pending" />
-                  )}
+                  {customer.email &&
+                    (customer.emailVerified ? (
+                      <CheckCircle2 size={13.5} className="text-[#15803D]" aria-label="Email verified" />
+                    ) : (
+                      <Clock size={13.5} className="text-[#D97706]" aria-label="Email pending" />
+                    ))}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin size={14} strokeWidth={1.6} className="text-[#64748B]" />
+
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5',
+                    customer.locationLabel.toLowerCase().includes('unavailable')
+                      ? 'text-[#64748B] dark:text-slate-400'
+                      : 'text-[#334155] dark:text-slate-200',
+                  )}
+                >
+                  <MapPin size={14} strokeWidth={1.65} className="shrink-0 text-[#64748B]" />
                   <span>{customer.locationLabel}</span>
                 </span>
               </div>
 
-              <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">
-                Registered {formatDateShort(customer.createdAt)}
-                {customer.suspensionUntil
-                  ? ` · Scheduled review ${customer.suspensionUntil}`
-                  : ''}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[12.5px] text-[#64748B] dark:text-slate-400">
+                <Calendar size={13.5} strokeWidth={1.65} className="shrink-0 text-[#64748B]" />
+                <span>
+                  Registered {formatDateShort(customer.createdAt)}
+                  {customer.suspensionUntil
+                    ? ` · Scheduled review ${customer.suspensionUntil}`
+                    : ''}
+                </span>
+              </div>
 
               {customer.suspensionReason && (
-                <div className="mt-2 inline-flex items-center gap-2 rounded-[8px] bg-[#FEF2F2] px-3 py-1.5 text-[12.5px] text-[#B91C1C] dark:bg-rose-950/30 dark:text-rose-300">
+                <div className="mt-2 inline-flex items-center gap-2 rounded-[6px] bg-[#FEF2F2] px-3 py-1.5 text-[12.5px] text-[#B91C1C] dark:bg-rose-950/30 dark:text-rose-300">
                   <ShieldAlert size={14} />
                   <span>Moderation note: {customer.suspensionReason}</span>
                 </div>
@@ -713,70 +752,96 @@ export function AdminCustomerDetailPage() {
         </div>
       </AdminSectionCard>
 
-      {/* 4 Compact Summary Metrics */}
+      {/* 4 Compact Summary Metrics (Flat white, neutral icons, 8px radius) */}
       <AdminSummaryStrip
+        flat
         items={[
           {
             id: 'unlocks',
-            label: 'Paid detail unlocks',
+            label: 'Paid unlocks',
             value: detail.metrics.paidDetailUnlocks,
             icon: KeyRound,
-            iconColorClass: 'text-[#1E3A8A] dark:text-blue-400',
           },
           {
             id: 'connections',
-            label: 'Unique provider connections',
+            label: 'Connections',
             value: detail.metrics.uniqueProviderConnections,
-            icon: UserPlus,
-            iconColorClass: 'text-[#7C3AED] dark:text-violet-400',
+            icon: Users,
           },
           {
             id: 'spent',
-            label: 'Total amount spent',
+            label: 'Total spent',
             value: formatInr(detail.metrics.totalSpentMinor),
-            icon: Wallet,
-            iconColorClass: 'text-[#DB2777] dark:text-pink-400',
+            icon: IndianRupee,
           },
           {
             id: 'wallet',
             label: 'Wallet balance',
             value: formatInr(detail.metrics.walletBalanceMinor),
-            icon: Gift,
-            iconColorClass: 'text-[#15803D] dark:text-emerald-400',
+            icon: Wallet,
           },
         ]}
       />
 
-      {/* Tabs */}
-      <AdminAnimatedTabs
+      {/* Unified Tabs + Content Container (Single 8px card, 20px content padding) */}
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as CustomerTabId)}
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'unlocks', label: 'Unlock history', count: detail.unlockHistory.length },
-          { id: 'connections', label: 'Connections', count: detail.connections.length },
-          {
-            id: 'wallet',
-            label: 'Wallet & transactions',
-            count: detail.walletSummary.transactions.length,
-          },
-          { id: 'referrals', label: 'Referrals', count: detail.referrals.items.length },
-          { id: 'support', label: 'Support', count: detail.supportTickets.length },
-          { id: 'activity', label: 'Activity', count: detail.activityTimeline.length },
+          { id: 'overview', label: 'Overview', icon: LayoutGrid },
+          { id: 'unlocks', label: 'Unlocks', icon: KeyRound },
+          { id: 'connections', label: 'Connections', icon: Users },
+          { id: 'wallet', label: 'Wallet', icon: Wallet },
+          { id: 'referrals', label: 'Referrals', icon: Gift },
+          { id: 'support', label: 'Support', icon: LifeBuoy },
+          { id: 'activity', label: 'Activity', icon: Activity },
         ]}
-      />
-
-      {/* Tab Content */}
-      {tab === 'overview' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="space-y-5 lg:col-span-2">
-            <AdminSectionCard title="Personal & verification information">
+      >
+        {/* Tab Content */}
+        {tab === 'overview' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:divide-x lg:divide-[#F1F5F9] dark:lg:divide-slate-800">
+            <div className="space-y-6 lg:col-span-2 lg:pr-2">
+              <AdminSectionCard title="Personal & verification information">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-[14px]">
                 <div>
                   <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">Full name</p>
                   <p className="mt-0.5 font-medium text-[#0F172A] dark:text-slate-100">
                     {customer.name}
                   </p>
+                </div>
+                <div>
+                  <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">Customer ID</p>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <span className="font-mono text-[13px] font-medium text-[#0F172A] dark:text-slate-100">
+                      {customer.id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard?.writeText(customer.id);
+                        } catch {
+                          // Ignore clipboard restriction
+                        }
+                        setCopiedId(true);
+                        window.setTimeout(() => setCopiedId(false), 1800);
+                      }}
+                      aria-label="Copy customer ID"
+                      className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12px] font-medium text-[#475467] hover:bg-[#F1F5F9] hover:text-[#0F172A] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      {copiedId ? (
+                        <>
+                          <Check size={12.5} className="text-[#15803D]" />
+                          <span className="text-[#15803D]">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12.5} />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">Preferred language</p>
@@ -797,7 +862,7 @@ export function AdminCustomerDetailPage() {
                     <AdminStatusPill status={customer.emailVerified ? 'verified' : 'pending'} />
                   </p>
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">Saved locations</p>
                   <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
                     {(customer.savedAddresses ?? []).length > 0
@@ -816,18 +881,19 @@ export function AdminCustomerDetailPage() {
               )}
             </AdminSectionCard>
 
-            <AdminSectionCard
-              title="Recent activity"
-              action={
-                <button
-                  type="button"
-                  onClick={() => setTab('activity')}
-                  className="text-[13px] font-medium text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
-                >
-                  View full timeline
-                </button>
-              }
-            >
+            <div className="border-t border-[#F1F5F9] pt-5 dark:border-slate-800">
+              <AdminSectionCard
+                title="Recent activity"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setTab('activity')}
+                    className="text-[13px] font-medium text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
+                  >
+                    View full timeline
+                  </button>
+                }
+              >
               <div className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
                 {detail.activityTimeline.slice(0, 4).map((ev) => (
                   <div key={ev.id} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -846,12 +912,14 @@ export function AdminCustomerDetailPage() {
                 ))}
               </div>
             </AdminSectionCard>
+            </div>
           </div>
 
-          <AdminSectionCard
-            title="Internal admin notes"
-            subtitle="Private moderation and ops notes"
-          >
+          <div className="lg:pl-6">
+            <AdminSectionCard
+              title="Internal admin notes"
+              subtitle="Private moderation and ops notes"
+            >
             {(detail.canEdit || detail.canModerate) && (
               <div className="mb-4 space-y-2">
                 <textarea
@@ -895,7 +963,8 @@ export function AdminCustomerDetailPage() {
                 ))}
               </div>
             )}
-          </AdminSectionCard>
+            </AdminSectionCard>
+          </div>
         </div>
       )}
 
@@ -913,7 +982,7 @@ export function AdminCustomerDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="border-b border-[#F1F5F9] text-[12px] font-medium uppercase tracking-wide text-[#64748B] dark:border-slate-800 dark:text-slate-400">
+                  <tr className="h-[40px] border-b border-[#F1F5F9] text-[13px] font-semibold text-[#475467] dark:border-slate-800 dark:text-slate-300">
                     <th className="py-3 pr-4">Service</th>
                     <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4">Provider</th>
@@ -966,10 +1035,7 @@ export function AdminCustomerDetailPage() {
       )}
 
       {tab === 'connections' && (
-        <AdminSectionCard
-          title="Provider connections"
-          subtitle="Direct provider outreach and conversations. Paying to unlock contact details does not imply a completed booking."
-        >
+        <AdminSectionCard title="Provider connections" className="rounded-[8px]">
           {detail.connections.length === 0 ? (
             <AdminEmptyState
               title="No provider connections yet"
@@ -977,68 +1043,167 @@ export function AdminCustomerDetailPage() {
             />
           ) : (
             <div className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
-              {detail.connections.map((conn) => (
-                <div
-                  key={conn.id}
-                  className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="flex items-center gap-3">
-                    <AdminAvatar
-                      src={conn.providerAvatar}
-                      name={conn.providerName}
-                      size="md"
-                    />
-                    <div>
-                      <div className="flex items-center gap-2.5">
-                        <Link
-                          to={`/admin/providers/${conn.providerId}`}
-                          className="text-[14px] font-medium text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100 dark:hover:text-blue-300"
-                        >
-                          {conn.providerName}
-                        </Link>
-                        <AdminCategoryIndicator category={conn.category} />
+              {detail.connections.map((conn) => {
+                const canViewMessages = detail.canSupportMessage || detail.canRevealContact;
+                return (
+                  <div
+                    key={conn.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setActiveConnection(conn)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveConnection(conn);
+                      }
+                    }}
+                    className="-mx-2.5 flex flex-wrap items-center justify-between gap-4 rounded-[6px] px-2.5 py-3 transition-colors hover:bg-[#F8FAFC] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:hover:bg-slate-800/50"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <AdminAvatar
+                        src={conn.providerAvatar}
+                        name={conn.providerName}
+                        size="md"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/admin/providers/${conn.providerId}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-[14px] font-medium text-[#0F172A] hover:text-[#1E3A8A] hover:underline dark:text-slate-100 dark:hover:text-blue-300"
+                          >
+                            {conn.providerName}
+                          </Link>
+                          <AdminCategoryIndicator category={conn.category} />
+                          <span className="text-[12.5px] font-medium text-[#475467] dark:text-slate-300">
+                            · {conn.serviceName}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[13px] text-[#64748B] dark:text-slate-400">
+                          {canViewMessages
+                            ? conn.historyNote
+                            : 'Message preview restricted by role'}
+                        </p>
                       </div>
-                      <p className="mt-0.5 text-[13px] text-[#64748B] dark:text-slate-400">
-                        {conn.serviceName} · “{conn.historyNote}”
-                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-4">
+                      <div className="text-right">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#1E3A8A] dark:text-blue-400">
+                          <MessageSquare size={12.5} strokeWidth={1.75} />
+                          In conversation
+                        </span>
+                        <p className="mt-0.5 text-[12px] text-[#64748B] tabular-nums dark:text-slate-400">
+                          {formatDateShort(conn.connectionDate)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="h-[34px] rounded-[6px] px-3 text-[12.5px]"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveConnection(conn);
+                        }}
+                      >
+                        View details
+                      </Button>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[13px] text-[#0F172A] dark:text-slate-200">
-                      {formatDateShort(conn.connectionDate)}
-                    </p>
-                    <p className="text-[12px] text-[#64748B] dark:text-slate-400">
-                      Coordination active
-                    </p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </AdminSectionCard>
       )}
 
+      <AdminDetailDrawer
+        open={Boolean(activeConnection)}
+        onOpenChange={(o) => !o && setActiveConnection(null)}
+        title={activeConnection?.serviceName ?? 'Connection details'}
+        subtitle={
+          activeConnection
+            ? `${activeConnection.providerName} · ${formatDateShort(activeConnection.connectionDate)}`
+            : undefined
+        }
+      >
+        {activeConnection && (
+          <div className="space-y-4 text-[13.5px]">
+            <div className="flex items-center gap-3 rounded-[8px] bg-[#F8FAFC] p-3.5 dark:bg-slate-800/70">
+              <AdminAvatar
+                src={activeConnection.providerAvatar}
+                name={activeConnection.providerName}
+                size="md"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-[#101828] dark:text-slate-100">
+                  {activeConnection.providerName}
+                </p>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <AdminCategoryIndicator category={activeConnection.category} />
+                  <span className="text-[12px] text-[#667085] dark:text-slate-400">
+                    {activeConnection.serviceName}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-[8px] border border-[#E2E8F0] p-3.5 dark:border-slate-800">
+              <p className="text-[12px] font-medium text-[#667085] dark:text-slate-400">
+                Latest message
+              </p>
+              <p className="text-[#101828] dark:text-slate-100">
+                {detail.canSupportMessage || detail.canRevealContact
+                  ? activeConnection.historyNote
+                  : 'Message preview restricted by admin permissions.'}
+              </p>
+            </div>
+
+            <div className="rounded-[8px] bg-[#EFF6FF] p-3 text-[12.5px] text-[#1E3A8A] dark:bg-blue-950/40 dark:text-blue-200">
+              Direct provider conversation initiated after Get Details unlock. Connection activity does not represent a completed booking.
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-[36px] rounded-[6px]"
+                onClick={() => setActiveConnection(null)}
+              >
+                Close
+              </Button>
+              <Link
+                to={`/admin/providers/${activeConnection.providerId}`}
+                className="inline-flex h-[36px] items-center justify-center rounded-[6px] bg-[#1E3A8A] px-3.5 text-[13px] font-medium text-white hover:bg-[#172E6E]"
+              >
+                Open provider profile
+              </Link>
+            </div>
+          </div>
+        )}
+      </AdminDetailDrawer>
+
       {tab === 'wallet' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <AdminSectionCard>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">Available balance</p>
-              <p className="mt-1.5 text-[28px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
                 {formatInr(detail.walletSummary.availableBalanceMinor)}
               </p>
-            </AdminSectionCard>
-            <AdminSectionCard>
+            </div>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
               <p className="text-[13px] text-[#64748B] dark:text-slate-400">Total wallet credits</p>
-              <p className="mt-1.5 text-[28px] font-medium tabular-nums text-[#15803D] dark:text-emerald-400">
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#15803D] dark:text-emerald-400">
                 +{formatInr(detail.walletSummary.creditsMinor)}
               </p>
-            </AdminSectionCard>
-            <AdminSectionCard>
-              <p className="text-[13px] text-[#64748B] dark:text-slate-400">Total debits & unlocks</p>
-              <p className="mt-1.5 text-[28px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
+            </div>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
+              <p className="text-[13px] text-[#64748B] dark:text-slate-400">Total debits &amp; unlocks</p>
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
                 -{formatInr(detail.walletSummary.debitsMinor)}
               </p>
-            </AdminSectionCard>
+            </div>
           </div>
 
           <AdminSectionCard
@@ -1168,42 +1333,13 @@ export function AdminCustomerDetailPage() {
       )}
 
       {tab === 'activity' && (
-        <AdminSectionCard
-          title="Account & security timeline"
-          subtitle="Login history, verification events, unlock logs, and admin moderation actions."
-        >
-          <div className="space-y-4">
-            {detail.activityTimeline.map((ev) => (
-              <div key={ev.id} className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F6F7FA] text-[#475569] dark:bg-slate-800 dark:text-slate-300">
-                    {ev.kind === 'contact' ? (
-                      <MessageSquare size={14} strokeWidth={1.6} />
-                    ) : ev.kind === 'verification' ? (
-                      <ShieldCheck size={14} strokeWidth={1.6} />
-                    ) : ev.kind === 'unlock' ? (
-                      <KeyRound size={14} strokeWidth={1.6} />
-                    ) : (
-                      <Activity size={14} strokeWidth={1.6} />
-                    )}
-                  </span>
-                  <div>
-                    <p className="text-[14px] font-medium text-[#0F172A] dark:text-slate-100 capitalize">
-                      {ev.title}
-                    </p>
-                    <p className="text-[13px] text-[#64748B] dark:text-slate-400">
-                      {ev.detail} · <span className="text-[#475569] dark:text-slate-300">{ev.actor}</span>
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 text-[12px] text-[#64748B] dark:text-slate-400">
-                  {formatDateTime(ev.at)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </AdminSectionCard>
+        <AdminAccountActivityTimeline
+          events={detail.activityTimeline}
+          ownerName={customer.name}
+          title="Account activity"
+        />
       )}
+      </AdminTabPanelContainer>
 
       {modAction && (
         <AdminModerationDialog

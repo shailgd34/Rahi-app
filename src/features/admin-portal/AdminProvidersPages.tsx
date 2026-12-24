@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   Activity,
+  AlertTriangle,
+  Calendar,
   CheckCircle2,
+  ChevronDown,
   CircleMinus,
   Clock,
   Eye,
   FileCheck2,
   FileText,
+  Gift,
   KeyRound,
   Layers,
+  LayoutGrid,
   LifeBuoy,
   Lock,
   Mail,
@@ -24,12 +30,13 @@ import {
   Store,
   UserCheck,
   UserPlus,
+  Wallet,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { Listing, ServiceCategory } from '@/types/domain';
 import { hasAdminPermission } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import { adminPortalService } from './adminPortalService';
 import {
   AdminDataTable,
@@ -41,7 +48,7 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
+  AdminAccountActivityTimeline,
   AdminAvatar,
   AdminBreadcrumb,
   AdminCategoryIndicator,
@@ -49,6 +56,7 @@ import {
   AdminModerationDialog,
   AdminSectionCard,
   AdminSummaryStrip,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateShort,
   formatDateTime,
@@ -563,15 +571,21 @@ export function AdminProviderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const session = useAdminAuthStore((s) => s.session);
+  const role = useAdminRole();
 
-  const initialTab = useMemo(() => {
+  const initialTabQuery = useMemo(() => {
     const search = new URLSearchParams(window.location.search);
-    const t = search.get('tab') as ProviderTabId | null;
-    return t || 'overview';
+    return (search.get('tab') as ProviderTabId | null) ?? null;
   }, []);
 
   const [tick, setTick] = useState(0);
-  const [tab, setTab] = useState<ProviderTabId>(initialTab);
+  const sysReduced = useReducedMotion();
+  const [expandedVerIds, setExpandedVerIds] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = usePersistedAdminTab<ProviderTabId>(
+    `provider-${id ?? 'unknown'}`,
+    'overview',
+    initialTabQuery,
+  );
   const [loadingSkeleton, setLoadingSkeleton] = useState(true);
   const [listingStatusFilter, setListingStatusFilter] = useState<
     'all' | 'active' | 'pending_review' | 'rejected' | 'expired' | 'unpublished'
@@ -746,27 +760,38 @@ export function AdminProviderDetailPage() {
               </div>
 
               {provider.businessName && (
-                <p className="text-[14px] font-medium text-[#334155] dark:text-slate-300">
-                  {provider.businessName}
+                <p className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#1E293B] dark:text-slate-200">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-950/60 dark:text-indigo-300">
+                    <Store size={12.5} strokeWidth={1.9} />
+                  </span>
+                  <span>{provider.businessName}</span>
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[#475569] dark:text-slate-300">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[#334155] dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <KeyRound size={14} strokeWidth={1.6} className="text-[#64748B]" />
-                  <span className="font-mono text-[12.5px]">{provider.id}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-blue-300">
+                    <KeyRound size={13.5} strokeWidth={1.9} />
+                  </span>
+                  <span className="font-mono text-[12.5px] font-medium">{provider.id}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Phone size={14} strokeWidth={1.6} className="text-[#64748B]" />
-                  <span>{provider.displayPhone}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#ECFDF5] text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <Phone size={13.5} strokeWidth={1.9} />
+                  </span>
+                  <span className="font-medium">{provider.displayPhone}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Mail size={14} strokeWidth={1.6} className="text-[#64748B]" />
-                  <span>{provider.displayEmail}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#F5F3FF] text-[#7C3AED] dark:bg-purple-950/60 dark:text-purple-300">
+                    <Mail size={13.5} strokeWidth={1.9} />
+                  </span>
+                  <span className="font-medium">{provider.displayEmail}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin size={14} strokeWidth={1.6} className="text-[#64748B]" />
-                  <span>{provider.locationLabel}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#FFF1F2] text-[#E11D48] dark:bg-rose-950/60 dark:text-rose-300">
+                    <MapPin size={13.5} strokeWidth={1.9} />
+                  </span>
+                  <span className="font-medium">{provider.locationLabel}</span>
                 </span>
               </div>
 
@@ -774,9 +799,14 @@ export function AdminProviderDetailPage() {
                 {provider.categories.map((c) => (
                   <AdminCategoryIndicator key={c} category={c} />
                 ))}
-                <span className="text-[12.5px] text-[#64748B] dark:text-slate-400">
-                  Registered {formatDateShort(provider.createdAt)}
-                  {provider.suspensionUntil ? ` · Review on ${provider.suspensionUntil}` : ''}
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-[#475467] dark:text-slate-400">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#FFFBEB] text-[#D97706] dark:bg-amber-950/60 dark:text-amber-300">
+                    <Calendar size={12.5} strokeWidth={1.9} />
+                  </span>
+                  <span>
+                    Registered {formatDateShort(provider.createdAt)}
+                    {provider.suspensionUntil ? ` · Review on ${provider.suspensionUntil}` : ''}
+                  </span>
                 </span>
               </div>
 
@@ -845,27 +875,27 @@ export function AdminProviderDetailPage() {
         ]}
       />
 
-      {/* 10 Horizontally Scrollable Tabs */}
-      <AdminAnimatedTabs
+      {/* Unified 10-Tab Container (Single 8px card, neutral icons, subtle brand underline) */}
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as ProviderTabId)}
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'services', label: 'Services', count: provider.listings.length },
-          { id: 'unlocks', label: 'Unlock history', count: detail.unlockHistory.length },
-          { id: 'connections', label: 'Connections', count: detail.connections.length },
-          { id: 'verification', label: 'Verification', count: detail.verifications.length },
-          { id: 'wallet', label: 'Wallet & transactions' },
-          { id: 'reviews', label: 'Reviews', count: provider.reviews.length },
-          { id: 'referrals', label: 'Referrals', count: detail.referrals.items.length },
-          { id: 'support', label: 'Support', count: detail.supportTickets.length },
-          { id: 'activity', label: 'Activity', count: detail.activityTimeline.length },
+          { id: 'overview', label: 'Overview', icon: LayoutGrid },
+          { id: 'services', label: 'Services', icon: Layers },
+          { id: 'unlocks', label: 'Unlock history', icon: KeyRound },
+          { id: 'connections', label: 'Connections', icon: UserPlus },
+          { id: 'verification', label: 'Verification', icon: ShieldCheck },
+          { id: 'wallet', label: 'Wallet & transactions', icon: Wallet },
+          { id: 'reviews', label: 'Reviews', icon: Star },
+          { id: 'referrals', label: 'Referrals', icon: Gift },
+          { id: 'support', label: 'Support', icon: LifeBuoy },
+          { id: 'activity', label: 'Activity', icon: Activity },
         ]}
-      />
+      >
 
       {tab === 'overview' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="space-y-5 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:divide-x lg:divide-[#F1F5F9] dark:lg:divide-slate-800">
+          <div className="space-y-6 lg:col-span-2 lg:pr-2">
             <AdminSectionCard title="Partner overview">
               <p className="text-[14px] leading-relaxed text-[#334155] dark:text-slate-300">
                 {provider.bio}
@@ -894,18 +924,19 @@ export function AdminProviderDetailPage() {
               </div>
             </AdminSectionCard>
 
-            <AdminSectionCard
-              title="Category verification overview"
-              action={
-                <button
-                  type="button"
-                  onClick={() => setTab('verification')}
-                  className="text-[13px] font-medium text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
-                >
-                  Open verification tab
-                </button>
-              }
-            >
+            <div className="border-t border-[#F1F5F9] pt-5 dark:border-slate-800">
+              <AdminSectionCard
+                title="Category verification overview"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setTab('verification')}
+                    className="text-[13px] font-medium text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
+                  >
+                    Open verification tab
+                  </button>
+                }
+              >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {provider.categories.map((cat) => (
                   <div
@@ -917,10 +948,12 @@ export function AdminProviderDetailPage() {
                   </div>
                 ))}
               </div>
-            </AdminSectionCard>
+              </AdminSectionCard>
+            </div>
           </div>
 
-          <AdminSectionCard title="Internal admin notes" subtitle="Ops moderation log">
+          <div className="lg:pl-6">
+            <AdminSectionCard title="Internal admin notes" subtitle="Ops moderation log">
             {detail.canEdit && (
               <div className="mb-4 space-y-2">
                 <textarea
@@ -962,7 +995,8 @@ export function AdminProviderDetailPage() {
                 ))}
               </div>
             )}
-          </AdminSectionCard>
+            </AdminSectionCard>
+          </div>
         </div>
       )}
 
@@ -1007,7 +1041,7 @@ export function AdminProviderDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="border-b border-[#F1F5F9] text-[12px] font-medium uppercase tracking-wide text-[#64748B] dark:border-slate-800">
+                  <tr className="h-[40px] border-b border-[#F1F5F9] text-[13px] font-semibold text-[#475467] dark:border-slate-800 dark:text-slate-300">
                     <th className="py-3 pr-4">Service</th>
                     <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4 text-right">Service price</th>
@@ -1163,7 +1197,7 @@ export function AdminProviderDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="border-b border-[#F1F5F9] text-[12px] font-medium uppercase tracking-wide text-[#64748B] dark:border-slate-800">
+                  <tr className="h-[40px] border-b border-[#F1F5F9] text-[13px] font-semibold text-[#475467] dark:border-slate-800 dark:text-slate-300">
                     <th className="py-3 pr-4">Customer</th>
                     <th className="py-3 px-4">Service</th>
                     <th className="py-3 px-4">Category</th>
@@ -1256,26 +1290,37 @@ export function AdminProviderDetailPage() {
       )}
 
       {tab === 'verification' && (
-        <AdminSectionCard
-          title="Identity & category verification"
-          subtitle="Masked regulatory identification and category-required documents. Live Aadhaar/DigiLocker integrations are inactive in prototype."
-        >
-          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 text-[13px]">
-            <div className="rounded-[10px] bg-[#F8FAFC] p-3.5 dark:bg-slate-800/70">
-              <p className="text-[#64748B]">Mobile verification</p>
-              <p className="mt-1 font-medium text-[#15803D]">OTP Verified</p>
+        <AdminSectionCard title="Identity & verification" className="rounded-[8px]">
+          {/* Compact Horizontal Identity Verification Summary */}
+          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#F1F5F9] pb-3.5 text-[13px] dark:border-slate-800">
+            <div className="inline-flex items-center gap-1.5">
+              <CheckCircle2 size={15} strokeWidth={1.9} className="shrink-0 text-[#16A34A] dark:text-emerald-400" />
+              <span className="text-[#667085] dark:text-slate-400">Mobile:</span>
+              <span className="font-medium text-[#15803D] dark:text-emerald-400">OTP Verified</span>
             </div>
-            <div className="rounded-[10px] bg-[#F8FAFC] p-3.5 dark:bg-slate-800/70">
-              <p className="text-[#64748B]">Email verification</p>
-              <p className="mt-1 font-medium text-[#0F172A] dark:text-slate-100">
-                {provider.contactEmail ? 'Verified email on file' : 'Optional / Not provided'}
-              </p>
+
+            <div className="inline-flex items-center gap-1.5">
+              {provider.contactEmail ? (
+                <>
+                  <CheckCircle2 size={15} strokeWidth={1.9} className="shrink-0 text-[#16A34A] dark:text-emerald-400" />
+                  <span className="text-[#667085] dark:text-slate-400">Email:</span>
+                  <span className="font-medium text-[#101828] dark:text-slate-100">Verified</span>
+                </>
+              ) : (
+                <>
+                  <AlertTriangle size={15} strokeWidth={1.9} className="shrink-0 text-[#D97706] dark:text-amber-400" />
+                  <span className="text-[#667085] dark:text-slate-400">Email:</span>
+                  <span className="font-medium text-[#B45309] dark:text-amber-300">Not verified</span>
+                </>
+              )}
             </div>
-            <div className="rounded-[10px] bg-[#F8FAFC] p-3.5 dark:bg-slate-800/70">
-              <p className="text-[#64748B]">Identity ID (masked)</p>
-              <p className="mt-1 font-mono font-medium text-[#0F172A] dark:text-slate-100">
+
+            <div className="inline-flex items-center gap-1.5">
+              <ShieldCheck size={15} strokeWidth={1.9} className="shrink-0 text-[#1E3A8A] dark:text-blue-400" />
+              <span className="text-[#667085] dark:text-slate-400">Identity ID:</span>
+              <span className="font-mono text-[13px] font-medium text-[#101828] dark:text-slate-100">
                 {provider.maskedGovtIdNumber ?? 'XXXX XXXX ••••'}
-              </p>
+              </span>
             </div>
           </div>
 
@@ -1285,88 +1330,175 @@ export function AdminProviderDetailPage() {
               description="Submitted KYC applications for this provider will appear here."
             />
           ) : (
-            <div className="space-y-4">
-              {detail.verifications.map((ver) => (
-                <div
-                  key={ver.id}
-                  className="rounded-[10px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <AdminCategoryIndicator category={ver.category} />
-                      <AdminStatusPill status={ver.status} variant="kyc" />
-                      <span className="text-[12.5px] text-[#64748B]">
-                        Submitted {formatDateShort(ver.submittedAt)}
-                        {ver.reviewedAt ? ` · Reviewed ${formatDateShort(ver.reviewedAt)}` : ''}
-                      </span>
-                    </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => navigate(`/admin/verifications/${ver.id}`)}
+            <div className="space-y-2.5">
+              {detail.verifications.map((ver) => {
+                const isExpanded = expandedVerIds[ver.id] ?? ver.status !== 'approved';
+                const canReviewDocs = hasAdminPermission(role, 'verifications', 'view');
+                const showCorrectionNote = ver.status !== 'approved' && Boolean(ver.reviewerNote);
+
+                return (
+                  <div
+                    key={ver.id}
+                    className="overflow-hidden rounded-[8px] border border-[#EAECF0] bg-white dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    {/* Accordion Header */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setExpandedVerIds((prev) => ({
+                          ...prev,
+                          [ver.id]: !isExpanded,
+                        }))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setExpandedVerIds((prev) => ({
+                            ...prev,
+                            [ver.id]: !isExpanded,
+                          }));
+                        }
+                      }}
+                      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-[#F8FAFC] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:hover:bg-slate-800/60"
                     >
-                      Open KYC workspace
-                    </Button>
-                  </div>
-
-                  {ver.reviewerNote && (
-                    <p className="mt-2 text-[13px] text-[#475569] dark:text-slate-300">
-                      Review note: {ver.reviewerNote}
-                    </p>
-                  )}
-
-                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {ver.enrichedDocs.map((doc) => (
-                      <div
-                        key={doc.id}
-                        className="flex items-center justify-between gap-3 rounded-[8px] bg-white p-3 dark:bg-slate-900"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-[13.5px] font-medium text-[#0F172A] dark:text-slate-100">
-                            {doc.label}
-                          </p>
-                          <p className="truncate text-[12px] text-[#64748B]">
-                            {doc.maskedDocNumber}
-                          </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <ChevronDown
+                          size={15}
+                          className={
+                            isExpanded
+                              ? 'rotate-180 text-[#475467] transition-transform duration-200 dark:text-slate-300'
+                              : 'text-[#667085] transition-transform duration-200 dark:text-slate-400'
+                          }
+                        />
+                        <div className="text-[14px] font-semibold">
+                          <AdminCategoryIndicator category={ver.category} />
                         </div>
-                        <AdminStatusPill status={doc.effectiveStatus} variant="kyc" />
+                        <AdminStatusPill status={ver.status} variant="kyc" />
+                        <span className="text-[12.5px] text-[#667085] dark:text-slate-400">
+                          {ver.reviewedAt
+                            ? `Reviewed ${formatDateShort(ver.reviewedAt)}`
+                            : `Submitted ${formatDateShort(ver.submittedAt)}`}
+                        </span>
                       </div>
-                    ))}
+
+                      {canReviewDocs && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-[34px] rounded-[6px] px-3 text-[12.5px]"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/admin/verifications/${ver.id}`);
+                          }}
+                        >
+                          Review documents
+                        </Button>
+                      )}
+                    </div>
+
+                    {/* Smooth Expandable Checklist */}
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={sysReduced ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={sysReduced ? undefined : { height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                          className="overflow-hidden border-t border-[#F1F5F9] dark:border-slate-800"
+                        >
+                          <div className="px-3.5 py-3">
+                            {showCorrectionNote && (
+                              <div className="mb-3 flex items-start gap-2 rounded-[6px] bg-[#FFFBEB] px-3 py-2 text-[12.5px] text-[#92400E] dark:bg-amber-950/40 dark:text-amber-200">
+                                <AlertTriangle
+                                  size={14}
+                                  strokeWidth={1.85}
+                                  className="mt-0.5 shrink-0 text-[#D97706] dark:text-amber-300"
+                                />
+                                <span>Correction required: {ver.reviewerNote}</span>
+                              </div>
+                            )}
+
+                            <ul className="divide-y divide-[#F1F5F9] dark:divide-slate-800/70">
+                              {ver.enrichedDocs.map((doc) => {
+                                const DocIcon =
+                                  doc.effectiveStatus === 'verified'
+                                    ? FileCheck2
+                                    : doc.effectiveStatus === 'rejected' ||
+                                        doc.effectiveStatus === 'resubmission_required' ||
+                                        doc.effectiveStatus === 'expired'
+                                      ? AlertTriangle
+                                      : Clock;
+                                const docTone =
+                                  doc.effectiveStatus === 'verified'
+                                    ? 'text-[#16A34A] dark:text-emerald-400'
+                                    : doc.effectiveStatus === 'rejected'
+                                      ? 'text-[#DC2626] dark:text-rose-400'
+                                      : doc.effectiveStatus === 'resubmission_required' ||
+                                          doc.effectiveStatus === 'expired' ||
+                                          doc.effectiveStatus === 'under_review' ||
+                                          doc.effectiveStatus === 'submitted'
+                                        ? 'text-[#D97706] dark:text-amber-400'
+                                        : 'text-[#667085] dark:text-slate-400';
+
+                                return (
+                                  <li
+                                    key={doc.id}
+                                    className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                                  >
+                                    <span className="inline-flex min-w-0 items-center gap-2 text-[14px] font-normal text-[#101828] dark:text-slate-100">
+                                      <DocIcon size={14} strokeWidth={1.8} className={docTone} />
+                                      <span className="truncate">{doc.label}</span>
+                                    </span>
+                                    <AdminStatusPill status={doc.effectiveStatus} variant="kyc" />
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
+
+          <p className="mt-3 text-[12px] text-[#667085] dark:text-slate-400">
+            Prototype verification records · Live Aadhaar and DigiLocker integrations are inactive.
+          </p>
         </AdminSectionCard>
       )}
 
       {tab === 'wallet' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-            <AdminSectionCard>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
               <p className="text-[13px] text-[#64748B]">Provider wallet balance</p>
-              <p className="mt-1.5 text-[26px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
                 {formatInr(detail.walletAndFinance.walletBalanceMinor)}
               </p>
-            </AdminSectionCard>
-            <AdminSectionCard>
+            </div>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
               <p className="text-[13px] text-[#64748B]">Listing fees paid to Raahi</p>
-              <p className="mt-1.5 text-[26px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
                 {formatInr(detail.walletAndFinance.listingFeePaymentsMinor)}
               </p>
-            </AdminSectionCard>
-            <AdminSectionCard>
+            </div>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
               <p className="text-[13px] text-[#64748B]">Raahi unlock revenue</p>
-              <p className="mt-1.5 text-[26px] font-medium tabular-nums text-[#1E3A8A] dark:text-blue-400">
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#1E3A8A] dark:text-blue-400">
                 {formatInr(detail.walletAndFinance.platformUnlockRevenueFromProviderListingsMinor)}
               </p>
-            </AdminSectionCard>
-            <AdminSectionCard>
+            </div>
+            <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
               <p className="text-[13px] text-[#64748B]">Referral rewards</p>
-              <p className="mt-1.5 text-[26px] font-medium tabular-nums text-[#15803D] dark:text-emerald-400">
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#15803D] dark:text-emerald-400">
                 {formatInr(detail.walletAndFinance.referralRewardsMinor)}
               </p>
-            </AdminSectionCard>
+            </div>
           </div>
 
           <AdminSectionCard
@@ -1434,7 +1566,7 @@ export function AdminProviderDetailPage() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <AdminSectionCard title="Rating distribution">
             <div className="mb-4 flex items-baseline gap-2">
-              <span className="text-[32px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
+              <span className="text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
                 {provider.ratingAverage.toFixed(1)}
               </span>
               <span className="text-[13px] text-[#64748B]">
@@ -1603,38 +1735,13 @@ export function AdminProviderDetailPage() {
       )}
 
       {tab === 'activity' && (
-        <AdminSectionCard title="Provider audit & activity log">
-          {detail.activityTimeline.length === 0 ? (
-            <AdminEmptyState
-              title="No recorded activity"
-              description="Verification events, listing decisions, and account actions appear here."
-            />
-          ) : (
-            <div className="space-y-4">
-              {detail.activityTimeline.map((ev) => (
-                <div key={ev.id} className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F6F7FA] text-[#475569] dark:bg-slate-800">
-                      <Activity size={14} strokeWidth={1.6} />
-                    </span>
-                    <div>
-                      <p className="text-[14px] font-medium capitalize text-[#0F172A] dark:text-slate-100">
-                        {ev.title}
-                      </p>
-                      <p className="text-[13px] text-[#64748B]">
-                        {ev.detail} · {ev.actor}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 text-[12px] text-[#64748B]">
-                    {formatDateTime(ev.at)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </AdminSectionCard>
+        <AdminAccountActivityTimeline
+          events={detail.activityTimeline}
+          ownerName={provider.displayName}
+          title="Account activity"
+        />
       )}
+      </AdminTabPanelContainer>
 
       {/* Inspect Listing Modal */}
       <DialogPrimitive.Root
@@ -1643,7 +1750,7 @@ export function AdminProviderDetailPage() {
       >
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-slate-950/50 backdrop-blur-[2px]" />
-          <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[81] max-h-[88vh] w-[92vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[12px] bg-white p-6 shadow-xl focus:outline-none dark:bg-slate-900">
+          <DialogPrimitive.Content className="admin-portal-root fixed left-1/2 top-1/2 z-[81] max-h-[88vh] w-[92vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[8px] bg-white p-6 shadow-xl focus:outline-none dark:bg-slate-900">
             {inspectListing && (
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">

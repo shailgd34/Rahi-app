@@ -56,17 +56,19 @@
   }
 
   .admin-portal-root {
-    --font-sans: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-heading: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --rahi-font-heading: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --rahi-font-body: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-sans: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-heading: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --rahi-font-heading: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --rahi-font-body: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --adm-text-primary: #101828;
     --adm-text-secondary: #475467;
     --adm-text-supporting: #667085;
     --adm-text-success: #15803D;
     --adm-text-error: #DC2626;
     --adm-text-brand: #1E3A8A;
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 20px;
     font-optical-sizing: auto;
     color: var(--adm-text-primary);
   }
@@ -80,8 +82,8 @@
     --adm-text-brand: #60A5FA;
   }
 
-  .admin-portal-root :is(.font-heading, h1, h2, h3, h4, h5, h6, button, input, select, textarea, svg text) {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  .admin-portal-root :is(.font-heading, h1, h2, h3, h4, h5, h6, button, input, select, textarea, svg text, p, span, td, th, dt, dd, li, a) {
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   .admin-portal-root h1 {
@@ -180,27 +182,27 @@
   }
 
   .adm-page-title {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 24px;
-    line-height: 32px;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 22px;
+    line-height: 28px;
     font-weight: 600;
     letter-spacing: -0.015em;
     color: var(--adm-text-primary);
   }
 
   .adm-section-title {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 16px;
-    line-height: 24px;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 22px;
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--adm-text-primary);
   }
 
   .adm-kpi-value {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 28px;
-    line-height: 36px;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 22px;
+    line-height: 28px;
     font-weight: 600;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -208,15 +210,15 @@
   }
 
   .adm-kpi-label {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-size: 13.5px;
-    line-height: 20px;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 18px;
     font-weight: 500;
     color: var(--adm-text-secondary);
   }
 
   .adm-growth-pct {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 12px;
     line-height: 16px;
     font-weight: 600;
@@ -229,11 +231,31 @@
   }
 
   .adm-supporting {
-    font-family: "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter Variable", "Inter", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 13px;
-    line-height: 20px;
+    line-height: 18px;
     font-weight: 400;
     color: var(--adm-text-supporting);
+  }
+
+  /* Unified tab container: strip nested section/table card borders & shadows so tab + content feel cohesive */
+  .adm-tab-body .adm-section-card {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .adm-tab-body .adm-table-surface {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .adm-tab-body .adm-table-surface > div:first-child {
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
   }
 }
 

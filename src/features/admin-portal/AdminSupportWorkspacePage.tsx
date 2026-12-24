@@ -10,7 +10,6 @@ import {
   History,
   IndianRupee,
   KeyRound,
-  Layers,
   Link2,
   Lock,
   Mail,
@@ -48,6 +47,7 @@ import { AdminEmptyState, AdminErrorState, AdminStatusPill } from './AdminPrimit
 import {
   AdminAvatar,
   AdminBreadcrumb,
+  AdminModerationDialog,
   AdminSectionCard,
   formatDateShort,
   formatDateTime,
@@ -55,7 +55,15 @@ import {
   useAdminRole,
 } from './AdminSharedComponents';
 
-type InboxScope = 'all' | 'mine' | 'unassigned' | 'open' | 'resolved';
+type OwnershipScope = 'all' | 'mine' | 'unassigned';
+type StatusFilter = 'all' | 'open' | 'waiting' | 'in_progress' | 'resolved';
+
+function formatMessageForDisplay(raw: string): string {
+  return raw
+    .replace(/^(\[(?:prototype|demo|mock|system|auto|internal)\]\s*)+/i, '')
+    .replace(/^(?:prototype\s*note|mock\s*event)\s*:\s*/i, '')
+    .trim();
+}
 
 const SAVED_REPLIES = [
   {
@@ -98,10 +106,10 @@ export function AdminSupportPage() {
   const canModerate = hasAdminPermission(role, 'reports', 'edit');
 
   const [tick, setTick] = useState(0);
-  const [scope, setScope] = useState<InboxScope>('all');
+  const [ownershipScope, setOwnershipScope] = useState<OwnershipScope>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [secondaryStatus, setSecondaryStatus] = useState<'all' | 'in_progress' | 'waiting'>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | SupportPriority>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | RaahiSupportCategory>('all');
 
@@ -109,6 +117,8 @@ export function AdminSupportPage() {
   const [infoPanelOpen, setInfoPanelOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1440 : true,
   );
+  const [showMoreProfileHistory, setShowMoreProfileHistory] = useState(false);
+  const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<'reply' | 'note'>('reply');
   const [composerText, setComposerText] = useState('');
   const [attachmentName, setAttachmentName] = useState<string | undefined>(undefined);
@@ -156,11 +166,15 @@ export function AdminSupportPage() {
 
   const filtered = useMemo(() => {
     return tickets.filter((t) => {
-      if (scope === 'mine' && t.meta.assignedTo !== session?.name) return false;
-      if (scope === 'unassigned' && t.meta.assignedTo && t.meta.assignedTo !== 'Unassigned') return false;
-      if (scope === 'open' && t.meta.status === 'resolved') return false;
-      if (scope === 'resolved' && t.meta.status !== 'resolved') return false;
-      if (secondaryStatus !== 'all' && t.meta.status !== secondaryStatus) return false;
+      if (ownershipScope === 'mine' && t.meta.assignedTo !== session?.name) return false;
+      if (
+        ownershipScope === 'unassigned' &&
+        t.meta.assignedTo &&
+        t.meta.assignedTo !== 'Unassigned'
+      ) {
+        return false;
+      }
+      if (statusFilter !== 'all' && t.meta.status !== statusFilter) return false;
       if (priorityFilter !== 'all' && t.meta.priority !== priorityFilter) return false;
       if (categoryFilter !== 'all' && t.issueCategory !== categoryFilter) return false;
       if (query.trim()) {
@@ -174,22 +188,38 @@ export function AdminSupportPage() {
       }
       return true;
     });
-  }, [tickets, scope, session?.name, secondaryStatus, priorityFilter, categoryFilter, query]);
+  }, [tickets, ownershipScope, statusFilter, session?.name, priorityFilter, categoryFilter, query]);
 
   const activeTicket =
     filtered.find((t) => t.id === (selectedId ?? '')) ?? filtered[0] ?? null;
 
   const activeFilterCount =
-    (secondaryStatus !== 'all' ? 1 : 0) +
+    (ownershipScope !== 'all' ? 1 : 0) +
     (priorityFilter !== 'all' ? 1 : 0) +
     (categoryFilter !== 'all' ? 1 : 0);
 
   const agents = detailMeta?.agents ?? [];
 
+  const groupedMessages = useMemo(() => {
+    if (!activeTicket) return [];
+    const groups: Array<{ dateLabel: string; messages: typeof activeTicket.thread }> = [];
+    for (const msg of activeTicket.thread) {
+      const dateLabel = formatDateShort(msg.at);
+      const last = groups[groups.length - 1];
+      if (last && last.dateLabel === dateLabel) {
+        last.messages.push(msg);
+      } else {
+        groups.push({ dateLabel, messages: [msg] });
+      }
+    }
+    return groups;
+  }, [activeTicket]);
+
   const selectConversation = (id: string) => {
     setSelectedId(id);
     setActionsMenuOpen(false);
     setSavedReplyOpen(false);
+    setShowMoreProfileHistory(false);
     const target = tickets.find((t) => t.id === id);
     if (canEdit && target?.meta.unread) {
       adminPortalService.updateSupportTicket(session, id, { unread: false });
@@ -201,12 +231,12 @@ export function AdminSupportPage() {
     if (!activeTicket || composerText.trim().length < 2) return;
     if (composerMode === 'reply') {
       adminPortalService.sendSupportReply(session, activeTicket.id, composerText, attachmentName);
-      setFeedback('Reply sent to conversation.');
+      setFeedback('Reply sent.');
     } else {
       adminPortalService.updateSupportTicket(session, activeTicket.id, {
         note: composerText,
       });
-      setFeedback('Private internal note saved.');
+      setFeedback('Internal note saved.');
     }
     setComposerText('');
     setAttachmentName(undefined);
@@ -214,99 +244,108 @@ export function AdminSupportPage() {
   };
 
   return (
-    <div className="w-full space-y-4">
-      {/* Compact Workspace Header */}
+    <div className="w-full space-y-3">
+      {/* Minimal Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[24px] font-semibold leading-[30px] tracking-[-0.02em] text-[#0F172A] dark:text-slate-50">
-            Support &amp; Disputes
-          </h1>
-          <p className="mt-0.5 text-[13px] text-[#64748B] dark:text-slate-400">
-            Manage Food, Ride, Stay &amp; ₹9 unlock inquiries across customer and partner accounts.
-          </p>
-        </div>
+        <h1 className="text-[22px] font-semibold leading-[28px] tracking-[-0.015em] text-[#0F172A] dark:text-slate-50">
+          Support &amp; Disputes
+        </h1>
 
         <div className="flex items-center gap-2">
           {feedback && (
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#ECFDF5] px-2.5 text-[12px] font-medium text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300">
-              <CheckCircle2 size={14} />
+            <span className="inline-flex h-[32px] items-center gap-1.5 rounded-[6px] bg-[#ECFDF5] px-2.5 text-[12px] font-medium text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300">
+              <CheckCircle2 size={13.5} />
               {feedback}
             </span>
           )}
           <button
             type="button"
             onClick={() => setInfoPanelOpen((o) => !o)}
-            className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-[#F8FAFC] cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC] cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
-            {infoPanelOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+            {infoPanelOpen ? <PanelRightClose size={14.5} /> : <PanelRightOpen size={14.5} />}
             <span>{infoPanelOpen ? 'Hide info' : 'Customer info'}</span>
           </button>
         </div>
       </div>
 
-      {/* Three-panel Intercom / Linear inbox layout fitting viewport height */}
-      <div className="flex min-h-[600px] flex-col overflow-hidden rounded-[12px] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.05)] lg:h-[calc(100dvh-168px)] lg:flex-row dark:bg-slate-900">
-        {/* 1. LEFT PANEL: Ticket Inbox (280–310px) */}
-        <aside className="flex w-full shrink-0 flex-col border-b border-[#E2E8F0] lg:w-[296px] xl:w-[308px] lg:border-b-0 lg:border-r dark:border-slate-800">
-          <div className="space-y-2.5 border-b border-[#E2E8F0] p-3 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8]"
-                />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search tickets..."
-                  className="h-[36px] w-full rounded-[8px] border border-[#E2E8F0] bg-[#F6F7FA] pl-8 pr-7 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1E3A8A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    aria-label="Clear ticket search"
-                    onClick={() => setQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A] cursor-pointer"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
+      {/* Three-panel inbox fitted inside viewport below global header */}
+      <div className="flex min-h-[520px] flex-col overflow-hidden rounded-[8px] bg-white shadow-[0_1px_6px_rgba(15,23,42,0.05)] lg:h-[calc(100dvh-152px)] lg:flex-row dark:bg-slate-900">
+        {/* 1. LEFT PANEL: Fixed-width Ticket Inbox */}
+        <aside className="flex min-h-0 w-full shrink-0 flex-col border-b border-[#E2E8F0] lg:w-[292px] xl:w-[304px] lg:border-b-0 lg:border-r dark:border-slate-800">
+          <div className="space-y-2 border-b border-[#E2E8F0] p-3 dark:border-slate-800">
+            <div className="relative">
+              <Search
+                size={14.5}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8]"
+              />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search tickets..."
+                className="h-[34px] w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] pl-8 pr-7 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1E3A8A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear ticket search"
+                  onClick={() => setQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A] cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
 
-              {/* Secondary status, priority & category dropdown filter */}
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Ticket status filter"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                className="h-[34px] min-w-0 flex-1 rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <option value="all">All statuses</option>
+                <option value="open">Open</option>
+                <option value="in_progress">In progress</option>
+                <option value="waiting">Waiting</option>
+                <option value="resolved">Resolved</option>
+              </select>
+
+              {/* Single consolidated filter popover for ownership, priority & category */}
               <div className="relative">
                 <button
                   type="button"
                   aria-label="Filter tickets"
                   onClick={() => setFiltersOpen((o) => !o)}
                   className={cn(
-                    'inline-flex h-[36px] items-center gap-1 rounded-[8px] border px-2.5 text-[12.5px] font-medium transition-colors cursor-pointer',
+                    'inline-flex h-[34px] items-center gap-1 rounded-[6px] border px-2.5 text-[12.5px] font-medium transition-colors cursor-pointer',
                     activeFilterCount > 0 || filtersOpen
                       ? 'border-[#1E3A8A]/40 bg-[#EFF6FF] text-[#1E3A8A] dark:bg-blue-950/50 dark:text-blue-300'
-                      : 'border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F6F7FA] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                      : 'border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
                   )}
                 >
-                  <SlidersHorizontal size={14} />
+                  <SlidersHorizontal size={13.5} />
+                  <span>Filters</span>
                   {activeFilterCount > 0 && (
-                    <span className="tabular-nums text-[11px]">{activeFilterCount}</span>
+                    <span className="tabular-nums text-[11px]">({activeFilterCount})</span>
                   )}
                 </button>
 
                 {filtersOpen && (
-                  <div className="absolute right-0 z-40 mt-1.5 w-64 space-y-3 rounded-[10px] border border-[#E2E8F0] bg-white p-3.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
+                  <div className="absolute right-0 z-40 mt-1.5 w-64 space-y-3 rounded-[8px] border border-[#E2E8F0] bg-white p-3.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
                     <div>
                       <label className="mb-1 block text-[12px] font-medium text-[#64748B]">
-                        Workflow status
+                        Ownership
                       </label>
                       <select
-                        value={secondaryStatus}
-                        onChange={(e) => setSecondaryStatus(e.target.value as typeof secondaryStatus)}
-                        className="h-[34px] w-full rounded-[7px] border border-[#E2E8F0] bg-[#F6F7FA] px-2 text-[12.5px] dark:border-slate-700 dark:bg-slate-800"
+                        value={ownershipScope}
+                        onChange={(e) => setOwnershipScope(e.target.value as OwnershipScope)}
+                        className="h-[34px] w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12.5px] dark:border-slate-700 dark:bg-slate-800"
                       >
-                        <option value="all">All workflow states</option>
-                        <option value="in_progress">In progress</option>
-                        <option value="waiting">Waiting on member</option>
+                        <option value="all">All assignees</option>
+                        <option value="mine">Assigned to me</option>
+                        <option value="unassigned">Unassigned</option>
                       </select>
                     </div>
                     <div>
@@ -316,7 +355,7 @@ export function AdminSupportPage() {
                       <select
                         value={priorityFilter}
                         onChange={(e) => setPriorityFilter(e.target.value as typeof priorityFilter)}
-                        className="h-[34px] w-full rounded-[7px] border border-[#E2E8F0] bg-[#F6F7FA] px-2 text-[12.5px] dark:border-slate-700 dark:bg-slate-800"
+                        className="h-[34px] w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12.5px] dark:border-slate-700 dark:bg-slate-800"
                       >
                         <option value="all">All priorities</option>
                         <option value="urgent">Urgent</option>
@@ -327,12 +366,12 @@ export function AdminSupportPage() {
                     </div>
                     <div>
                       <label className="mb-1 block text-[12px] font-medium text-[#64748B]">
-                        Raahi issue category
+                        Category
                       </label>
                       <select
                         value={categoryFilter}
                         onChange={(e) => setCategoryFilter(e.target.value as typeof categoryFilter)}
-                        className="h-[34px] w-full rounded-[7px] border border-[#E2E8F0] bg-[#F6F7FA] px-2 text-[12.5px] dark:border-slate-700 dark:bg-slate-800"
+                        className="h-[34px] w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12.5px] dark:border-slate-700 dark:bg-slate-800"
                       >
                         <option value="all">All categories</option>
                         {RAAHI_SUPPORT_CATEGORIES.map((c) => (
@@ -346,7 +385,7 @@ export function AdminSupportPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setSecondaryStatus('all');
+                          setOwnershipScope('all');
                           setPriorityFilter('all');
                           setCategoryFilter('all');
                         }}
@@ -366,44 +405,17 @@ export function AdminSupportPage() {
                 )}
               </div>
             </div>
-
-            {/* Scope tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-[12px]">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'mine', label: 'Mine' },
-                  { id: 'unassigned', label: 'Unassigned' },
-                  { id: 'open', label: 'Open' },
-                  { id: 'resolved', label: 'Resolved' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setScope(tab.id)}
-                  className={cn(
-                    'shrink-0 rounded-[6px] px-2 py-1 font-medium transition-colors cursor-pointer',
-                    scope === tab.id
-                      ? 'bg-[#EFF6FF] text-[#1E3A8A] dark:bg-blue-950/60 dark:text-blue-300'
-                      : 'text-[#64748B] hover:bg-[#F6F7FA] hover:text-[#0F172A] dark:text-slate-400',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
           </div>
 
-          {/* Ticket list */}
-          <div className="flex-1 divide-y divide-[#F1F5F9] overflow-y-auto dark:divide-slate-800">
+          {/* Compact Ticket List */}
+          <div className="min-h-0 flex-1 divide-y divide-[#F1F5F9] overflow-y-auto dark:divide-slate-800">
             {filtered.length === 0 ? (
               <div className="p-6 text-center">
                 <p className="text-[13px] font-medium text-[#0F172A] dark:text-slate-100">
-                  No tickets match this view
+                  No tickets match
                 </p>
                 <p className="mt-1 text-[12px] text-[#64748B]">
-                  Adjust scope tabs or clear search filters.
+                  Adjust status or search filters.
                 </p>
               </div>
             ) : (
@@ -415,9 +427,9 @@ export function AdminSupportPage() {
                     type="button"
                     onClick={() => selectConversation(t.id)}
                     className={cn(
-                      'w-full px-3.5 py-3 text-left transition-colors duration-150 cursor-pointer',
+                      'w-full px-3.5 py-2.5 text-left transition-colors duration-150 cursor-pointer',
                       isSelected
-                        ? 'bg-[#EFF6FF]/75 dark:bg-blue-950/35'
+                        ? 'bg-[#EFF6FF] dark:bg-blue-950/35'
                         : 'hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40',
                     )}
                   >
@@ -440,19 +452,15 @@ export function AdminSupportPage() {
                           <p className="truncate text-[13px] font-medium text-[#0F172A] dark:text-slate-100">
                             {t.userName}
                           </p>
-                          <span className="shrink-0 text-[11px] text-[#64748B] tabular-nums">
+                          <span className="shrink-0 text-[11px] tabular-nums text-[#64748B]">
                             {formatInboxTime(t.lastMessageAt)}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-[12.5px] font-medium text-[#1E293B] dark:text-slate-200">
+                        <p className="mt-0.5 truncate text-[12.5px] font-medium text-[#334155] dark:text-slate-200">
                           {t.subject}
                         </p>
-                        <p className="mt-0.5 line-clamp-1 text-[12px] text-[#64748B] dark:text-slate-400">
-                          {t.lastMessagePreview}
-                        </p>
-                        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                        <div className="mt-1 flex items-center">
                           <AdminStatusPill status={t.meta.status} />
-                          <span className="truncate text-[#94A3B8]">{t.issueCategory}</span>
                         </div>
                       </div>
                     </div>
@@ -464,36 +472,31 @@ export function AdminSupportPage() {
         </aside>
 
         {/* 2. CENTRE PANEL: Conversation Workspace */}
-        <section className="flex min-w-0 flex-1 flex-col bg-[#F8FAFC]/60 dark:bg-slate-950/30">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#F8FAFC]/60 dark:bg-slate-950/30">
           {!activeTicket ? (
             <div className="flex flex-1 items-center justify-center p-6">
               <AdminEmptyState
                 title="Select a conversation"
-                description="Pick a support ticket from the left inbox to respond or inspect account history."
+                description="Pick a support ticket to respond or review account context."
               />
             </div>
           ) : (
             <>
-              {/* Conversation Header Bar */}
-              <div className="space-y-2.5 border-b border-[#E2E8F0] bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+              {/* Fixed Conversation Header */}
+              <div className="shrink-0 space-y-2 border-b border-[#E2E8F0] bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[12px] font-medium text-[#667085]">
+                    <span className="font-mono text-[12px] font-medium text-[#64748B]">
                       {activeTicket.id}
                     </span>
                     <AdminStatusPill status={activeTicket.meta.status} />
                     {activeTicket.meta.escalated && (
-                      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#DC2626]">
-                        <AlertTriangle size={12} /> Escalated
-                      </span>
-                    )}
-                    {activeTicket.isPrototypeSample && (
-                      <span className="rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-medium text-[#667085] dark:bg-slate-800">
-                        Preview sample
+                      <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#DC2626]">
+                        <AlertTriangle size={12.5} /> Escalated
                       </span>
                     )}
                   </div>
-                  <h2 className="adm-section-title mt-1 truncate text-[#101828] dark:text-slate-100">
+                  <h2 className="mt-1 text-[15px] font-semibold leading-snug text-[#101828] dark:text-slate-100">
                     {activeTicket.subject}
                   </h2>
                 </div>
@@ -512,7 +515,7 @@ export function AdminSupportPage() {
                           setFeedback(`Assigned to ${e.target.value}`);
                           setTick((k) => k + 1);
                         }}
-                        className="h-[34px] min-w-[155px] rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium text-[#101828] focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="h-[34px] min-w-[148px] rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium text-[#101828] focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       >
                         <option value="Unassigned">Unassigned</option>
                         {agents.map((ag) => (
@@ -531,7 +534,7 @@ export function AdminSupportPage() {
                           });
                           setTick((k) => k + 1);
                         }}
-                        className="h-[34px] rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium capitalize text-[#101828] focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="h-[34px] rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] font-medium capitalize text-[#101828] focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -542,148 +545,141 @@ export function AdminSupportPage() {
                   )}
 
                   <div className="flex items-center gap-2">
-
-                  {canEdit &&
-                    (activeTicket.meta.status === 'resolved' ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="h-[34px]"
-                        onClick={() => {
-                          adminPortalService.updateSupportTicket(session, activeTicket.id, {
-                            status: 'open',
-                          });
-                          setFeedback('Ticket reopened.');
-                          setTick((k) => k + 1);
-                        }}
-                      >
-                        <RotateCcw size={13} className="mr-1" /> Reopen
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="h-[34px]"
-                        onClick={() => {
-                          adminPortalService.updateSupportTicket(session, activeTicket.id, {
-                            status: 'resolved',
-                          });
-                          setFeedback('Ticket marked resolved.');
-                          setTick((k) => k + 1);
-                        }}
-                      >
-                        <CheckCircle2 size={13} className="mr-1" /> Resolve
-                      </Button>
-                    ))}
-
-                  {/* Compact Ticket Management Dropdown */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-label="More ticket actions"
-                      onClick={() => setActionsMenuOpen((o) => !o)}
-                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F6F7FA] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                    >
-                      <MoreHorizontal size={16} />
-                    </button>
-
-                    {actionsMenuOpen && (
-                      <div className="absolute right-0 z-40 mt-1.5 w-60 rounded-[10px] border border-[#E2E8F0] bg-white p-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
-                        <button
-                          type="button"
+                    {canEdit &&
+                      (activeTicket.meta.status === 'resolved' ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-[34px] min-h-0 rounded-[6px]"
                           onClick={() => {
-                            setActionsMenuOpen(false);
-                            navigate(`/admin/support/${activeTicket.id}`);
+                            adminPortalService.updateSupportTicket(session, activeTicket.id, {
+                              status: 'open',
+                            });
+                            setFeedback('Ticket reopened.');
+                            setTick((k) => k + 1);
                           }}
-                          className="flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F6F7FA] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
                         >
-                          <Maximize2 size={14} className="text-[#64748B]" /> Open full ticket view
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionsMenuOpen(false);
-                            setShowActivityDrawer((s) => !s);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F6F7FA] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
+                          <RotateCcw size={13} className="mr-1" /> Reopen
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          className="h-[34px] min-h-0 rounded-[6px]"
+                          onClick={() => setResolveDialogOpen(true)}
                         >
-                          <History size={14} className="text-[#64748B]" /> Toggle activity timeline
-                        </button>
-                        {canEdit && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionsMenuOpen(false);
-                                adminPortalService.updateSupportTicket(session, activeTicket.id, {
-                                  status: 'waiting',
-                                });
-                                setFeedback('Marked waiting on member.');
-                                setTick((k) => k + 1);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F6F7FA] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              <Clock size={14} className="text-[#64748B]" /> Mark waiting on member
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionsMenuOpen(false);
-                                adminPortalService.updateSupportTicket(session, activeTicket.id, {
-                                  escalated: !activeTicket.meta.escalated,
-                                  priority: 'urgent',
-                                });
-                                setFeedback('Escalation flag updated.');
-                                setTick((k) => k + 1);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F6F7FA] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              <AlertTriangle size={14} className="text-[#D97706]" />
-                              {activeTicket.meta.escalated ? 'Clear escalation' : 'Escalate issue'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionsMenuOpen(false);
-                                setSelectedTxToLink(
-                                  detailMeta?.availableTransactions[0]?.id ?? '',
-                                );
-                                setLinkTxModalOpen(true);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F6F7FA] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                              <Link2 size={14} className="text-[#64748B]" /> Link transaction record
-                            </button>
-                          </>
-                        )}
-                        {canModerate && !activeTicket.meta.linkedReportId && (
+                          <CheckCircle2 size={13} className="mr-1" /> Resolve
+                        </Button>
+                      ))}
+
+                    {/* Compact Three-dot Menu for secondary actions */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-label="More ticket actions"
+                        onClick={() => setActionsMenuOpen((o) => !o)}
+                        className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[6px] border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <MoreHorizontal size={16} />
+                      </button>
+
+                      {actionsMenuOpen && (
+                        <div className="absolute right-0 z-40 mt-1.5 w-60 rounded-[8px] border border-[#E2E8F0] bg-white p-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
                           <button
                             type="button"
                             onClick={() => {
                               setActionsMenuOpen(false);
-                              setReportCategory('Unsafe behaviour');
-                              setReportReason(
-                                `Safety / policy escalation from support ticket ${activeTicket.id}: ${activeTicket.subject}`,
-                              );
-                              setEscalateModalOpen(true);
+                              navigate(`/admin/support/${activeTicket.id}`);
                             }}
-                            className="mt-1 flex w-full items-center gap-2 rounded-[7px] border-t border-[#F1F5F9] px-2.5 py-2 pt-2.5 text-left text-[13px] text-[#DC2626] hover:bg-rose-50 cursor-pointer dark:border-slate-800 dark:text-rose-400"
+                            className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
                           >
-                            <ShieldAlert size={14} /> Refer to moderation report
+                            <Maximize2 size={14} className="text-[#64748B]" /> Open full ticket view
                           </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionsMenuOpen(false);
+                              setShowActivityDrawer((s) => !s);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
+                          >
+                            <History size={14} className="text-[#64748B]" /> Toggle activity timeline
+                          </button>
+                          {canEdit && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActionsMenuOpen(false);
+                                  adminPortalService.updateSupportTicket(session, activeTicket.id, {
+                                    status: 'waiting',
+                                  });
+                                  setFeedback('Marked waiting on member.');
+                                  setTick((k) => k + 1);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
+                              >
+                                <Clock size={14} className="text-[#64748B]" /> Mark waiting on member
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActionsMenuOpen(false);
+                                  adminPortalService.updateSupportTicket(session, activeTicket.id, {
+                                    escalated: !activeTicket.meta.escalated,
+                                    priority: 'urgent',
+                                  });
+                                  setFeedback('Escalation flag updated.');
+                                  setTick((k) => k + 1);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
+                              >
+                                <AlertTriangle size={14} className="text-[#D97706]" />
+                                {activeTicket.meta.escalated ? 'Clear escalation' : 'Escalate issue'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActionsMenuOpen(false);
+                                  setSelectedTxToLink(
+                                    detailMeta?.availableTransactions[0]?.id ?? '',
+                                  );
+                                  setLinkTxModalOpen(true);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
+                              >
+                                <Link2 size={14} className="text-[#64748B]" /> Link transaction record
+                              </button>
+                            </>
+                          )}
+                          {canModerate && !activeTicket.meta.linkedReportId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionsMenuOpen(false);
+                                setReportCategory('Unsafe behaviour');
+                                setReportReason(
+                                  `Safety / policy escalation from support ticket ${activeTicket.id}: ${activeTicket.subject}`,
+                                );
+                                setEscalateModalOpen(true);
+                              }}
+                              className="mt-1 flex w-full items-center gap-2 rounded-[6px] border-t border-[#F1F5F9] px-2.5 py-2 pt-2.5 text-left text-[13px] text-[#DC2626] hover:bg-rose-50 cursor-pointer dark:border-slate-800 dark:text-rose-400"
+                            >
+                              <ShieldAlert size={14} /> Refer to moderation report
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Resolved State Banner */}
               {activeTicket.meta.status === 'resolved' && (
-                <div className="flex items-center justify-between gap-3 border-b border-emerald-200 bg-emerald-50/70 px-4 py-2 text-[12.5px] text-[#15803D] dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-200 bg-emerald-50/70 px-4 py-2 text-[12.5px] text-[#15803D] dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <CheckCircle2 size={14} /> This ticket is resolved. Customer conversation is closed.
+                    <CheckCircle2 size={14} /> Ticket resolved.
                   </span>
                   {canEdit && (
                     <button
@@ -696,7 +692,7 @@ export function AdminSupportPage() {
                       }}
                       className="font-medium underline cursor-pointer"
                     >
-                      Reopen ticket
+                      Reopen
                     </button>
                   )}
                 </div>
@@ -704,7 +700,7 @@ export function AdminSupportPage() {
 
               {/* Activity Timeline Strip (toggleable) */}
               {showActivityDrawer && (
-                <div className="border-b border-[#E2E8F0] bg-white px-4 py-3 text-[12.5px] dark:border-slate-800 dark:bg-slate-900">
+                <div className="shrink-0 border-b border-[#E2E8F0] bg-white px-4 py-3 text-[12.5px] dark:border-slate-800 dark:bg-slate-900">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="font-medium text-[#0F172A] dark:text-slate-100">
                       Ticket activity history
@@ -717,7 +713,7 @@ export function AdminSupportPage() {
                       Close
                     </button>
                   </div>
-                  <div className="max-h-32 space-y-1.5 overflow-y-auto">
+                  <div className="max-h-28 space-y-1.5 overflow-y-auto">
                     {activeTicket.meta.activityLog.length === 0 ? (
                       <p className="text-[#64748B]">No ticket events recorded yet.</p>
                     ) : (
@@ -727,7 +723,9 @@ export function AdminSupportPage() {
                             <span className="font-medium text-[#0F172A] dark:text-white">{ev.actor}</span>{' '}
                             · {ev.note}
                           </span>
-                          <span className="shrink-0 text-[11px] text-[#94A3B8]">{formatDateTime(ev.at)}</span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-[#94A3B8]">
+                            {formatDateTime(ev.at)}
+                          </span>
                         </div>
                       ))
                     )}
@@ -735,85 +733,105 @@ export function AdminSupportPage() {
                 </div>
               )}
 
-              {/* Independently scrollable conversation timeline */}
-              <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                {activeTicket.thread.map((msg) => {
-                  if (msg.senderRole === 'system') {
-                    return (
-                      <div key={msg.id} className="flex justify-center">
-                        <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-[11.5px] text-[#64748B] dark:bg-slate-800 dark:text-slate-400">
-                          {msg.message} · {formatDateTime(msg.at)}
-                        </span>
-                      </div>
-                    );
-                  }
+              {/* Independently scrollable conversation timeline grouped by date */}
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                {groupedMessages.map((grp) => (
+                  <div key={grp.dateLabel} className="space-y-3">
+                    <div className="flex items-center justify-center">
+                      <span className="rounded-[6px] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B] dark:bg-slate-800 dark:text-slate-400">
+                        {grp.dateLabel}
+                      </span>
+                    </div>
 
-                  const isAgent = msg.senderRole === 'agent';
-                  return (
-                    <motion.div
-                      key={msg.id}
-                      initial={sysReduced ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.18 }}
-                      className={cn('flex flex-col', isAgent ? 'items-end' : 'items-start')}
-                    >
-                      <div
-                        className={cn(
-                          'max-w-[82%] rounded-[12px] px-3.5 py-2.5 text-[13.5px] leading-[20px] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
-                          isAgent
-                            ? 'bg-[#EFF6FF] text-[#0F172A] dark:bg-blue-950/60 dark:text-slate-100'
-                            : 'bg-white text-[#0F172A] dark:bg-slate-900 dark:text-slate-100',
-                        )}
-                      >
-                        <div className="mb-1 flex items-center justify-between gap-4 text-[11.5px] text-[#64748B] dark:text-slate-400">
-                          <span className="font-medium text-[#1E293B] dark:text-slate-200">
-                            {msg.actor}
-                          </span>
-                          <span>{formatDateTime(msg.at)}</span>
-                        </div>
-                        <p className="whitespace-pre-wrap">{msg.message}</p>
-                        {msg.attachmentName && (
-                          <div className="mt-2 inline-flex items-center gap-1.5 rounded-[7px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                            <Paperclip size={12} />
-                            <span>{msg.attachmentName}</span>
+                    {grp.messages.map((msg) => {
+                      const cleanText = formatMessageForDisplay(msg.message);
+                      if (msg.senderRole === 'system') {
+                        return (
+                          <div key={msg.id} className="flex justify-center">
+                            <span className="rounded-[6px] bg-[#F1F5F9] px-3 py-1 text-[11.5px] text-[#64748B] dark:bg-slate-800 dark:text-slate-400">
+                              {cleanText} ·{' '}
+                              {new Date(msg.at).toLocaleTimeString('en-IN', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  );
-                })}
+                        );
+                      }
+
+                      const isAgent = msg.senderRole === 'agent';
+                      return (
+                        <motion.div
+                          key={msg.id}
+                          initial={sysReduced ? false : { opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.16 }}
+                          className={cn('flex flex-col', isAgent ? 'items-end' : 'items-start')}
+                        >
+                          <div
+                            className={cn(
+                              'max-w-[82%] rounded-[8px] px-3.5 py-2.5 text-[13.5px] leading-[20px] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+                              isAgent
+                                ? 'bg-[#EFF6FF] text-[#0F172A] dark:bg-blue-950/60 dark:text-slate-100'
+                                : 'bg-white text-[#0F172A] dark:bg-slate-900 dark:text-slate-100',
+                            )}
+                          >
+                            <div className="mb-1 flex items-center justify-between gap-4 text-[11.5px] text-[#64748B] dark:text-slate-400">
+                              <span className="font-medium text-[#1E293B] dark:text-slate-200">
+                                {msg.actor}
+                              </span>
+                              <time dateTime={msg.at} title={formatDateTime(msg.at)} className="tabular-nums">
+                                {new Date(msg.at).toLocaleTimeString('en-IN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </time>
+                            </div>
+                            <p className="whitespace-pre-wrap">{cleanText}</p>
+                            {msg.attachmentName && (
+                              <div className="mt-2 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                <Paperclip size={12} />
+                                <span>{msg.attachmentName}</span>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                ))}
 
                 {/* Private Internal Notes (strictly separated, never visible to customer) */}
                 {activeTicket.meta.internalNotes.length > 0 && (
-                  <div className="space-y-2 pt-2">
+                  <div className="space-y-2 border-t border-[#E2E8F0] pt-3 dark:border-slate-800">
                     <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#92400E] dark:text-amber-300">
                       <Lock size={12} />
-                      <span>Internal administrator notes (hidden from customer)</span>
+                      <span>Private internal notes</span>
                     </div>
                     {activeTicket.meta.internalNotes.map((n) => (
                       <div
                         key={n.id}
-                        className="rounded-[10px] border border-amber-200/80 bg-amber-50/75 px-3.5 py-2.5 text-[13px] text-[#78350F] dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+                        className="rounded-[8px] border border-amber-200/80 bg-amber-50/75 px-3.5 py-2.5 text-[13px] text-[#78350F] dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
                       >
                         <div className="mb-0.5 flex items-center justify-between text-[11.5px] opacity-80">
                           <span className="font-medium">{n.author}</span>
-                          <span>{formatDateTime(n.at)}</span>
+                          <span className="tabular-nums">{formatDateTime(n.at)}</span>
                         </div>
-                        <p>{n.text}</p>
+                        <p>{formatMessageForDisplay(n.text)}</p>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Sticky Unified Message Composer (Reply / Internal note toggle inside single composer) */}
+              {/* Sticky Unified Message Composer */}
               {canEdit && (
-                <div className="border-t border-[#E2E8F0] bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="shrink-0 border-t border-[#E2E8F0] bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <div
                       role="tablist"
                       aria-label="Composer mode"
-                      className="inline-flex rounded-[8px] bg-[#F1F5F9] p-0.5 dark:bg-slate-800"
+                      className="inline-flex rounded-[6px] bg-[#F1F5F9] p-0.5 dark:bg-slate-800"
                     >
                       <button
                         type="button"
@@ -821,13 +839,13 @@ export function AdminSupportPage() {
                         aria-selected={composerMode === 'reply'}
                         onClick={() => setComposerMode('reply')}
                         className={cn(
-                          'inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] font-medium transition-colors cursor-pointer',
+                          'inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-[12px] font-medium transition-colors cursor-pointer',
                           composerMode === 'reply'
                             ? 'bg-white text-[#1E3A8A] shadow-xs dark:bg-slate-900 dark:text-blue-300'
                             : 'text-[#64748B] hover:text-[#0F172A]',
                         )}
                       >
-                        <MessageSquare size={12} /> Reply to user
+                        <MessageSquare size={12} /> Reply
                       </button>
                       <button
                         type="button"
@@ -835,7 +853,7 @@ export function AdminSupportPage() {
                         aria-selected={composerMode === 'note'}
                         onClick={() => setComposerMode('note')}
                         className={cn(
-                          'inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] font-medium transition-colors cursor-pointer',
+                          'inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-[12px] font-medium transition-colors cursor-pointer',
                           composerMode === 'note'
                             ? 'bg-amber-100 text-[#92400E] shadow-xs dark:bg-amber-950/70 dark:text-amber-300'
                             : 'text-[#64748B] hover:text-[#0F172A]',
@@ -851,13 +869,13 @@ export function AdminSupportPage() {
                           <button
                             type="button"
                             onClick={() => setSavedReplyOpen((o) => !o)}
-                            className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-[#E2E8F0] px-2 text-[12px] font-medium text-[#475569] hover:bg-[#F6F7FA] cursor-pointer dark:border-slate-700 dark:text-slate-300"
+                            className="inline-flex h-7 items-center gap-1 rounded-[6px] border border-[#E2E8F0] px-2 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC] cursor-pointer dark:border-slate-700 dark:text-slate-300"
                           >
                             <Sparkles size={12} /> Saved replies
                             <ChevronDown size={12} />
                           </button>
                           {savedReplyOpen && (
-                            <div className="absolute bottom-8 right-0 z-40 w-64 rounded-[10px] border border-[#E2E8F0] bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
+                            <div className="absolute bottom-8 right-0 z-40 w-64 rounded-[8px] border border-[#E2E8F0] bg-white p-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
                               {SAVED_REPLIES.map((sr) => (
                                 <button
                                   key={sr.id}
@@ -866,7 +884,7 @@ export function AdminSupportPage() {
                                     setComposerText(sr.text);
                                     setSavedReplyOpen(false);
                                   }}
-                                  className="block w-full rounded-[7px] px-2.5 py-2 text-left text-[12.5px] text-[#0F172A] hover:bg-[#EFF6FF] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
+                                  className="block w-full rounded-[6px] px-2.5 py-2 text-left text-[12.5px] text-[#0F172A] hover:bg-[#EFF6FF] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
                                 >
                                   {sr.label}
                                 </button>
@@ -876,9 +894,9 @@ export function AdminSupportPage() {
                         </>
                       )}
 
-                      <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[7px] border border-[#E2E8F0] px-2 text-[12px] font-medium text-[#475569] hover:bg-[#F6F7FA] dark:border-slate-700 dark:text-slate-300">
+                      <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[6px] border border-[#E2E8F0] px-2 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC] dark:border-slate-700 dark:text-slate-300">
                         <Paperclip size={12} />
-                        <span>Attach</span>
+                        <span className="sr-only sm:not-sr-only">Attach</span>
                         <input
                           type="file"
                           className="sr-only"
@@ -891,8 +909,14 @@ export function AdminSupportPage() {
                     </div>
                   </div>
 
+                  {composerMode === 'note' && (
+                    <p className="mb-1.5 text-[11.5px] font-medium text-[#92400E] dark:text-amber-300">
+                      Private internal note — not shared with the customer.
+                    </p>
+                  )}
+
                   {attachmentName && (
-                    <div className="mb-2 inline-flex items-center gap-2 rounded-[7px] bg-[#F1F5F9] px-2.5 py-1 text-[12px] text-[#334155]">
+                    <div className="mb-2 inline-flex items-center gap-2 rounded-[6px] bg-[#F1F5F9] px-2.5 py-1 text-[12px] text-[#334155]">
                       <Paperclip size={12} />
                       <span>{attachmentName}</span>
                       <button
@@ -913,10 +937,10 @@ export function AdminSupportPage() {
                       placeholder={
                         composerMode === 'reply'
                           ? `Reply to ${activeTicket.userName}...`
-                          : 'Write a private internal note (never visible to the customer)...'
+                          : 'Add private internal note...'
                       }
                       className={cn(
-                        'min-h-[60px] flex-1 resize-none rounded-[10px] border p-2.5 text-[13.5px] focus:outline-none',
+                        'min-h-[54px] flex-1 resize-none rounded-[6px] border p-2 text-[13.5px] focus:outline-none',
                         composerMode === 'note'
                           ? 'border-amber-200 bg-amber-50/40 focus:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/20'
                           : 'border-[#E2E8F0] bg-[#F8FAFC] focus:border-[#1E3A8A] focus:bg-white dark:border-slate-700 dark:bg-slate-800',
@@ -927,7 +951,7 @@ export function AdminSupportPage() {
                       size="sm"
                       disabled={composerText.trim().length < 2}
                       onClick={handleComposerSubmit}
-                      className="h-[36px] shrink-0 px-3.5 text-[13px] font-medium"
+                      className="h-[34px] min-h-0 shrink-0 rounded-[6px] px-3.5 text-[13px] font-medium"
                     >
                       {composerMode === 'note' ? (
                         <>
@@ -935,7 +959,7 @@ export function AdminSupportPage() {
                         </>
                       ) : (
                         <>
-                          <Send size={13} className="mr-1.5" /> Send reply
+                          <Send size={13} className="mr-1.5" /> Send
                         </>
                       )}
                     </Button>
@@ -946,69 +970,63 @@ export function AdminSupportPage() {
           )}
         </section>
 
-        {/* 3. RIGHT PANEL: Collapsible Customer & Ticket Information (280px) */}
+        {/* 3. RIGHT PANEL: Collapsible Concise Customer & Ticket Context */}
         {infoPanelOpen && activeTicket && (
           <motion.aside
-            initial={sysReduced ? false : { opacity: 0, x: 12 }}
+            initial={sysReduced ? false : { opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.18 }}
-            className="w-full shrink-0 overflow-y-auto border-t border-[#E2E8F0] bg-white p-4 lg:w-[280px] lg:border-l lg:border-t-0 dark:border-slate-800 dark:bg-slate-900"
+            transition={{ duration: 0.16 }}
+            className="min-h-0 w-full shrink-0 overflow-y-auto border-t border-[#E2E8F0] bg-white p-4 lg:w-[276px] lg:border-l lg:border-t-0 dark:border-slate-800 dark:bg-slate-900"
           >
-            {/* Account Summary */}
-            <div className="flex items-start gap-3 border-b border-[#F1F5F9] pb-3.5 dark:border-slate-800">
-              <AdminAvatar
-                src={activeTicket.accountSnapshot.avatarUrl}
-                name={activeTicket.userName}
-                size="md"
-              />
-              <div className="min-w-0 flex-1">
-                <Link
-                  to={activeTicket.accountSnapshot.profileRoute}
-                  className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100"
-                >
-                  <span className="truncate">{activeTicket.userName}</span>
-                  <ExternalLink size={12} className="shrink-0 text-[#94A3B8]" />
-                </Link>
-                <p className="font-mono text-[11.5px] text-[#64748B]">
-                  {activeTicket.accountSnapshot.accountId} ·{' '}
-                  <span className="capitalize">{activeTicket.accountSnapshot.role}</span>
-                </p>
-                <div className="mt-1.5 flex flex-wrap gap-2">
-                  <AdminStatusPill status={activeTicket.accountSnapshot.accountStatus} />
-                  <AdminStatusPill status={activeTicket.accountSnapshot.verificationStatus} variant="kyc" />
+            {/* Customer Summary & View Profile */}
+            <div className="space-y-3 border-b border-[#F1F5F9] pb-3.5 dark:border-slate-800">
+              <div className="flex items-start gap-3">
+                <AdminAvatar
+                  src={activeTicket.accountSnapshot.avatarUrl}
+                  name={activeTicket.userName}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                    {activeTicket.userName}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <AdminStatusPill status={activeTicket.accountSnapshot.accountStatus} />
+                  </div>
                 </div>
               </div>
+
+              <div className="space-y-1.5 text-[12.5px]">
+                <div className="flex items-center justify-between gap-2 text-[#475569] dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1.5 text-[#64748B]">
+                    <Phone size={12.5} /> Mobile
+                  </span>
+                  <span className="font-medium tabular-nums">
+                    {activeTicket.accountSnapshot.displayPhone}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[#475569] dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1.5 text-[#64748B]">
+                    <Mail size={12.5} /> Email
+                  </span>
+                  <span className="truncate font-medium">
+                    {activeTicket.accountSnapshot.displayEmail}
+                  </span>
+                </div>
+              </div>
+
+              <Link
+                to={activeTicket.accountSnapshot.profileRoute}
+                className="inline-flex h-[34px] w-full items-center justify-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <span>View profile</span>
+                <ExternalLink size={12.5} />
+              </Link>
             </div>
 
-            {/* Direct Contact Info (RBAC Masked/Revealed) */}
-            <div className="space-y-2 border-b border-[#F1F5F9] py-3 text-[12.5px] dark:border-slate-800">
-              <div className="flex items-center justify-between gap-2 text-[#475569] dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                  <Phone size={13} /> Mobile
-                </span>
-                <span className="font-medium tabular-nums">
-                  {activeTicket.accountSnapshot.displayPhone}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-[#475569] dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                  <Mail size={13} /> Email
-                </span>
-                <span className="truncate font-medium">{activeTicket.accountSnapshot.displayEmail}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-[#475569] dark:text-slate-300">
-                <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                  <Wallet size={13} /> Wallet
-                </span>
-                <span className="font-medium text-[#0F172A] tabular-nums dark:text-white">
-                  {formatInr(activeTicket.accountSnapshot.walletBalanceMinor)}
-                </span>
-              </div>
-            </div>
-
-            {/* Raahi Issue Category Selector */}
+            {/* Issue Category */}
             <div className="border-b border-[#F1F5F9] py-3 dark:border-slate-800">
-              <label className="mb-1.5 block text-[11.5px] font-medium uppercase tracking-wider text-[#64748B]">
+              <label className="mb-1.5 block text-[12px] font-medium text-[#64748B]">
                 Issue category
               </label>
               <select
@@ -1020,7 +1038,7 @@ export function AdminSupportPage() {
                   });
                   setTick((k) => k + 1);
                 }}
-                className="h-[34px] w-full rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12.5px] font-medium text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="h-[34px] w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12.5px] font-medium text-[#0F172A] focus:border-[#1E3A8A] focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               >
                 {RAAHI_SUPPORT_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -1030,15 +1048,53 @@ export function AdminSupportPage() {
               </select>
             </div>
 
-            {/* Linked Moderation Report */}
+            {/* Relevant Linked Transaction / Unlock */}
+            <div className="border-b border-[#F1F5F9] py-3 dark:border-slate-800">
+              <p className="mb-2 text-[12px] font-medium text-[#64748B]">
+                Relevant transaction / unlock
+              </p>
+              {activeTicket.relatedTransactions[0] ? (
+                <Link
+                  to={`/admin/transactions/${activeTicket.relatedTransactions[0].id}`}
+                  className="flex items-center justify-between gap-2 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[12.5px] hover:border-[#1E3A8A]/40 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-[#0F172A] dark:text-slate-100">
+                    <IndianRupee size={12.5} className="shrink-0 text-[#15803D]" />
+                    <span className="truncate font-mono">
+                      {activeTicket.relatedTransactions[0].id}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-medium tabular-nums">
+                    {formatInr(activeTicket.relatedTransactions[0].amountMinor)}
+                  </span>
+                </Link>
+              ) : activeTicket.recentUnlocks[0] ? (
+                <Link
+                  to={`/admin/unlocks/${activeTicket.recentUnlocks[0].id}`}
+                  className="flex items-center justify-between gap-2 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[12.5px] hover:border-[#1E3A8A]/40 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-[#0F172A] dark:text-slate-100">
+                    <KeyRound size={12.5} className="shrink-0 text-[#1E3A8A]" />
+                    <span className="truncate">{activeTicket.recentUnlocks[0].listingTitle}</span>
+                  </span>
+                  <span className="shrink-0 text-[#64748B]">
+                    {formatDateShort(activeTicket.recentUnlocks[0].grantedAt)}
+                  </span>
+                </Link>
+              ) : (
+                <p className="text-[12.5px] text-[#94A3B8]">No linked record.</p>
+              )}
+            </div>
+
+            {/* Linked Moderation Case (when available) */}
             {activeTicket.linkedReport && (
               <div className="border-b border-[#F1F5F9] py-3 dark:border-slate-800">
-                <p className="mb-1.5 text-[11.5px] font-medium uppercase tracking-wider text-[#64748B]">
+                <p className="mb-1.5 text-[12px] font-medium text-[#64748B]">
                   Linked moderation case
                 </p>
                 <Link
                   to={`/admin/reports/${activeTicket.linkedReport.id}`}
-                  className="flex items-center justify-between rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[12.5px] hover:border-[#1E3A8A]/40 dark:border-slate-700 dark:bg-slate-800"
+                  className="flex items-center justify-between rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[12.5px] hover:border-[#1E3A8A]/40 dark:border-slate-700 dark:bg-slate-800"
                 >
                   <div className="min-w-0">
                     <p className="font-medium text-[#0F172A] dark:text-slate-100">
@@ -1053,114 +1109,107 @@ export function AdminSupportPage() {
               </div>
             )}
 
-            {/* Recent Paid Unlocks */}
-            <div className="border-b border-[#F1F5F9] py-3 dark:border-slate-800">
-              <p className="mb-2 text-[11.5px] font-medium uppercase tracking-wider text-[#64748B]">
-                Recent paid unlocks ({activeTicket.recentUnlocks.length})
-              </p>
-              {activeTicket.recentUnlocks.length === 0 ? (
-                <p className="text-[12px] text-[#94A3B8]">No unlock records.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {activeTicket.recentUnlocks.map((u) => (
-                    <Link
-                      key={u.id}
-                      to={`/admin/unlocks/${u.id}`}
-                      className="flex items-center justify-between rounded-[7px] px-2 py-1.5 text-[12px] hover:bg-[#F6F7FA] dark:hover:bg-slate-800"
-                    >
-                      <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-[#0F172A] dark:text-slate-200">
-                        <KeyRound size={12} className="shrink-0 text-[#1E3A8A]" />
-                        <span className="truncate">{u.listingTitle}</span>
-                      </span>
-                      <span className="shrink-0 text-[#64748B]">{formatDateShort(u.grantedAt)}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Related Listings */}
-            <div className="border-b border-[#F1F5F9] py-3 dark:border-slate-800">
-              <p className="mb-2 text-[11.5px] font-medium uppercase tracking-wider text-[#64748B]">
-                Related listings ({activeTicket.relatedListings.length})
-              </p>
-              {activeTicket.relatedListings.length === 0 ? (
-                <p className="text-[12px] text-[#94A3B8]">No linked listings.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {activeTicket.relatedListings.map((l) => (
-                    <Link
-                      key={l.id}
-                      to={`/admin/listings/${l.id}`}
-                      className="flex items-center justify-between gap-2 rounded-[7px] px-2 py-1.5 text-[12px] hover:bg-[#F6F7FA] dark:hover:bg-slate-800"
-                    >
-                      <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[#0F172A] dark:text-slate-200">
-                        <Layers size={12} className="shrink-0 text-[#64748B]" />
-                        <span className="truncate">{l.title}</span>
-                      </span>
-                      <ExternalLink size={11} className="shrink-0 text-[#94A3B8]" />
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Related Transactions */}
-            <div className="border-b border-[#F1F5F9] py-3 dark:border-slate-800">
-              <p className="mb-2 text-[11.5px] font-medium uppercase tracking-wider text-[#64748B]">
-                Related transactions ({activeTicket.relatedTransactions.length})
-              </p>
-              {activeTicket.relatedTransactions.length === 0 ? (
-                <p className="text-[12px] text-[#94A3B8]">No linked transactions.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {activeTicket.relatedTransactions.map((tx) => (
-                    <Link
-                      key={tx.id}
-                      to={`/admin/transactions/${tx.id}`}
-                      className="flex items-center justify-between gap-2 rounded-[7px] px-2 py-1.5 text-[12px] hover:bg-[#F6F7FA] dark:hover:bg-slate-800"
-                    >
-                      <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[#0F172A] dark:text-slate-200">
-                        <IndianRupee size={12} className="shrink-0 text-[#15803D]" />
-                        <span className="truncate font-mono">{tx.id}</span>
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums">
-                        {formatInr(tx.amountMinor)}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Previous Support Tickets */}
+            {/* Expandable Secondary Account History (kept out of primary view) */}
             <div className="pt-3">
-              <p className="mb-2 text-[11.5px] font-medium uppercase tracking-wider text-[#64748B]">
-                Previous tickets ({activeTicket.previousTickets.length})
-              </p>
-              {activeTicket.previousTickets.length === 0 ? (
-                <p className="text-[12px] text-[#94A3B8]">First support inquiry.</p>
-              ) : (
-                <div className="space-y-1.5">
-                  {activeTicket.previousTickets.map((pt) => (
-                    <button
-                      key={pt.id}
-                      type="button"
-                      onClick={() => selectConversation(pt.id)}
-                      className="flex w-full items-center justify-between gap-2 rounded-[7px] px-2 py-1.5 text-left text-[12px] hover:bg-[#F6F7FA] cursor-pointer dark:hover:bg-slate-800"
-                    >
-                      <span className="truncate text-[#1E3A8A] hover:underline dark:text-blue-400">
-                        {pt.subject}
-                      </span>
-                      <AdminStatusPill status={pt.status} />
-                    </button>
-                  ))}
+              <button
+                type="button"
+                onClick={() => setShowMoreProfileHistory((v) => !v)}
+                className="flex w-full items-center justify-between text-[12.5px] font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer dark:text-slate-300"
+              >
+                <span>Account history &amp; wallet</span>
+                <ChevronDown
+                  size={14}
+                  className={cn(
+                    'transition-transform duration-150',
+                    showMoreProfileHistory && 'rotate-180',
+                  )}
+                />
+              </button>
+
+              {showMoreProfileHistory && (
+                <div className="mt-3 space-y-3 text-[12px]">
+                  <div className="flex items-center justify-between text-[#475569] dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5 text-[#64748B]">
+                      <Wallet size={12.5} /> Wallet balance
+                    </span>
+                    <span className="font-medium tabular-nums text-[#0F172A] dark:text-white">
+                      {formatInr(activeTicket.accountSnapshot.walletBalanceMinor)}
+                    </span>
+                  </div>
+
+                  {activeTicket.recentUnlocks.length > 0 && (
+                    <div>
+                      <p className="mb-1 text-[#64748B]">
+                        Past unlocks ({activeTicket.recentUnlocks.length})
+                      </p>
+                      <div className="space-y-1">
+                        {activeTicket.recentUnlocks.map((u) => (
+                          <Link
+                            key={u.id}
+                            to={`/admin/unlocks/${u.id}`}
+                            className="flex items-center justify-between gap-2 text-[#1E3A8A] hover:underline dark:text-blue-400"
+                          >
+                            <span className="truncate">{u.listingTitle}</span>
+                            <span className="shrink-0 text-[#64748B]">
+                              {formatDateShort(u.grantedAt)}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTicket.previousTickets.length > 0 && (
+                    <div>
+                      <p className="mb-1 text-[#64748B]">
+                        Previous tickets ({activeTicket.previousTickets.length})
+                      </p>
+                      <div className="space-y-1">
+                        {activeTicket.previousTickets.map((pt) => (
+                          <button
+                            key={pt.id}
+                            type="button"
+                            onClick={() => selectConversation(pt.id)}
+                            className="flex w-full items-center justify-between gap-2 text-left text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
+                          >
+                            <span className="truncate">{pt.subject}</span>
+                            <AdminStatusPill status={pt.status} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           </motion.aside>
         )}
       </div>
+
+      {/* Resolution Confirmation Modal */}
+      {activeTicket && (
+        <AdminModerationDialog
+          open={resolveDialogOpen}
+          onOpenChange={setResolveDialogOpen}
+          title="Resolve support ticket"
+          affectedEntity={`${activeTicket.id} · ${activeTicket.subject}`}
+          description="Marks this support ticket resolved and logs an audit entry. The ticket can still be reopened if the member responds."
+          confirmLabel="Mark resolved"
+          tone="primary"
+          requireReason={false}
+          showReasonInput
+          reasonLabel="Resolution summary (optional)"
+          reasonPlaceholder="Add brief closing summary for internal records..."
+          onConfirm={async ({ reason }) => {
+            adminPortalService.updateSupportTicket(session, activeTicket.id, {
+              status: 'resolved' as SupportTicketStatus,
+              ...(reason ? { note: `Resolved: ${reason}` } : {}),
+            });
+            setFeedback('Ticket marked resolved.');
+            setTick((k) => k + 1);
+          }}
+        />
+      )}
 
       {/* Link Transaction Dialog */}
       {linkTxModalOpen && activeTicket && (

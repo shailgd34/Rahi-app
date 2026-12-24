@@ -4,35 +4,49 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   Activity,
   Archive,
+  Car,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   CircleMinus,
   Clock,
+  Droplets,
   ExternalLink,
   Eye,
+  EyeOff,
   FileText,
   IndianRupee,
+  Info,
   KeyRound,
   Layers,
   MapPin,
   Maximize2,
+  MessageSquare,
   Pause,
+  Pencil,
   Play,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Snowflake,
   Star,
   Store,
   UserPlus,
+  Users,
+  Utensils,
+  Wifi,
   X,
+  XCircle,
+  Zap,
   ZoomIn,
   ZoomOut,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { ServiceCategory } from '@/types/domain';
 import { hasAdminPermission } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { useAdminAuthStore, usePersistedAdminTab } from './useAdminAuthStore';
 import { adminPortalService } from './adminPortalService';
 import {
   AdminAnimatedNumber,
@@ -45,7 +59,7 @@ import {
   type AdminColumn,
 } from './AdminPrimitives';
 import {
-  AdminAnimatedTabs,
+  AdminAccountActivityTimeline,
   AdminAvatar,
   AdminBreadcrumb,
   AdminCategoryIndicator,
@@ -53,6 +67,7 @@ import {
   AdminModerationDialog,
   AdminSectionCard,
   AdminSummaryStrip,
+  AdminTabPanelContainer,
   AdminThreeDotMenu,
   formatDateShort,
   formatDateTime,
@@ -422,28 +437,16 @@ export function AdminListingsPage() {
 
       <AdminSummaryStrip items={summaryItems} />
 
-      <AdminAnimatedTabs
+      <AdminTabPanelContainer
         activeTab={categoryTab}
         onChange={(next) => setCategoryTab(next as 'all' | ServiceCategory)}
         tabs={[
-          { id: 'all', label: 'All services', count: allListings.length },
-          {
-            id: 'food',
-            label: 'Food',
-            count: allListings.filter((l) => l.category === 'food').length,
-          },
-          {
-            id: 'ride',
-            label: 'Ride',
-            count: allListings.filter((l) => l.category === 'ride').length,
-          },
-          {
-            id: 'stay',
-            label: 'Stay',
-            count: allListings.filter((l) => l.category === 'stay').length,
-          },
+          { id: 'all', label: 'All services' },
+          { id: 'food', label: 'Food' },
+          { id: 'ride', label: 'Ride' },
+          { id: 'stay', label: 'Stay' },
         ]}
-      />
+      >
 
       <AdminDataTable
         rows={filteredListings}
@@ -532,6 +535,7 @@ export function AdminListingsPage() {
         emptyDescription="Clear category tabs or status/price filters to view all marketplace services."
         onRowClick={(l) => navigate(`/admin/listings/${l.id}`)}
       />
+      </AdminTabPanelContainer>
 
       {modModal && (
         <AdminModerationDialog
@@ -592,7 +596,7 @@ export function AdminListingDetailPage() {
   }, []);
 
   const [tick, setTick] = useState(0);
-  const [tab, setTab] = useState<ListingTabId>('overview');
+  const [tab, setTab] = usePersistedAdminTab<ListingTabId>(`listing-${id ?? 'unknown'}`, 'overview');
   const [loadingSkeleton, setLoadingSkeleton] = useState(true);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -754,11 +758,11 @@ export function AdminListingDetailPage() {
       )}
 
       {/* Main Gallery & Service Overview Card */}
-      <AdminSectionCard>
+      <AdminSectionCard className="rounded-[8px]">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Image Gallery */}
           <div className="space-y-3 lg:col-span-5">
-            <div className="group relative overflow-hidden rounded-[12px] bg-slate-100 dark:bg-slate-800">
+            <div className="group relative overflow-hidden rounded-[8px] bg-slate-100 dark:bg-slate-800">
               <img
                 src={mainImage}
                 alt={listing.title}
@@ -770,15 +774,15 @@ export function AdminListingDetailPage() {
               />
               <button
                 type="button"
-                aria-label="Open fullscreen gallery"
+                aria-label="View photos fullscreen"
                 onClick={() => {
                   setLightboxZoom(100);
                   setLightboxOpen(true);
                 }}
-                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-[8px] bg-slate-950/75 px-2.5 py-1.5 text-[12px] text-white backdrop-blur-xs cursor-pointer"
+                className="absolute bottom-3 right-3 inline-flex h-[32px] items-center gap-1.5 rounded-[6px] bg-slate-950/75 px-2.5 text-[12px] font-medium text-white backdrop-blur-xs cursor-pointer hover:bg-slate-950/90"
               >
                 <Maximize2 size={13} />
-                <span>Inspect ({images.length})</span>
+                <span>View photos ({images.length})</span>
               </button>
             </div>
             {images.length > 1 && (
@@ -788,7 +792,7 @@ export function AdminListingDetailPage() {
                     key={img + i}
                     type="button"
                     onClick={() => setGalleryIndex(i)}
-                    className={`h-14 w-16 shrink-0 overflow-hidden rounded-[8px] cursor-pointer transition-all ${
+                    className={`h-16 w-20 shrink-0 overflow-hidden rounded-[6px] cursor-pointer transition-all ${
                       galleryIndex === i
                         ? 'ring-2 ring-[#1E3A8A] dark:ring-blue-400'
                         : 'opacity-70 hover:opacity-100'
@@ -815,7 +819,7 @@ export function AdminListingDetailPage() {
                       status={listing.effectiveStatus === 'active' ? 'published' : listing.effectiveStatus}
                     />
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-4 text-[13.5px] text-[#475569] dark:text-slate-300">
+                  <div className="mt-2 flex flex-wrap items-center gap-4 text-[13.5px] text-[#475469] dark:text-slate-300">
                     <AdminCategoryIndicator category={listing.category} />
                     <span className="font-mono text-[12.5px] text-[#64748B]">{listing.id}</span>
                     <span className="inline-flex items-center gap-1.5">
@@ -826,7 +830,7 @@ export function AdminListingDetailPage() {
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[24px] font-medium tabular-nums text-[#0F172A] dark:text-slate-100">
+                  <p className="text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
                     {formatInr(listing.priceMinor)}
                     {listing.category === 'ride' && (
                       <span className="text-[13px] font-normal text-[#64748B]"> / seat</span>
@@ -839,7 +843,7 @@ export function AdminListingDetailPage() {
                     )}
                   </p>
                   <p className="text-[12px] text-[#64748B]">
-                    Get Details fee: {formatInr(detail.metrics.getDetailsFeeMinor)} (Raahi revenue)
+                    Get Details fee: {formatInr(detail.metrics.getDetailsFeeMinor)}
                   </p>
                 </div>
               </div>
@@ -848,7 +852,7 @@ export function AdminListingDetailPage() {
                 {listing.description}
               </p>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 rounded-[10px] bg-[#F8FAFC] p-3.5 text-[13px] sm:grid-cols-3 dark:bg-slate-800/60">
+              <div className="mt-4 grid grid-cols-2 gap-3 rounded-[8px] bg-[#F8FAFC] p-3.5 text-[13px] sm:grid-cols-3 dark:bg-slate-800/60">
                 <div>
                   <p className="text-[#64748B]">Availability</p>
                   <p className="mt-0.5 font-medium text-[#0F172A] dark:text-slate-100">
@@ -874,33 +878,40 @@ export function AdminListingDetailPage() {
               </div>
 
               {listing.moderationNote && (
-                <div className="mt-3 flex items-center gap-2 rounded-[8px] bg-[#FEF2F2] px-3 py-2 text-[12.5px] text-[#B91C1C] dark:bg-rose-950/30 dark:text-rose-300">
+                <div className="mt-3 flex items-center gap-2 rounded-[6px] bg-[#FEF2F2] px-3 py-2 text-[12.5px] text-[#B91C1C] dark:bg-rose-950/30 dark:text-rose-300">
                   <ShieldAlert size={14} />
                   <span>Moderation note: {listing.moderationNote}</span>
                 </div>
               )}
             </div>
 
-            {/* Provider Card & Controls */}
+            {/* Provider Summary & Compact Controls */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#F1F5F9] pt-4 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <AdminAvatar src={provider.avatarUrl} name={provider.name} size="md" />
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
                       to={`/admin/providers/${provider.id}`}
-                      className="text-[14px] font-medium text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100"
+                      className="text-[14px] font-medium text-[#0F172A] hover:text-[#1E3A8A] hover:underline dark:text-slate-100"
                     >
                       {provider.name}
                     </Link>
                     <AdminStatusPill status={provider.verificationStatus} />
                   </div>
-                  <p className="text-[12.5px] text-[#64748B]">{provider.displayPhone}</p>
+                  <p className="mt-0.5 text-[12.5px] text-[#64748B] tabular-nums">
+                    {provider.displayPhone}
+                  </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="tertiary" size="sm" onClick={() => setPreviewOpen(true)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-[36px] min-h-0 rounded-[6px] px-3"
+                  onClick={() => setPreviewOpen(true)}
+                >
                   <Smartphone size={14} className="mr-1.5" />
                   Customer preview
                 </Button>
@@ -924,7 +935,7 @@ export function AdminListingDetailPage() {
         </div>
       </AdminSectionCard>
 
-      {/* 4 Animated Performance Cards */}
+      {/* 4 Compact KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
@@ -933,23 +944,20 @@ export function AdminListingDetailPage() {
             prefix: '',
             icon: Eye,
             color: 'text-[#1E3A8A] dark:text-blue-400',
-            sub: 'Public discovery impressions',
           },
           {
-            label: 'Paid detail unlocks',
+            label: 'Paid unlocks',
             val: detail.metrics.paidDetailUnlocks,
             prefix: '',
             icon: KeyRound,
             color: 'text-[#7C3AED] dark:text-violet-400',
-            sub: `${formatInr(detail.metrics.getDetailsFeeMinor)} per contact unlock`,
           },
           {
-            label: 'Customer connections',
+            label: 'Connections',
             val: detail.metrics.customerConnections,
             prefix: '',
-            icon: UserPlus,
+            icon: Users,
             color: 'text-[#DB2777] dark:text-pink-400',
-            sub: 'Tracked separately from unlocks',
           },
           {
             label: 'Platform earnings',
@@ -957,83 +965,86 @@ export function AdminListingDetailPage() {
             prefix: '₹',
             icon: IndianRupee,
             color: 'text-[#15803D] dark:text-emerald-400',
-            sub: 'Get Details & plan fees (net of refunds)',
           },
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
             <div
               key={kpi.label}
-              className="rounded-[12px] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:bg-slate-900"
+              className="rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(15,23,42,0.07)] dark:bg-slate-900"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] text-[#64748B] dark:text-slate-400">{kpi.label}</span>
-                <Icon size={20} strokeWidth={1.5} className={kpi.color} />
+                <span className="adm-kpi-label text-[#475467] dark:text-slate-400">{kpi.label}</span>
+                <Icon size={18} strokeWidth={1.65} className={kpi.color} />
               </div>
-              <p className="mt-2 text-[28px] font-medium leading-[36px] tabular-nums text-[#0F172A] dark:text-slate-100">
+              <p className="adm-kpi-value mt-1.5 text-[#0F172A] dark:text-slate-100">
                 <AdminAnimatedNumber value={kpi.val} prefix={kpi.prefix} />
               </p>
-              <p className="mt-1 text-[12px] text-[#64748B]">{kpi.sub}</p>
             </div>
           );
         })}
       </div>
 
-      {/* 6 Tabs */}
-      <AdminAnimatedTabs
+      {/* Unified 6-Tab Container */}
+      <AdminTabPanelContainer
         activeTab={tab}
         onChange={(next) => setTab(next as ListingTabId)}
         tabs={[
-          { id: 'overview', label: 'Overview' },
-          { id: 'unlocks', label: 'Unlock history', count: detail.unlockHistory.length },
-          { id: 'connections', label: 'Connections', count: detail.connections.length },
-          { id: 'reviews', label: 'Reviews', count: detail.reviews.length },
-          { id: 'moderation', label: 'Moderation', count: detail.internalNotes.length },
-          { id: 'activity', label: 'Activity', count: detail.activityTimeline.length },
+          { id: 'overview', label: 'Overview', icon: Layers },
+          { id: 'unlocks', label: 'Unlock history', icon: KeyRound },
+          { id: 'connections', label: 'Connections', icon: UserPlus },
+          { id: 'reviews', label: 'Reviews', icon: Star },
+          { id: 'moderation', label: 'Moderation', icon: ShieldCheck },
+          { id: 'activity', label: 'Activity', icon: Activity },
         ]}
-      />
+      >
 
       {tab === 'overview' && (
         <AdminSectionCard
-          title="Category-specific service specifications"
-          subtitle="Fields rendered directly from the active Raahi service schema."
+          title={
+            listing.category === 'food'
+              ? 'Food details'
+              : listing.category === 'ride'
+                ? 'Ride details'
+                : 'Property details'
+          }
         >
           {listing.category === 'food' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 text-[14px]">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Cuisine & meal type</p>
-                <p className="mt-0.5 font-medium text-[#0F172A] dark:text-slate-100">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Cuisine &amp; meal type</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {listing.cuisine} · {listing.mealType}
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Dietary preferences</p>
-                <p className="mt-0.5 capitalize text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Dietary preferences</p>
+                <p className="mt-0.5 text-[14.5px] font-medium capitalize text-[#101828] dark:text-slate-100">
                   {listing.dietary.join(', ')}
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Allergens</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Allergens</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {listing.allergens.length > 0 ? listing.allergens.join(', ') : 'None declared'}
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Portion size & quantity</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Portion size &amp; quantity</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {listing.portionSize} · {listing.availableServings} available
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Preparation & serving window</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Preparation &amp; serving window</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   Prep ~{listing.prepTimeMinutes} mins · {listing.availableFrom} –{' '}
                   {listing.availableUntil}
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Fulfillment</p>
-                <p className="mt-0.5 capitalize text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Fulfillment</p>
+                <p className="mt-0.5 text-[14.5px] font-medium capitalize text-[#101828] dark:text-slate-100">
                   {listing.fulfillmentOptions.map((o) => o.replace('_', ' ')).join(', ')}
                 </p>
               </div>
@@ -1041,43 +1052,43 @@ export function AdminListingDetailPage() {
           )}
 
           {listing.category === 'ride' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 text-[14px]">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Origin & destination</p>
-                <p className="mt-0.5 font-medium text-[#0F172A] dark:text-slate-100">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Origin &amp; destination</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {listing.origin.area}, {listing.origin.city} → {listing.destination.area},{' '}
                   {listing.destination.city}
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Departure date & time</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Departure date &amp; time</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {formatDateTime(listing.departureAt)} ({listing.estimatedDurationMinutes} mins est.)
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Seat capacity & price</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Seat capacity &amp; price</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {listing.availableSeats} / {listing.totalSeats} seats ·{' '}
                   {formatInr(listing.priceMinor)} / seat
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Vehicle details</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Vehicle details</p>
+                <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
                   {listing.vehicle.makeModel} ({listing.vehicle.color}) · Plate ••••{' '}
                   {listing.vehicle.plateLastFour} · {listing.vehicle.acAvailable ? 'AC' : 'Non-AC'}
                 </p>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Driver verification</p>
-                <p className="mt-0.5">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Driver verification</p>
+                <div className="mt-0.5">
                   <AdminStatusPill status={provider.verificationStatus} />
-                </p>
+                </div>
               </div>
               <div>
-                <p className="text-[12.5px] text-[#64748B]">Luggage policy</p>
-                <p className="mt-0.5 capitalize text-[#0F172A] dark:text-slate-200">
+                <p className="text-[13px] text-[#667085] dark:text-slate-400">Luggage policy</p>
+                <p className="mt-0.5 text-[14.5px] font-medium capitalize text-[#101828] dark:text-slate-100">
                   {listing.luggagePolicy.replace(/_/g, ' ')}
                 </p>
               </div>
@@ -1085,45 +1096,91 @@ export function AdminListingDetailPage() {
           )}
 
           {listing.category === 'stay' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 text-[14px]">
-              <div>
-                <p className="text-[12.5px] text-[#64748B]">Property & furnishing</p>
-                <p className="mt-0.5 font-medium capitalize text-[#0F172A] dark:text-slate-100">
-                  {listing.propertyType.replace('_', ' ')} · {listing.furnishing.replace('_', ' ')}
-                </p>
-              </div>
-              <div>
-                <p className="text-[12.5px] text-[#64748B]">Rooms & security deposit</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
-                  {listing.bedrooms} bed · {listing.bathrooms} bath · Deposit{' '}
-                  {formatInr(listing.depositMinor)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[12.5px] text-[#64748B]">Availability & minimum stay</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
-                  From {formatDateShort(listing.availableFrom)} · {listing.minStayLabel}
-                </p>
-              </div>
-              <div>
-                <p className="text-[12.5px] text-[#64748B]">Preferred tenants</p>
-                <p className="mt-0.5 capitalize text-[#0F172A] dark:text-slate-200">
-                  {listing.preferredTenants.replace(/_/g, ' ')}
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <p className="text-[12.5px] text-[#64748B]">Amenities</p>
-                <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
-                  {listing.amenities.join(' · ')}
-                </p>
-              </div>
-              {listing.houseRules.length > 0 && (
-                <div className="sm:col-span-3">
-                  <p className="text-[12.5px] text-[#64748B]">House rules & check-in</p>
-                  <p className="mt-0.5 text-[#0F172A] dark:text-slate-200">
-                    {listing.houseRules.join(' · ')}
-                    {listing.checkInNote ? ` · ${listing.checkInNote}` : ''}
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
+                <div>
+                  <p className="text-[13px] text-[#667085] dark:text-slate-400">Property &amp; furnishing</p>
+                  <p className="mt-0.5 text-[14.5px] font-medium capitalize text-[#101828] dark:text-slate-100">
+                    {listing.propertyType.replace('_', ' ')} · {listing.furnishing.replace('_', ' ')}
                   </p>
+                </div>
+                <div>
+                  <p className="text-[13px] text-[#667085] dark:text-slate-400">Rooms &amp; security deposit</p>
+                  <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
+                    {listing.bedrooms} bed · {listing.bathrooms} bath · Deposit{' '}
+                    {formatInr(listing.depositMinor)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[13px] text-[#667085] dark:text-slate-400">Availability &amp; minimum stay</p>
+                  <p className="mt-0.5 text-[14.5px] font-medium text-[#101828] dark:text-slate-100">
+                    From {formatDateShort(listing.availableFrom)} · {listing.minStayLabel}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[13px] text-[#667085] dark:text-slate-400">Preferred tenants</p>
+                  <p className="mt-0.5 text-[14.5px] font-medium capitalize text-[#101828] dark:text-slate-100">
+                    {listing.preferredTenants.replace(/_/g, ' ')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Amenities separated with horizontal divider & icons */}
+              {listing.amenities.length > 0 && (
+                <div className="border-t border-[#F1F5F9] pt-4 dark:border-slate-800">
+                  <p className="mb-2.5 text-[13px] font-medium text-[#667085] dark:text-slate-400">
+                    Amenities
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    {listing.amenities.map((am) => {
+                      const low = am.toLowerCase();
+                      const AmIcon: LucideIcon = low.includes('wifi') || low.includes('internet')
+                        ? Wifi
+                        : low.includes('ac') || low.includes('air')
+                          ? Snowflake
+                          : low.includes('park') || low.includes('car')
+                            ? Car
+                            : low.includes('kitchen') || low.includes('meal') || low.includes('food')
+                              ? Utensils
+                              : low.includes('power') || low.includes('backup')
+                                ? Zap
+                                : low.includes('water') || low.includes('ro')
+                                  ? Droplets
+                                  : CheckCircle2;
+                      return (
+                        <span
+                          key={am}
+                          className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#F8FAFC] px-2.5 py-1.5 text-[13.5px] font-medium text-[#101828] dark:bg-slate-800/70 dark:text-slate-100"
+                        >
+                          <AmIcon size={14} strokeWidth={1.75} className="text-[#1E3A8A] dark:text-blue-400" />
+                          <span>{am}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* House rules separated cleanly with horizontal divider */}
+              {(listing.houseRules.length > 0 || listing.checkInNote) && (
+                <div className="border-t border-[#F1F5F9] pt-4 dark:border-slate-800">
+                  <p className="mb-2 text-[13px] font-medium text-[#667085] dark:text-slate-400">
+                    House rules &amp; check-in
+                  </p>
+                  <ul className="space-y-1.5 text-[14px] text-[#334155] dark:text-slate-200">
+                    {listing.houseRules.map((rule) => (
+                      <li key={rule} className="flex items-center gap-2">
+                        <CheckCircle2 size={13.5} className="shrink-0 text-[#64748B]" />
+                        <span>{rule}</span>
+                      </li>
+                    ))}
+                    {listing.checkInNote && (
+                      <li className="flex items-center gap-2 text-[#475467] dark:text-slate-300">
+                        <Clock size={13.5} className="shrink-0 text-[#64748B]" />
+                        <span>{listing.checkInNote}</span>
+                      </li>
+                    )}
+                  </ul>
                 </div>
               )}
             </div>
@@ -1132,10 +1189,7 @@ export function AdminListingDetailPage() {
       )}
 
       {tab === 'unlocks' && (
-        <AdminSectionCard
-          title="Paid detail unlock history"
-          subtitle="Customers who successfully unlocked contact details for this listing."
-        >
+        <AdminSectionCard title="Paid detail unlock history">
           {detail.unlockHistory.length === 0 ? (
             <AdminEmptyState
               title="No detail unlocks yet"
@@ -1145,18 +1199,18 @@ export function AdminListingDetailPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="border-b border-[#F1F5F9] text-[12px] font-medium uppercase tracking-wide text-[#64748B] dark:border-slate-800">
-                    <th className="py-3 pr-4">Customer</th>
-                    <th className="py-3 px-4">Unlock date</th>
-                    <th className="py-3 px-4 text-right">Fee</th>
-                    <th className="py-3 px-4">Transaction ID</th>
-                    <th className="py-3 pl-4">Payment status</th>
+                  <tr className="h-[40px] border-b border-[#F1F5F9] text-[13px] font-semibold text-[#475467] dark:border-slate-800 dark:text-slate-300">
+                    <th className="py-2.5 pr-4">Customer</th>
+                    <th className="py-2.5 px-4">Unlock date</th>
+                    <th className="py-2.5 px-4 text-right">Fee</th>
+                    <th className="py-2.5 px-4">Transaction ID</th>
+                    <th className="py-2.5 pl-4">Payment status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
                   {detail.unlockHistory.map((u) => (
-                    <tr key={u.id} className="h-[64px]">
-                      <td className="py-3 pr-4">
+                    <tr key={u.id} className="h-[60px] hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40">
+                      <td className="py-2.5 pr-4">
                         <Link
                           to={`/admin/customers/${u.customerId}`}
                           className="flex items-center gap-2.5 font-medium text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100"
@@ -1165,14 +1219,16 @@ export function AdminListingDetailPage() {
                           <span>{u.customerName}</span>
                         </Link>
                       </td>
-                      <td className="py-3 px-4 text-[#64748B]">{formatDateShort(u.unlockDate)}</td>
-                      <td className="py-3 px-4 text-right tabular-nums">
+                      <td className="py-2.5 px-4 text-[#64748B] tabular-nums">
+                        {formatDateShort(u.unlockDate)}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-medium tabular-nums">
                         {formatInr(u.unlockFeeMinor)}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[12.5px] text-[#64748B]">
+                      <td className="py-2.5 px-4 font-mono text-[12.5px] text-[#64748B]">
                         {u.transactionId}
                       </td>
-                      <td className="py-3 pl-4">
+                      <td className="py-2.5 pl-4">
                         <AdminStatusPill status={u.paymentStatus} />
                       </td>
                     </tr>
@@ -1185,10 +1241,7 @@ export function AdminListingDetailPage() {
       )}
 
       {tab === 'connections' && (
-        <AdminSectionCard
-          title="Recorded customer connections"
-          subtitle="Direct customer coordination messages on this service listing."
-        >
+        <AdminSectionCard title="Customer connections">
           {detail.connections.length === 0 ? (
             <AdminEmptyState
               title="No direct customer connections"
@@ -1197,22 +1250,27 @@ export function AdminListingDetailPage() {
           ) : (
             <div className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
               {detail.connections.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-4 py-4">
-                  <div className="flex items-center gap-3">
+                <div key={c.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                  <div className="flex min-w-0 items-center gap-3">
                     <AdminAvatar src={c.customerAvatar} name={c.customerName} size="md" />
-                    <div>
+                    <div className="min-w-0">
                       <Link
                         to={`/admin/customers/${c.customerId}`}
-                        className="text-[14px] font-medium text-[#0F172A] hover:text-[#1E3A8A] dark:text-slate-100"
+                        className="text-[14px] font-medium text-[#0F172A] hover:text-[#1E3A8A] hover:underline dark:text-slate-100"
                       >
                         {c.customerName}
                       </Link>
-                      <p className="text-[13px] text-[#64748B]">“{c.lastMessage}”</p>
+                      <p className="truncate text-[13px] text-[#64748B]">“{c.lastMessage}”</p>
                     </div>
                   </div>
-                  <span className="text-[12.5px] text-[#64748B]">
-                    {formatDateShort(c.connectedAt)}
-                  </span>
+                  <div className="shrink-0 text-right">
+                    <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1E3A8A] dark:text-blue-400">
+                      <MessageSquare size={12.5} /> In conversation
+                    </span>
+                    <p className="mt-0.5 text-[12px] text-[#64748B] tabular-nums">
+                      {formatDateShort(c.connectedAt)}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1221,7 +1279,7 @@ export function AdminListingDetailPage() {
       )}
 
       {tab === 'reviews' && (
-        <AdminSectionCard title="Listing & category feedback">
+        <AdminSectionCard title="Listing &amp; category feedback">
           {detail.reviews.length === 0 ? (
             <AdminEmptyState
               title="No reviews recorded"
@@ -1230,7 +1288,7 @@ export function AdminListingDetailPage() {
           ) : (
             <div className="divide-y divide-[#F1F5F9] dark:divide-slate-800">
               {detail.reviews.map((r) => (
-                <div key={r.id} className="flex items-start justify-between gap-4 py-4">
+                <div key={r.id} className="flex items-start justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
                   <div>
                     <p className="text-[14px] font-medium text-[#0F172A] dark:text-slate-100">
                       {r.customerName} ·{' '}
@@ -1250,6 +1308,7 @@ export function AdminListingDetailPage() {
                     <Button
                       variant="secondary"
                       size="sm"
+                      className="h-[36px] min-h-0 rounded-[6px]"
                       onClick={() => setReviewMod({ id: r.id, action: 'remove' })}
                     >
                       Remove
@@ -1263,120 +1322,267 @@ export function AdminListingDetailPage() {
       )}
 
       {tab === 'moderation' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <AdminSectionCard
-            title="Moderation controls & provider notices"
-            subtitle={detail.notificationNotice}
-          >
-            <div className="flex flex-wrap gap-2">
-              {detail.canApprove && (
-                <>
-                  <Button variant="primary" size="sm" onClick={() => setModDecision('active')}>
-                    Approve / Publish
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setModDecision('changes_requested')}
-                  >
-                    Request changes
-                  </Button>
-                  <Button variant="destructive" size="sm" onClick={() => setModDecision('rejected')}>
-                    Reject listing
-                  </Button>
-                </>
-              )}
-              {detail.canSuspend && (
-                <>
-                  <Button variant="secondary" size="sm" onClick={() => setModDecision('paused')}>
-                    Pause
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setModDecision('unpublished')}
-                  >
-                    Unpublish
-                  </Button>
-                  <Button variant="tertiary" size="sm" onClick={() => setModDecision('archived')}>
-                    Archive
-                  </Button>
-                </>
-              )}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:divide-x lg:divide-[#F1F5F9] dark:lg:divide-slate-800">
+          {/* Left: Current Status, Valid Moderation Actions & Provider-Facing Feedback */}
+          <div className="space-y-5 lg:pr-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3.5 dark:border-slate-800">
+              <div>
+                <p className="text-[12.5px] text-[#64748B] dark:text-slate-400">
+                  Current listing status
+                </p>
+                <p className="mt-0.5 text-[14px] font-medium text-[#0F172A] dark:text-slate-100">
+                  {listing.effectiveStatus === 'active'
+                    ? 'Visible to customers'
+                    : listing.effectiveStatus === 'changes_requested'
+                      ? 'Awaiting provider updates'
+                      : listing.effectiveStatus === 'rejected'
+                        ? 'Rejected by moderation'
+                        : listing.effectiveStatus === 'paused'
+                          ? 'Temporarily paused'
+                          : listing.effectiveStatus === 'unpublished'
+                            ? 'Unpublished from search'
+                            : listing.effectiveStatus === 'archived'
+                              ? 'Archived'
+                              : 'Pending review'}
+                </p>
+              </div>
+              <AdminStatusPill status={listing.effectiveStatus} />
             </div>
-          </AdminSectionCard>
 
-          <AdminSectionCard title="Internal admin notes">
+            <div>
+              <h3 className="mb-2 text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                Moderation actions
+              </h3>
+              {(() => {
+                const actionRows: Array<{
+                  decision:
+                    | 'active'
+                    | 'changes_requested'
+                    | 'paused'
+                    | 'unpublished'
+                    | 'archived'
+                    | 'rejected';
+                  label: string;
+                  hint: string;
+                  icon: LucideIcon;
+                  iconClass: string;
+                  labelClass: string;
+                }> = [];
+
+                if (detail.canApprove && listing.effectiveStatus !== 'active') {
+                  actionRows.push({
+                    decision: 'active',
+                    label:
+                      listing.effectiveStatus === 'paused' ||
+                      listing.effectiveStatus === 'unpublished'
+                        ? 'Republish listing'
+                        : 'Approve / Publish',
+                    hint: 'Make listing visible in customer search',
+                    icon: Check,
+                    iconClass: 'text-[#15803D] dark:text-emerald-400',
+                    labelClass: 'text-[#0F172A] dark:text-slate-100',
+                  });
+                }
+                if (
+                  detail.canApprove &&
+                  listing.effectiveStatus !== 'changes_requested' &&
+                  listing.effectiveStatus !== 'archived'
+                ) {
+                  actionRows.push({
+                    decision: 'changes_requested',
+                    label: 'Request changes',
+                    hint: 'Hide listing and send edit feedback to provider',
+                    icon: Pencil,
+                    iconClass: 'text-[#B45309] dark:text-amber-300',
+                    labelClass: 'text-[#0F172A] dark:text-slate-100',
+                  });
+                }
+                if (detail.canSuspend && listing.effectiveStatus === 'active') {
+                  actionRows.push({
+                    decision: 'paused',
+                    label: 'Pause',
+                    hint: 'Temporarily pause new customer discovery',
+                    icon: Pause,
+                    iconClass: 'text-[#B45309] dark:text-amber-300',
+                    labelClass: 'text-[#0F172A] dark:text-slate-100',
+                  });
+                }
+                if (
+                  detail.canSuspend &&
+                  (listing.effectiveStatus === 'active' || listing.effectiveStatus === 'paused')
+                ) {
+                  actionRows.push({
+                    decision: 'unpublished',
+                    label: 'Unpublish',
+                    hint: 'Remove from marketplace search, preserve draft',
+                    icon: EyeOff,
+                    iconClass: 'text-[#475569] dark:text-slate-300',
+                    labelClass: 'text-[#0F172A] dark:text-slate-100',
+                  });
+                }
+                if (detail.canSuspend && listing.effectiveStatus !== 'archived') {
+                  actionRows.push({
+                    decision: 'archived',
+                    label: 'Archive',
+                    hint: 'Retire listing while preserving historical records',
+                    icon: Archive,
+                    iconClass: 'text-[#475569] dark:text-slate-300',
+                    labelClass: 'text-[#0F172A] dark:text-slate-100',
+                  });
+                }
+                if (
+                  detail.canApprove &&
+                  listing.effectiveStatus !== 'rejected' &&
+                  listing.effectiveStatus !== 'archived'
+                ) {
+                  actionRows.push({
+                    decision: 'rejected',
+                    label: 'Reject',
+                    hint: 'Decline listing and record reason for provider',
+                    icon: XCircle,
+                    iconClass: 'text-[#DC2626] dark:text-rose-400',
+                    labelClass: 'text-[#DC2626] dark:text-rose-400',
+                  });
+                }
+
+                if (actionRows.length === 0) {
+                  return (
+                    <p className="rounded-[6px] bg-[#F8FAFC] px-3 py-2.5 text-[13px] text-[#64748B] dark:bg-slate-800/60 dark:text-slate-400">
+                      No moderation transitions available for your role or current listing status.
+                    </p>
+                  );
+                }
+
+                return (
+                  <div className="divide-y divide-[#F1F5F9] overflow-hidden rounded-[6px] border border-[#E2E8F0] dark:divide-slate-800 dark:border-slate-800">
+                    {actionRows.map((row) => {
+                      const RowIcon = row.icon;
+                      return (
+                        <button
+                          key={row.decision}
+                          type="button"
+                          onClick={() => setModDecision(row.decision)}
+                          className="flex w-full items-center justify-between gap-3 bg-white px-3.5 py-2.5 text-left transition-colors hover:bg-[#F8FAFC] cursor-pointer dark:bg-slate-900 dark:hover:bg-slate-800/70"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <RowIcon
+                              size={16}
+                              strokeWidth={1.85}
+                              className={`shrink-0 ${row.iconClass}`}
+                            />
+                            <div className="min-w-0">
+                              <p className={`text-[13.5px] font-medium ${row.labelClass}`}>
+                                {row.label}
+                              </p>
+                              <p className="truncate text-[12px] text-[#64748B] dark:text-slate-400">
+                                {row.hint}
+                              </p>
+                            </div>
+                          </div>
+                          <ChevronRight size={15} className="shrink-0 text-[#94A3B8]" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Provider-facing feedback separated cleanly from internal admin notes */}
+            <div className="space-y-2 border-t border-[#F1F5F9] pt-4 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                  Provider-facing feedback
+                </h3>
+                <span className="text-[12px] text-[#64748B]">Visible to provider in-app</span>
+              </div>
+              {listing.moderationNote ? (
+                <div className="rounded-[6px] border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-[13px] text-[#92400E] dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                  {listing.moderationNote}
+                </div>
+              ) : (
+                <p className="text-[13px] text-[#64748B]">
+                  No active provider feedback message on this listing.
+                </p>
+              )}
+              <div className="flex items-start gap-2 rounded-[6px] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#64748B] dark:bg-slate-800/60 dark:text-slate-400">
+                <Info size={14} className="mt-0.5 shrink-0 text-[#64748B]" />
+                <span>{detail.notificationNotice}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Private Internal Admin Notes + Audit Reference */}
+          <div className="space-y-4 lg:pl-6">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[14px] font-semibold text-[#0F172A] dark:text-slate-100">
+                Internal notes
+              </h3>
+              <span className="text-[12px] text-[#64748B]">Private to administrators</span>
+            </div>
+
             {detail.canEdit && (
-              <div className="mb-4 space-y-2">
+              <div className="space-y-2">
                 <textarea
                   rows={3}
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="Add internal moderation note…"
-                  className="w-full rounded-[8px] border border-[#E2E8F0] bg-[#F6F7FA] p-2.5 text-[13px] dark:border-slate-700 dark:bg-slate-800"
+                  placeholder="Write a private moderation note for admin reviewers…"
+                  className="w-full rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[13px] text-[#0F172A] focus:border-[#1E3A8A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={noteInput.trim().length < 3}
-                  onClick={() => {
-                    adminPortalService.addListingInternalNote(session, listing.id, noteInput);
-                    setNoteInput('');
-                    setTick((t) => t + 1);
-                  }}
-                >
-                  Save internal note
-                </Button>
+                <div className="flex items-center justify-between gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="h-[36px] min-h-0 rounded-[6px]"
+                    disabled={!noteInput.trim()}
+                    onClick={() => {
+                      adminPortalService.addListingInternalNote(session, listing.id, noteInput);
+                      setNoteInput('');
+                      setTick((t) => t + 1);
+                      notify('Internal moderation note saved.');
+                    }}
+                  >
+                    Save note
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setTab('activity')}
+                    className="text-[12.5px] font-medium text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
+                  >
+                    View audit log
+                  </button>
+                </div>
               </div>
             )}
+
             {detail.internalNotes.length === 0 ? (
-              <p className="text-[13px] text-[#64748B]">No internal notes recorded.</p>
+              <p className="rounded-[6px] border border-dashed border-[#E2E8F0] px-3 py-5 text-center text-[13px] text-[#64748B] dark:border-slate-800">
+                No internal admin notes recorded yet.
+              </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[#F1F5F9] rounded-[6px] border border-[#E2E8F0] dark:divide-slate-800 dark:border-slate-800">
                 {detail.internalNotes.map((n) => (
-                  <div
-                    key={n.id}
-                    className="rounded-[8px] bg-[#F8FAFC] p-3 text-[13px] dark:bg-slate-800/70"
-                  >
-                    <p>{n.text}</p>
-                    <p className="mt-1 text-[11.5px] text-[#64748B]">
+                  <div key={n.id} className="px-3.5 py-2.5 text-[13px]">
+                    <p className="text-[#0F172A] dark:text-slate-100">{n.text}</p>
+                    <p className="mt-1 text-[12px] text-[#64748B]">
                       {n.author} · {formatDateTime(n.at)}
                     </p>
                   </div>
                 ))}
               </div>
             )}
-          </AdminSectionCard>
+          </div>
         </div>
       )}
 
       {tab === 'activity' && (
-        <AdminSectionCard title="Listing activity timeline">
-          <div className="space-y-4">
-            {detail.activityTimeline.map((ev) => (
-              <div key={ev.id} className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F6F7FA] text-[#475569] dark:bg-slate-800">
-                    <Activity size={14} strokeWidth={1.6} />
-                  </span>
-                  <div>
-                    <p className="text-[14px] font-medium capitalize text-[#0F172A] dark:text-slate-100">
-                      {ev.title}
-                    </p>
-                    <p className="text-[13px] text-[#64748B]">
-                      {ev.detail} · {ev.actor}
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 text-[12px] text-[#64748B]">
-                  {formatDateTime(ev.at)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </AdminSectionCard>
+        <AdminAccountActivityTimeline
+          events={detail.activityTimeline}
+          title="Listing activity"
+        />
       )}
+      </AdminTabPanelContainer>
 
       {/* Fullscreen Image Lightbox */}
       <DialogPrimitive.Root open={lightboxOpen} onOpenChange={setLightboxOpen}>
@@ -1518,27 +1724,102 @@ export function AdminListingDetailPage() {
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
-      {modDecision && (
-        <AdminModerationDialog
-          open={Boolean(modDecision)}
-          onOpenChange={(o) => !o && setModDecision(null)}
-          title={`${modDecision.replace(/_/g, ' ')} — ${listing.title}`}
-          description="Updates marketplace visibility, records an audit log, and preserves unlock & connection history."
-          confirmLabel="Confirm decision"
-          destructive={modDecision === 'rejected' || modDecision === 'archived'}
-          requireReason={modDecision !== 'active'}
-          onConfirm={async ({ reason }) => {
-            adminPortalService.moderateProviderListing(
-              session,
-              listing.id,
-              modDecision,
-              reason || 'Approved for marketplace publication',
-            );
-            setTick((t) => t + 1);
-            notify('Listing moderation status updated.');
-          }}
-        />
-      )}
+      {modDecision && (() => {
+        const dialogConfig: Record<
+          'active' | 'changes_requested' | 'paused' | 'unpublished' | 'archived' | 'rejected',
+          {
+            title: string;
+            description: string;
+            confirmLabel: string;
+            tone: 'primary' | 'warning' | 'destructive';
+            requireReason: boolean;
+            reasonLabel?: string;
+            reasonPlaceholder?: string;
+          }
+        > = {
+          active: {
+            title: 'Approve & publish listing',
+            description:
+              'Makes this listing live in customer search and clears prior change-request notices. Existing unlocks and connections remain intact.',
+            confirmLabel: 'Approve & publish',
+            tone: 'primary',
+            requireReason: false,
+          },
+          changes_requested: {
+            title: 'Request listing changes',
+            description:
+              'Hides the listing from customer search until updated by the provider. Your feedback is shown to the provider in-app and logged.',
+            confirmLabel: 'Request changes',
+            tone: 'warning',
+            requireReason: true,
+            reasonLabel: 'Provider-facing feedback (required)',
+            reasonPlaceholder: 'Explain what the provider must fix before resubmitting…',
+          },
+          paused: {
+            title: 'Pause listing',
+            description:
+              'Temporarily pauses marketplace visibility for new unlocks while keeping existing customer connections accessible.',
+            confirmLabel: 'Pause listing',
+            tone: 'warning',
+            requireReason: false,
+            reasonLabel: 'Optional reason for audit log',
+          },
+          unpublished: {
+            title: 'Unpublish listing',
+            description:
+              'Removes the listing from customer search immediately while preserving provider details, receipts, and audit history.',
+            confirmLabel: 'Unpublish listing',
+            tone: 'warning',
+            requireReason: false,
+            reasonLabel: 'Optional reason for audit log',
+          },
+          archived: {
+            title: 'Archive listing',
+            description:
+              'Retires the listing from active feeds while preserving all historical unlock payments and connection records.',
+            confirmLabel: 'Archive listing',
+            tone: 'destructive',
+            requireReason: false,
+            reasonLabel: 'Optional reason for audit log',
+          },
+          rejected: {
+            title: 'Reject listing',
+            description:
+              'Declines publication and shows the rejection reason to the provider in-app. Preserves prior records and creates an audit entry.',
+            confirmLabel: 'Reject listing',
+            tone: 'destructive',
+            requireReason: true,
+            reasonLabel: 'Rejection reason shown to provider (required)',
+            reasonPlaceholder: 'Specify why this listing cannot be published…',
+          },
+        };
+        const cfg = dialogConfig[modDecision];
+        return (
+          <AdminModerationDialog
+            open={Boolean(modDecision)}
+            onOpenChange={(o) => !o && setModDecision(null)}
+            title={cfg.title}
+            affectedEntity={listing.title}
+            description={cfg.description}
+            confirmLabel={cfg.confirmLabel}
+            tone={cfg.tone}
+            requireReason={cfg.requireReason}
+            showReasonInput
+            reasonLabel={cfg.reasonLabel}
+            reasonPlaceholder={cfg.reasonPlaceholder}
+            onConfirm={async ({ reason }) => {
+              adminPortalService.moderateProviderListing(
+                session,
+                listing.id,
+                modDecision,
+                reason || undefined,
+              );
+              setTick((t) => t + 1);
+              notify('Listing moderation status updated.');
+            }}
+          />
+        );
+      })()}
 
       {reviewMod && (
         <AdminModerationDialog

@@ -17,6 +17,7 @@ import {
   Columns3,
   Download,
   Inbox,
+  ListFilter,
   MoreHorizontal,
   Pause,
   RefreshCw,
@@ -24,7 +25,6 @@ import {
   Search,
   ShieldBan,
   ShieldCheck,
-  SlidersHorizontal,
   TrendingDown,
   TrendingUp,
   X,
@@ -146,10 +146,20 @@ export function AdminKpiCard({
       whileTap={sysReduced ? undefined : { scale: 0.99 }}
       transition={{ duration: 0.25, delay: entered ? delay : 0, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'group relative overflow-visible rounded-[12px] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] transition-shadow duration-200 ease-out hover:shadow-[0_6px_24px_rgba(15,23,42,0.08)] dark:bg-slate-900',
+        'group relative overflow-visible rounded-[8px] bg-white p-4 shadow-[0_1px_6px_rgba(15,23,42,0.04)] transition-shadow duration-200 ease-out hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)] dark:bg-slate-900',
         to && 'cursor-pointer',
       )}
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[8px] opacity-90 transition-opacity duration-200 group-hover:opacity-100 dark:opacity-35"
+        style={{
+          backgroundImage: [
+            `radial-gradient(62% 58% at 100% 0%, ${accentHex}21 0%, ${accentHex}0A 44%, transparent 74%)`,
+            'radial-gradient(44% 40% at 86% 6%, rgba(59, 130, 246, 0.07) 0%, transparent 66%)',
+          ].join(', '),
+        }}
+      />
       {hoverHint && (
         <span
           role="tooltip"
@@ -166,33 +176,33 @@ export function AdminKpiCard({
           <p className="adm-kpi-label truncate text-[#475467] dark:text-slate-300">
             {title}
           </p>
-          <p className="adm-kpi-value mt-1 text-[#101828] dark:text-slate-50">
+          <p className="adm-kpi-value mt-0.5 text-[#101828] dark:text-slate-50">
             <AdminAnimatedNumber value={value} prefix={prefix} suffix={suffix} />
           </p>
         </div>
 
         <Icon
-          size={20}
+          size={19}
           strokeWidth={1.6}
           style={{ color: accentHex }}
           className="mt-0.5 shrink-0 opacity-90 transition-opacity group-hover:opacity-100"
         />
       </div>
 
-      <div className="relative z-10 mt-2.5 flex items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="relative z-10 mt-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
           <span
             className={cn(
-              'adm-growth-pct inline-flex items-center gap-1 whitespace-nowrap',
+              'adm-growth-pct inline-flex shrink-0 items-center gap-0.5',
               isPositive
                 ? 'text-[#15803D] dark:text-emerald-400'
                 : 'text-[#DC2626] dark:text-rose-400',
             )}
           >
             {isPositive ? (
-              <TrendingUp size={13.5} strokeWidth={1.85} />
+              <TrendingUp size={13} strokeWidth={1.85} />
             ) : (
-              <TrendingDown size={13.5} strokeWidth={1.85} />
+              <TrendingDown size={13} strokeWidth={1.85} />
             )}
             <span>
               {isPositive ? '+' : ''}
@@ -200,7 +210,7 @@ export function AdminKpiCard({
             </span>
           </span>
           {comparisonLabel && (
-            <span className="truncate text-[12px] font-normal leading-[16px] text-[#667085] dark:text-slate-400">
+            <span className="truncate text-[11.5px] font-normal leading-[16px] text-[#667085] dark:text-slate-400">
               {comparisonLabel}
             </span>
           )}
@@ -208,7 +218,7 @@ export function AdminKpiCard({
 
         <motion.div
           key={animKey}
-          className="h-[36px] w-[88px] shrink-0"
+          className="h-[32px] w-[82px] shrink-0"
           initial={sysReduced ? false : { clipPath: 'inset(0 100% 0 0)' }}
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
           transition={{ duration: 0.55, delay: entered ? delay + 0.08 : 0, ease: [0.22, 1, 0.36, 1] }}
@@ -604,7 +614,7 @@ export function FilterPopover({
             : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
         )}
       >
-        <SlidersHorizontal size={15} strokeWidth={1.6} />
+        <ListFilter size={15} strokeWidth={1.65} />
         <span>Filters</span>
         {activeCount > 0 && (
           <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#1E3A8A] px-1 text-[11px] font-medium text-white tabular-nums">
@@ -995,7 +1005,7 @@ export function AdminDataTable<T extends { id: string }>({
   };
 
   return (
-    <div className="rounded-[12px] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] transition-shadow duration-200 dark:bg-slate-900">
+    <div className="adm-table-surface rounded-[8px] bg-white shadow-[0_1px_6px_rgba(15,23,42,0.04)] transition-shadow duration-200 dark:bg-slate-900">
       {/* Compact Enterprise DataTableToolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] px-4 py-3.5 dark:border-slate-800/80">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
@@ -1019,7 +1029,7 @@ export function AdminDataTable<T extends { id: string }>({
                   onClick={() => setDrawerOpen(true)}
                   className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
-                  <SlidersHorizontal size={15} strokeWidth={1.6} />
+                  <ListFilter size={15} strokeWidth={1.65} />
                   <span>Filters</span>
                 </button>
                 <FilterDrawer
@@ -1293,13 +1303,20 @@ export function AdminConfirmDialog({
         <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-slate-950/50 backdrop-blur-[2px]" />
         <DialogPrimitive.Content className="admin-portal-root fixed left-1/2 top-1/2 z-[81] w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[14px] border border-[#E2E8F0] bg-white p-5 shadow-xl focus:outline-none dark:border-slate-700 dark:bg-slate-900">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <DialogPrimitive.Title className="text-[16px] font-semibold text-[#101828] dark:text-slate-100">
-                {title}
-              </DialogPrimitive.Title>
-              <DialogPrimitive.Description className="mt-1 text-[13.5px] text-[#64748B] dark:text-slate-400">
-                {description}
-              </DialogPrimitive.Description>
+            <div className="flex items-start gap-3">
+              {destructive ? (
+                <AlertTriangle size={24} strokeWidth={1.65} className="mt-0.5 shrink-0 text-[#DC2626] dark:text-rose-400" />
+              ) : (
+                <ShieldCheck size={24} strokeWidth={1.65} className="mt-0.5 shrink-0 text-[#1E3A8A] dark:text-blue-400" />
+              )}
+              <div>
+                <DialogPrimitive.Title className="text-[16px] font-semibold text-[#101828] dark:text-slate-100">
+                  {title}
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Description className="mt-1 text-[13.5px] text-[#667085] dark:text-slate-400">
+                  {description}
+                </DialogPrimitive.Description>
+              </div>
             </div>
             <DialogPrimitive.Close asChild>
               <button
@@ -1331,7 +1348,7 @@ export function AdminConfirmDialog({
             {error && <AdminErrorState message={error} />}
 
             <div className="flex justify-end gap-2 pt-1">
-              <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
+              <Button variant="secondary" size="sm" autoFocus={destructive} onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
               <Button

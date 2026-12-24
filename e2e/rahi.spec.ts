@@ -553,7 +553,7 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
 
     await page.getByText('Aarav Sharma').first().click();
     await expect(page).toHaveURL(/\/admin\/customers\/usr-customer-1/);
-    await page.getByRole('tab', { name: /unlock history/i }).click();
+    await page.getByRole('tab', { name: /^unlocks/i }).click();
     await expect(page.getByText(/paid detail unlock history/i)).toBeVisible();
 
     await page.getByRole('link', { name: 'Service providers' }).click();
@@ -570,8 +570,8 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     await expect(page).toHaveURL(/\/admin-portal\/verifications/);
     await page.getByText('Meera Joshi').first().click();
     await expect(page).toHaveURL(/\/admin\/verifications\//);
-    await page.getByRole('button', { name: /view document/i }).first().click();
     await expect(page.getByText(/extracted summary/i)).toBeVisible();
+    await page.getByRole('button', { name: /fullscreen preview/i }).click();
     await page.getByRole('button', { name: /close document workspace/i }).click();
 
     await page.getByRole('link', { name: 'Service listings' }).click();
@@ -581,7 +581,7 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     ).toBeTruthy();
     await page.getByText('Rajma Chawal').first().click();
     await expect(page).toHaveURL(/\/admin\/listings\/lst-food-1/);
-    await expect(page.getByText(/category-specific service specifications/i)).toBeVisible();
+    await expect(page.getByText(/food details|ride details|property details/i)).toBeVisible();
 
     // 5. Unlocks & Connections, Operations & System pages + 1280px overflow checks
     await page.getByRole('link', { name: 'Unlocks & Connections' }).click();
@@ -651,9 +651,11 @@ test.describe('Rahi End-to-End Marketplace Flows', () => {
     await expect(page).toHaveURL(/\/admin-portal\/settings/);
     await expect(page.getByRole('heading', { name: /^settings$/i })).toBeVisible();
 
-    // 6. Sign out and verify read-only Analyst RBAC restrictions
+    // 6. Sign out (via confirmation dialog) and verify read-only Analyst RBAC restrictions
     await page.getByRole('button', { name: /super admin/i }).click();
-    await page.getByRole('button', { name: /sign out/i }).click();
+    await page.getByRole('banner').getByRole('button', { name: /log out/i }).click();
+    await expect(page.getByRole('heading', { name: /log out\?/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page).toHaveURL(/\/admin-portal\/login/);
 
     await page.getByLabel(/work email/i).fill('analyst@rahi.in');

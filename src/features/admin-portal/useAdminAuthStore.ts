@@ -1,5 +1,12 @@
+import { useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
+/**
+ * Toggle visibility of the admin light/dark mode switcher.
+ * Dark-mode styles and store state remain intact so both modes can be re-enabled easily.
+ */
+export const SHOW_ADMIN_THEME_TOGGLE = false;
 
 export interface AdminSession {
   token: string;
@@ -79,3 +86,36 @@ export const useAdminAuthStore = create<AdminAuthState>()(
     },
   ),
 );
+
+/**
+ * Persists selected tab per admin route/entity in sessionStorage so navigating
+ * to a related detail page and returning restores the exact tab selection.
+ */
+export function usePersistedAdminTab<T extends string>(
+  persistKey: string,
+  defaultTab: T,
+  explicitTab?: T | null,
+): [T, (next: T) => void] {
+  const storageKey = `rahi-admin-tab-v1:${persistKey}`;
+  const [tab, setTabState] = useState<T>(() => {
+    if (explicitTab) return explicitTab;
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) return saved as T;
+    } catch {
+      // sessionStorage unavailable
+    }
+    return defaultTab;
+  });
+
+  const setTab = (next: T) => {
+    setTabState(next);
+    try {
+      sessionStorage.setItem(storageKey, next);
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
+  return [tab, setTab];
+}

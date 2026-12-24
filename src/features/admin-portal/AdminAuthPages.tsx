@@ -16,7 +16,7 @@ import { RahiLogoMark } from '@/components/shared/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/utils/cn';
 import { adminPortalService } from './adminPortalService';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { SHOW_ADMIN_THEME_TOGGLE, useAdminAuthStore } from './useAdminAuthStore';
 import { AdminErrorState } from './AdminPrimitives';
 
 const IS_PROTOTYPE_ENV =
@@ -80,7 +80,8 @@ function AdminAuthShell({
   title: string;
   subtitle: string;
 }) {
-  const adminTheme = useAdminAuthStore((s) => s.adminTheme);
+  const storedTheme = useAdminAuthStore((s) => s.adminTheme);
+  const adminTheme = SHOW_ADMIN_THEME_TOGGLE ? storedTheme : 'light';
   const reducedMotion = useReducedMotion();
 
   const ease = [0.22, 1, 0.36, 1] as const;

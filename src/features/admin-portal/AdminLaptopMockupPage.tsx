@@ -34,7 +34,7 @@ import { AdminDashboardPage } from './AdminDashboardPage';
 import { AdminLoginPage } from './AdminAuthPages';
 import { AdminRolesPage } from './AdminRolesPage';
 import { AdminKpiCard } from './AdminPrimitives';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { SHOW_ADMIN_THEME_TOGGLE, useAdminAuthStore } from './useAdminAuthStore';
 
 const PREVIEW_SERIES = [
   { label: 'Mon', revenueRupees: 18400, commissionRupees: 2150, food: 54, ride: 36, stay: 22 },
@@ -52,6 +52,7 @@ const PREVIEW_SERIES = [
  */
 export function AdminLaptopMockupPage() {
   const { session, adminTheme, toggleAdminTheme } = useAdminAuthStore();
+  const activeTheme = SHOW_ADMIN_THEME_TOGGLE ? adminTheme : 'light';
   const [activeTab, setActiveTab] = useState<'dashboard' | 'login' | 'roles'>('dashboard');
 
   const directTarget =
@@ -65,7 +66,7 @@ export function AdminLaptopMockupPage() {
     <div
       className={cn(
         'min-h-screen w-full transition-colors',
-        adminTheme === 'dark'
+        activeTheme === 'dark'
           ? 'bg-[#070B14] text-slate-100'
           : 'bg-[#EEF2F6] text-[#0F172A]',
       )}
@@ -74,7 +75,7 @@ export function AdminLaptopMockupPage() {
       <header
         className={cn(
           'border-b px-5 py-3.5',
-          adminTheme === 'dark'
+          activeTheme === 'dark'
             ? 'border-slate-800 bg-slate-900/80 backdrop-blur'
             : 'border-[#E2E8F0] bg-white/90 backdrop-blur',
         )}
@@ -126,21 +127,23 @@ export function AdminLaptopMockupPage() {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={toggleAdminTheme}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              {adminTheme === 'dark' ? (
-                <>
-                  <Sun className="h-3.5 w-3.5 text-amber-400" /> Light Theme
-                </>
-              ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5 text-[#1E3A8A]" /> Dark Theme
-                </>
-              )}
-            </button>
+            {SHOW_ADMIN_THEME_TOGGLE && (
+              <button
+                type="button"
+                onClick={toggleAdminTheme}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-semibold text-[#0F172A] hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                {adminTheme === 'dark' ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5 text-amber-400" /> Light Theme
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5 text-[#1E3A8A]" /> Dark Theme
+                  </>
+                )}
+              </button>
+            )}
 
             <Link to={directTarget}>
               <Button variant="primary" size="sm">
@@ -171,10 +174,10 @@ export function AdminLaptopMockupPage() {
 
           {/* Live Admin Screen Inside Laptop */}
           <div
-            data-theme={adminTheme}
+            data-theme={activeTheme}
             className={cn(
               'admin-portal-root h-[680px] w-full overflow-y-auto',
-              adminTheme === 'dark'
+              activeTheme === 'dark'
                 ? 'dark bg-[#0B1120] text-slate-100'
                 : 'bg-[#F6F7FA] text-[#0F172A]',
             )}

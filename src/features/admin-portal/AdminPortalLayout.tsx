@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { motion } from 'motion/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  ArrowLeftRight,
   BarChart3,
   Bell,
   CalendarCheck,
@@ -10,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Command,
-  CreditCard,
   FileCheck2,
   FileClock,
   Flag,
@@ -23,18 +23,23 @@ import {
   Moon,
   Search,
   Settings,
+  ShieldCheck,
   Star,
   Store,
   Sun,
+  UserCheck,
   Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { cn } from '@/utils/cn';
 import { adminPortalService } from './adminPortalService';
 import { ADMIN_SIDEBAR_GROUPS, hasAdminPermission, type AdminModuleId } from './adminRbac';
-import { useAdminAuthStore } from './useAdminAuthStore';
+import { AdminDetailDrawer } from './AdminPrimitives';
+import { SharedConfirmationDialog } from './AdminSharedComponents';
+import { SHOW_ADMIN_THEME_TOGGLE, useAdminAuthStore } from './useAdminAuthStore';
 
 const MODULE_ICONS: Record<AdminModuleId, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -45,7 +50,7 @@ const MODULE_ICONS: Record<AdminModuleId, LucideIcon> = {
   listings: Layers,
   bookings: CalendarCheck,
   reviews: Star,
-  transactions: CreditCard,
+  transactions: ArrowLeftRight,
   wallets: Wallet,
   referrals: Gift,
   support: HelpCircle,
@@ -72,6 +77,8 @@ export function AdminPortalLayout() {
   const [cmdQuery, setCmdQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const role = session ? adminPortalService.getRoleDefinition(session.roleId) : undefined;
 
@@ -100,18 +107,25 @@ export function AdminPortalLayout() {
     item.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
   );
 
-  const handleLogout = () => {
+  const requestLogout = () => {
     setProfileMenuOpen(false);
+    setLogoutConfirmOpen(true);
+  };
+
+  const handleConfirmLogout = () => {
+    setProfileDrawerOpen(false);
     logoutAdmin('manual');
     navigate('/admin-portal/login', { replace: true });
   };
 
+  const activeTheme = SHOW_ADMIN_THEME_TOGGLE ? adminTheme : 'light';
+
   return (
     <div
-      data-theme={adminTheme}
+      data-theme={activeTheme}
       className={cn(
         'admin-portal-root flex min-h-full w-full min-w-0 bg-[#F6F7F9] text-[#101828] dark:bg-[#0B1120] dark:text-slate-100',
-        adminTheme === 'dark' && 'dark',
+        activeTheme === 'dark' && 'dark',
       )}
     >
       {/* Collapsible Enterprise Sidebar (232px expanded / 64px collapsed) */}
@@ -144,6 +158,7 @@ export function AdminPortalLayout() {
             type="button"
             onClick={toggleSidebarCollapsed}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-[#F6F7FA] text-[#64748B] hover:text-[#0F172A] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
           >
             {sidebarCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
@@ -201,8 +216,8 @@ export function AdminPortalLayout() {
                         'flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] leading-[20px] transition-all duration-150',
                         sidebarCollapsed && 'justify-center px-0',
                         active
-                          ? 'font-semibold bg-gradient-to-r from-[#DCEBFF] via-[#EAF2FF] to-[#F5F9FF] text-[#1E3A8A] dark:from-blue-950/75 dark:via-blue-950/45 dark:to-transparent dark:text-blue-300'
-                          : 'font-medium text-[#475467] hover:bg-gradient-to-r hover:from-[#EFF6FF] hover:to-[#F8FAFC] hover:text-[#1E3A8A] dark:text-slate-300 dark:hover:from-blue-950/45 dark:hover:to-transparent dark:hover:text-blue-300',
+                          ? 'font-semibold bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#3B82F6] text-white shadow-[0_3px_10px_rgba(30,58,138,0.2)]'
+                          : 'font-medium text-[#475467] hover:bg-gradient-to-r hover:from-[#DBEAFE] hover:via-[#EBF3FF] hover:to-[#F8FAFC] hover:text-[#1E3A8A] dark:text-slate-300 dark:hover:from-blue-950/55 dark:hover:to-transparent dark:hover:text-blue-300',
                       );
                     }}
                   >
@@ -223,28 +238,35 @@ export function AdminPortalLayout() {
               sidebarCollapsed && 'justify-center',
             )}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[12px] font-medium text-white">
-              {session?.name?.slice(0, 2).toUpperCase() || 'AD'}
-            </span>
-            {!sidebarCollapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
-                  {session?.name}
-                </p>
-                <p className="truncate text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                  {role?.name}
-                </p>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => setProfileDrawerOpen(true)}
+              aria-label="View administrator profile"
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[12px] font-medium text-white">
+                {session?.name?.slice(0, 2).toUpperCase() || 'AD'}
+              </span>
+              {!sidebarCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-[#101828] dark:text-slate-100">
+                    {session?.name}
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-[#667085] dark:text-slate-400">
+                    {role?.name}
+                  </p>
+                </div>
+              )}
+            </button>
             {!sidebarCollapsed && (
               <button
                 type="button"
-                onClick={handleLogout}
-                title="Logout"
-                aria-label="Logout"
+                onClick={requestLogout}
+                title="Log out"
+                aria-label="Log out"
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[#64748B] hover:bg-rose-50 hover:text-[#DC2626] cursor-pointer dark:text-slate-400 dark:hover:bg-rose-950/40"
               >
-                <LogOut size={15} />
+                <LogOut size={16} strokeWidth={1.65} />
               </button>
             )}
           </div>
@@ -291,7 +313,8 @@ export function AdminPortalLayout() {
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
-                aria-label="Admin notifications"
+                aria-label="Operational alerts"
+                title="Operational alerts"
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F6F7FA] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 <Bell size={17} />
@@ -317,16 +340,18 @@ export function AdminPortalLayout() {
               )}
             </div>
 
-            {/* Theme Switcher */}
-            <button
-              type="button"
-              onClick={toggleAdminTheme}
-              aria-label="Toggle admin light or dark mode"
-              title="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F6F7FA] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300"
-            >
-              {adminTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
+            {/* Theme Switcher (hidden until multi-theme rollout) */}
+            {SHOW_ADMIN_THEME_TOGGLE && (
+              <button
+                type="button"
+                onClick={toggleAdminTheme}
+                aria-label="Toggle admin light or dark mode"
+                title="Toggle theme"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F6F7FA] cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300"
+              >
+                {adminTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              </button>
+            )}
 
             {/* Profile Dropdown */}
             <div className="relative">
@@ -354,20 +379,32 @@ export function AdminPortalLayout() {
                     type="button"
                     onClick={() => {
                       setProfileMenuOpen(false);
-                      logoutAdmin('expired');
-                      navigate('/admin-portal/session-expired');
+                      setProfileDrawerOpen(true);
                     }}
-                    className="mt-1 flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[13px] text-[#475569] hover:bg-[#F1F5F9] cursor-pointer dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="mt-1 flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[13px] font-medium text-[#101828] hover:bg-[#F1F5F9] cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    Simulate Session Expiry
+                    <UserCheck size={15} strokeWidth={1.65} className="text-[#64748B]" />
+                    <span>Administrator profile</span>
                   </button>
                   <button
                     type="button"
-                    onClick={handleLogout}
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      logoutAdmin('expired');
+                      navigate('/admin-portal/session-expired');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[13px] text-[#475569] hover:bg-[#F1F5F9] cursor-pointer dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <KeyRound size={15} strokeWidth={1.65} className="text-[#64748B]" />
+                    <span>Simulate session expiry</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={requestLogout}
                     className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-[13px] font-semibold text-[#DC2626] hover:bg-rose-50 cursor-pointer dark:hover:bg-rose-950/40"
                   >
-                    <LogOut size={15} />
-                    <span>Sign Out</span>
+                    <LogOut size={15} strokeWidth={1.65} />
+                    <span>Log out</span>
                   </button>
                 </div>
               )}
@@ -423,6 +460,75 @@ export function AdminPortalLayout() {
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
+
+      {/* Administrator Profile Drawer */}
+      <AdminDetailDrawer
+        open={profileDrawerOpen}
+        onOpenChange={setProfileDrawerOpen}
+        title="Administrator profile"
+        subtitle="Account identity, assigned role, and active session status"
+      >
+        <div className="space-y-5 text-[14px]">
+          <div className="flex items-center gap-3.5 rounded-[12px] bg-[#F8FAFC] p-4 dark:bg-slate-800/70">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[15px] font-semibold text-white">
+              {session?.name?.slice(0, 2).toUpperCase() || 'AD'}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[16px] font-semibold text-[#101828] dark:text-slate-100">
+                {session?.name}
+              </p>
+              <p className="truncate text-[13px] text-[#667085] dark:text-slate-400">
+                {session?.email}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-[12px] border border-[#E2E8F0] p-4 text-[13.5px] dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#667085]">Assigned role</span>
+              <span className="font-semibold text-[#101828] dark:text-slate-100">{role?.name}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#667085]">Two-factor authentication</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#15803D] dark:text-emerald-400">
+                <ShieldCheck size={14} strokeWidth={1.75} />
+                {session ? 'Verified' : 'Standard'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#667085]">Permitted workspace sections</span>
+              <span className="font-medium tabular-nums">{flatItems.length} modules</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#667085]">Session state</span>
+              <span className="font-medium text-[#15803D] dark:text-emerald-400">Active</span>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" size="sm" onClick={() => setProfileDrawerOpen(false)}>
+              Close
+            </Button>
+            <Button variant="destructive" size="sm" onClick={requestLogout}>
+              <LogOut size={15} strokeWidth={1.65} className="mr-1.5" />
+              Log out
+            </Button>
+          </div>
+        </div>
+      </AdminDetailDrawer>
+
+      {/* Logout Confirmation Dialog */}
+      <SharedConfirmationDialog
+        open={logoutConfirmOpen}
+        onOpenChange={setLogoutConfirmOpen}
+        title="Log out?"
+        description="You will need to sign in again to access the management system."
+        confirmLabel="Log out"
+        tone="destructive"
+        icon={LogOut}
+        requireReason={false}
+        onConfirm={handleConfirmLogout}
+      />
     </div>
   );
 }
