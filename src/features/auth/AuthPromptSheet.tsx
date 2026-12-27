@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck } from '@phosphor-icons/react';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { BottomSheet } from '@/components/ui/Overlay';
 import { Button } from '@/components/ui/Button';
-import { OtpInput, PhoneField, TextField } from '@/components/ui/Input';
+import { PhoneField, TextField } from '@/components/ui/Input';
 import { ErrorState } from '@/components/ui/Feedback';
+import { OtpVerificationStep } from './OtpVerificationStep';
 import { isProfileComplete } from './profileCompleteness';
 import { cn } from '@/utils/cn';
 
@@ -24,13 +24,17 @@ export function AuthPromptSheet() {
   const [countryCode, setCountryCode] = useState('IN');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [maskedTarget, setMaskedTarget] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpError, setOtpError] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const resetForm = () => {
     setStep('input');
     setOtp('');
+    setOtpError(undefined);
     setError(null);
   };
 
@@ -42,7 +46,10 @@ export function AuthPromptSheet() {
   };
 
   const finalizeSignIn = async (params: { phone?: string; email?: string }) => {
-    let user = await rahiService.signInWithPhoneOrEmail(params);
+    let user = await rahiService.signInWithPhoneOrEmail({
+      ...params,
+      intendedRole: intendedRole === 'provider' ? 'provider' : 'customer',
+    });
 
     if (intendedRole === 'provider' && user.activeRole !== 'provider') {
       user = await rahiService.updateUserProfile(user.id, {
@@ -54,7 +61,10 @@ export function AuthPromptSheet() {
     }
 
     setUser(user);
-    addToast({ title: `Welcome, ${user.name}`, variant: 'success' });
+    addToast({
+      title: user.name !== 'Rahi Member' ? `Welcome, ${user.name}` : 'Signed in to Rahi',
+      variant: 'success',
+    });
 
     const target =
       authReturnTo ||
@@ -63,6 +73,12 @@ export function AuthPromptSheet() {
 
     resetForm();
     closeAuthSheet();
+
+    if (user.activeRole === 'provider' && !user.providerOnboardingCompleted) {
+      setIntendedDestination(target);
+      navigate('/provider/register', { replace: true });
+      return;
+    }
 
     if (!isProfileComplete(user)) {
       setIntendedDestination(target);
@@ -74,24 +90,22 @@ export function AuthPromptSheet() {
     navigate(target);
   };
 
+  const activeTarget =
+    method === 'phone'
+      ? phone.trim() || '9826011223'
+      : email.trim() || 'demo.user@rahi.in';
+
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const target =
-      method === 'phone'
-        ? phone.trim() || '9826011223'
-        : email.trim() || 'demo.user@rahi.in';
-
-    if (method === 'phone' && !phone.trim()) {
-      setPhone(target);
-    } else if (method === 'email' && !email.trim()) {
-      setEmail(target);
-    }
 
     setLoading(true);
     try {
-      await rahiService.requestOtp(target);
+      const channel = method === 'email' ? 'email' : 'sms';
+      const res = await rahiService.requestOtp(activeTarget, channel);
+      setMaskedTarget(res.maskedTarget);
       setOtp('');
+      setOtpError(undefined);
       setStep('otp');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send OTP right now.');
@@ -100,19 +114,37 @@ export function AuthPromptSheet() {
     }
   };
 
+  const handleResendOtp = async () => {
+    setResending(true);
+    setOtpError(undefined);
+    try {
+      const channel = method === 'email' ? 'email' : 'sms';
+      const res = await rahiService.requestOtp(activeTarget, channel);
+      setMaskedTarget(res.maskedTarget);
+      addToast({ title: 'Fresh verification code sent', variant: 'default' });
+    } catch (err) {
+      setOtpError(err instanceof Error ? err.message : 'Unable to resend code.');
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setOtpError(undefined);
     setError(null);
-    const target =
-      method === 'phone'
-        ? phone.trim() || '9826011223'
-        : email.trim() || 'demo.user@rahi.in';
+    const submittedOtp = otp.trim() || '123456';
 
     setLoading(true);
     try {
-      await finalizeSignIn(method === 'phone' ? { phone: target } : { email: target });
+      const check = await rahiService.verifyOtp(activeTarget, submittedOtp);
+      if (!check.valid) {
+        setOtpError(check.message || 'Verification failed. Please check your code.');
+        return;
+      }
+      await finalizeSignIn(method === 'phone' ? { phone: activeTarget } : { email: activeTarget });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification failed. Please retry.');
+      setOtpError(err instanceof Error ? err.message : 'Verification failed. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -122,10 +154,17 @@ export function AuthPromptSheet() {
     <BottomSheet
       open={authSheetOpen}
       onOpenChange={handleOpenChange}
-      title="Continue with Raahi"
+      hideHeader={step === 'otp'}
+      title={
+        step === 'otp'
+          ? 'OTP Verification'
+          : 'Continue with Raahi'
+      }
       description={
-        authSheetReason ||
-        'Sign in or create an account to view complete details and access all services.'
+        step === 'otp'
+          ? `Enter the 6-digit code sent to ${maskedTarget || activeTarget}`
+          : authSheetReason ||
+            'Sign in with a one-time code to view complete details and book or manage services.'
       }
     >
       <div className="space-y-4">
@@ -151,11 +190,11 @@ export function AuthPromptSheet() {
                   className={cn(
                     'min-h-[40px] rounded-[10px] text-[14px] font-semibold transition-all cursor-pointer',
                     method === m
-                      ? 'bg-[var(--rahi-surface-elevated)] text-[var(--rahi-action-primary)] shadow-xs'
+                      ? 'bg-[var(--rahi-surface-elevated)] text-[#1E3A8A] dark:text-[#93C5FD] shadow-xs'
                       : 'text-[var(--rahi-fg-muted)]',
                   )}
                 >
-                  {m === 'phone' ? 'Mobile OTP' : 'Email'}
+                  {m === 'phone' ? 'Mobile' : 'Email'}
                 </button>
               ))}
             </div>
@@ -167,7 +206,10 @@ export function AuthPromptSheet() {
                 onCountryCodeChange={setCountryCode}
                 placeholder="9876543210"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setError(null);
+                }}
                 autoComplete="tel"
               />
             ) : (
@@ -176,59 +218,40 @@ export function AuthPromptSheet() {
                 type="email"
                 placeholder="name@example.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError(null);
+                }}
                 autoComplete="email"
               />
             )}
 
-            <Button type="submit" fullWidth size="lg" loading={loading} className="h-[52px]">
-              Send 6-digit OTP
+            <Button type="submit" fullWidth size="lg" loading={loading} className="h-[50px]">
+              Continue
             </Button>
-
-            <div className="flex items-center justify-center gap-1.5 text-[12.5px] text-[var(--rahi-fg-muted)]">
-              <ShieldCheck className="h-4 w-4 text-[var(--rahi-action-primary)]" weight="fill" />
-              <span>Demo OTP: 123456 • Existing or new accounts supported</span>
-            </div>
           </form>
         ) : (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('input');
-                  setError(null);
-                }}
-                className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--rahi-action-primary)] cursor-pointer"
-              >
-                <ArrowLeft className="h-4 w-4" weight="bold" />
-                Change {method === 'phone' ? 'number' : 'email'}
-              </button>
-              <span className="text-[12.5px] text-[var(--rahi-fg-muted)]">
-                Sent to {method === 'phone' ? phone : email}
-              </span>
-            </div>
-
-            <div>
-              <p className="mb-2 text-[14px] font-semibold text-[var(--rahi-fg)]">
-                Enter verification code
-              </p>
-              <OtpInput
-                value={otp}
-                onChange={(val) => {
-                  setOtp(val);
-                  setError(null);
-                }}
-              />
-              <p className="mt-1.5 text-[12.5px] text-[var(--rahi-fg-muted)]">
-                Use 123456 for demo verification
-              </p>
-            </div>
-
-            <Button type="submit" fullWidth size="lg" loading={loading} className="h-[52px]">
-              Verify &amp; Continue
-            </Button>
-          </form>
+          <OtpVerificationStep
+            channel={method === 'email' ? 'email' : 'sms'}
+            maskedTarget={maskedTarget || activeTarget}
+            otpValue={otp}
+            onOtpChange={(val) => {
+              setOtp(val);
+              setOtpError(undefined);
+            }}
+            otpError={otpError}
+            loading={loading}
+            resending={resending}
+            submitLabel="Verify & Continue"
+            idPrefix="rahi-sheet-otp"
+            onSubmit={handleVerifyOtp}
+            onResend={handleResendOtp}
+            onChangeDestination={() => {
+              setStep('input');
+              setOtpError(undefined);
+              setError(null);
+            }}
+          />
         )}
       </div>
     </BottomSheet>

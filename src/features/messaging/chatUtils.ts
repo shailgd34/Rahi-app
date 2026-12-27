@@ -71,7 +71,7 @@ export function generatePrototypeReply(conv: Conversation, customerText: string)
 }
 
 export const SAMPLE_CHAT_PHOTOS: Array<{ id: string; label: string; url: string }> = [
-  { id: 'food-photo', label: 'Meal photo', url: '/assets/food/food-thali.jpg' },
-  { id: 'ride-photo', label: 'Vehicle & pickup', url: '/assets/rides/ride-sedan.jpg' },
-  { id: 'stay-photo', label: 'Room interior', url: '/assets/stays/stay-room.jpg' },
+  { id: 'food-photo', label: 'Meal photo', url: '/assets/food/special-thali.webp' },
+  { id: 'ride-photo', label: 'Vehicle & pickup', url: '/assets/rides/indore-bhopal-sedan.webp' },
+  { id: 'stay-photo', label: 'Room interior', url: '/assets/stays/furnished-room.webp' },
 ];

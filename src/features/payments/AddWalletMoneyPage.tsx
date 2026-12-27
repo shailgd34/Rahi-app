@@ -103,7 +103,7 @@ export function AddWalletMoneyPage({ exportSuccess = false }: { exportSuccess?: 
 
     addWalletFunds(creditedMinor);
     addToast({
-      title: `${formattedCredited} added to Rahi Wallet`,
+      title: `${formattedCredited} added to Raahi Wallet`,
       description: `Includes ${formattedBonus} (10% extra bonus)`,
       variant: 'success',
     });
@@ -147,7 +147,7 @@ export function AddWalletMoneyPage({ exportSuccess = false }: { exportSuccess?: 
             +{formatCurrencyMinor(successDetails.creditedMinor, 'INR', language)}
           </p>
           <h1 className="mt-1 text-[22px] leading-[28px] font-bold text-white">
-            Added to Rahi Wallet
+            Added to Raahi Wallet
           </h1>
           <p className="mt-1.5 text-[15px] leading-[22px] text-white/85">
             New balance: {formatCurrencyMinor(walletBalanceMinor, 'INR', language)}
@@ -211,7 +211,7 @@ export function AddWalletMoneyPage({ exportSuccess = false }: { exportSuccess?: 
                 <Wallet className="h-6 w-6" weight="fill" />
               </span>
               <div>
-                <p className="text-[14px] font-medium text-[#475569]">Rahi Wallet balance</p>
+                <p className="text-[14px] font-medium text-[#475569]">Raahi Wallet balance</p>
                 <p className="text-[22px] leading-[28px] font-bold text-[#111827] tabular-nums">
                   {formattedCurrentBalance}
                 </p>

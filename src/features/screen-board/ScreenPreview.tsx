@@ -256,9 +256,9 @@ function renderScreenPreset(item: BoardScreenItem) {
             </div>
             <div className="flex flex-col gap-3">
               {[
-                { title: 'Food', sub: 'Homemade meals & tiffins near you', img: '/assets/2148734740.jpg', border: 'border-[#1E3A8A] bg-[#EFF6FF]', selected: true },
-                { title: 'Stay', sub: 'Rooms & homes near you', img: '/assets/10836.jpg', border: 'border-transparent', selected: false },
-                { title: 'Vehicle', sub: 'Shared rides heading your way', img: '/assets/onboarding/onboarding-ride.jpg', border: 'border-transparent', selected: false },
+                { title: 'Food', sub: 'Homemade meals & tiffins near you', img: '/assets/food/puri-sabji.webp', border: 'border-[#1E3A8A] bg-[#EFF6FF]', selected: true },
+                { title: 'Stay', sub: 'Rooms & homes near you', img: '/assets/stays/flat-1bhk.webp', border: 'border-transparent', selected: false },
+                { title: 'Vehicle', sub: 'Shared rides heading your way', img: '/assets/rides/indore-bhopal-sedan.webp', border: 'border-transparent', selected: false },
               ].map((c) => (
                 <div
                   key={c.title}
@@ -456,12 +456,12 @@ function renderScreenPreset(item: BoardScreenItem) {
                 <>
                   <p className="type-body font-semibold flex items-center gap-1.5">
                     <LockKey className="h-4 w-4 text-[var(--rahi-action-primary)]" />
-                    Unlock contact details for ₹9
+                    Exact details protected until booking
                   </p>
                   <p className="type-caption text-[var(--rahi-fg-muted)]">
-                    Reveals phone number, chat, and exact address. Never charged twice.
+                    Reveals phone number, chat, OTP/QR code, and exact address after booking confirmation.
                   </p>
-                  <Button fullWidth size="sm">Unlock Contact for ₹9</Button>
+                  <Button fullWidth size="sm">Book Stay</Button>
                 </>
               )}
             </div>
@@ -475,9 +475,9 @@ function renderScreenPreset(item: BoardScreenItem) {
       return (
         <div className="px-4 py-4">
           <PaymentSummaryCard
-            purpose="contact_unlock"
+            purpose="booking_payment"
             listingTitle="Single Room"
-            amountMinor={900}
+            amountMinor={756000}
             isSubmitting={false}
             resultTx={null}
             errorMessage={
@@ -882,7 +882,7 @@ export function ScreenPreview({
             </button>
             <a
               href={`/preview?route=${encodeURIComponent(item.route)}`}
-              className="rounded bg-[#1E3A8A] px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-[#172E6E]"
+              className="rounded bg-[#1E3A8A] px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-[#1E40AF]"
             >
               Open
             </a>

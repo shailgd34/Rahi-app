@@ -1,7 +1,18 @@
 import type { DiscoveryListingResult } from '@/services/interfaces';
 import type { ServiceCategory, StayListing, VehicleInfo } from '@/types/domain';
+import {
+  buildListingSearchHaystack,
+  fuzzyMatchesQuery,
+  getStayGuestCapacity,
+  matchesStayCheckInAndOut,
+} from './searchEngine';
 
-export type FilterSortOption = 'recommended' | 'distance' | 'price_asc' | 'top_rated';
+export type FilterSortOption =
+  | 'recommended'
+  | 'distance'
+  | 'price_asc'
+  | 'top_rated'
+  | 'earliest_departure';
 export type FoodPreferenceFilter = 'all' | 'veg' | 'non_veg';
 export type FoodCategoryTag = 'thali' | 'snacks' | 'chinese' | 'south_indian' | 'homemade';
 export type RideTimeWindow = 'any' | 'morning' | 'afternoon' | 'evening';
@@ -33,6 +44,8 @@ export interface UnifiedModuleFilterState {
   stayPropertyTypes: StayListing['propertyType'][];
   stayFurnishing: 'any' | StayListing['furnishing'];
   stayMoveInDate: string;
+  stayCheckOutDate: string;
+  stayGuests: number;
   stayAmenities: string[];
   stayPetsAllowedOnly: boolean;
 }
@@ -68,6 +81,8 @@ export function createDefaultModuleFilters(category: ServiceCategory): UnifiedMo
     stayPropertyTypes: [],
     stayFurnishing: 'any',
     stayMoveInDate: '',
+    stayCheckOutDate: '',
+    stayGuests: 1,
     stayAmenities: [],
     stayPetsAllowedOnly: false,
   };
@@ -102,6 +117,8 @@ export function countActiveModuleFilters(
     count += state.stayPropertyTypes.length;
     if (state.stayFurnishing !== 'any') count += 1;
     if (state.stayMoveInDate.trim()) count += 1;
+    if (state.stayCheckOutDate.trim()) count += 1;
+    if (state.stayGuests > 1) count += 1;
     count += state.stayAmenities.length;
     if (state.stayPetsAllowedOnly) count += 1;
   }
@@ -115,31 +132,24 @@ export function applyModuleFiltersAndSort(
   state: UnifiedModuleFilterState,
   query = '',
 ): DiscoveryListingResult[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
+  const bypassLocalRadius = Boolean(
+    q ||
+      (category === 'ride' && (state.ridePickupArea.trim() || state.rideDestinationArea.trim())) ||
+      (category === 'stay' && state.stayArea.trim()),
+  );
 
   const filtered = items.filter((item) => {
     const { listing, provider, distanceKm } = item;
     if (listing.category !== category) return false;
-    if (distanceKm > state.maxDistanceKm) return false;
+    if (!bypassLocalRadius && distanceKm > state.maxDistanceKm) return false;
     if (state.verifiedOnly && provider.verificationStatus !== 'approved') return false;
-    if (listing.priceMinor > state.maxPriceRupees * 100) return false;
+    const customerUnitPrice = item.pricing?.customerUnitPriceMinor ?? listing.priceMinor;
+    if (customerUnitPrice > state.maxPriceRupees * 100) return false;
 
     if (q) {
-      const hay = [
-        listing.title,
-        listing.description,
-        listing.publicLocation.label,
-        listing.publicLocation.area,
-        provider.displayName,
-        listing.category === 'food' ? listing.cuisine : '',
-        listing.category === 'ride'
-          ? `${listing.origin.label} ${listing.destination.label} ${listing.routeStops.join(' ')}`
-          : '',
-        listing.category === 'stay' ? `${listing.propertyType} ${listing.amenities.join(' ')}` : '',
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!hay.includes(q)) return false;
+      const hay = buildListingSearchHaystack(listing, provider);
+      if (!fuzzyMatchesQuery(hay, q)) return false;
     }
 
     if (listing.category === 'food') {
@@ -166,14 +176,12 @@ export function applyModuleFiltersAndSort(
 
     if (listing.category === 'ride') {
       if (state.ridePickupArea.trim()) {
-        const needle = state.ridePickupArea.trim().toLowerCase();
-        const pickupHay = `${listing.origin.area} ${listing.origin.city} ${listing.origin.label} ${listing.pickupPoints.join(' ')}`.toLowerCase();
-        if (!pickupHay.includes(needle)) return false;
+        const pickupHay = `${listing.origin.area} ${listing.origin.city} ${listing.origin.label} ${listing.pickupPoints.join(' ')} ${listing.routeStops.join(' ')}`;
+        if (!fuzzyMatchesQuery(pickupHay, state.ridePickupArea)) return false;
       }
       if (state.rideDestinationArea.trim()) {
-        const needle = state.rideDestinationArea.trim().toLowerCase();
-        const destHay = `${listing.destination.area} ${listing.destination.city} ${listing.destination.label} ${listing.routeStops.join(' ')}`.toLowerCase();
-        if (!destHay.includes(needle)) return false;
+        const destHay = `${listing.destination.area} ${listing.destination.city} ${listing.destination.label} ${listing.dropoffPoints.join(' ')} ${listing.routeStops.join(' ')}`;
+        if (!fuzzyMatchesQuery(destHay, state.rideDestinationArea)) return false;
       }
       if (state.rideDate.trim()) {
         const depDate = listing.departureAt.slice(0, 10);
@@ -198,8 +206,8 @@ export function applyModuleFiltersAndSort(
 
     if (listing.category === 'stay') {
       if (state.stayArea.trim()) {
-        const areaHay = `${listing.publicLocation.area} ${listing.publicLocation.label}`.toLowerCase();
-        if (!areaHay.includes(state.stayArea.trim().toLowerCase())) return false;
+        const areaHay = `${listing.publicLocation.area} ${listing.publicLocation.city} ${listing.publicLocation.label} ${listing.title}`;
+        if (!fuzzyMatchesQuery(areaHay, state.stayArea)) return false;
       }
       if (
         state.stayPropertyTypes.length > 0 &&
@@ -210,12 +218,20 @@ export function applyModuleFiltersAndSort(
       if (state.stayFurnishing !== 'any' && listing.furnishing !== state.stayFurnishing) {
         return false;
       }
-      if (state.stayMoveInDate.trim()) {
-        const moveIn = new Date(state.stayMoveInDate).getTime();
-        const available = new Date(listing.availableFrom).getTime();
-        if (!Number.isNaN(moveIn) && !Number.isNaN(available) && available > moveIn + 86400000 * 30) {
-          return false;
-        }
+      if (
+        !matchesStayCheckInAndOut(
+          listing.availableFrom,
+          state.stayMoveInDate,
+          state.stayCheckOutDate,
+        )
+      ) {
+        return false;
+      }
+      if (
+        state.stayGuests > 1 &&
+        getStayGuestCapacity(listing.bedrooms, listing.propertyType) < state.stayGuests
+      ) {
+        return false;
       }
       if (state.stayAmenities.length > 0) {
         const lowerAmenities = listing.amenities.map((a) => a.toLowerCase());
@@ -235,6 +251,18 @@ export function applyModuleFiltersAndSort(
     sorted.sort((a, b) => a.listing.priceMinor - b.listing.priceMinor);
   } else if (state.sortBy === 'top_rated') {
     sorted.sort((a, b) => b.provider.ratingAverage - a.provider.ratingAverage);
+  } else if (state.sortBy === 'earliest_departure') {
+    sorted.sort((a, b) => {
+      const aTime =
+        a.listing.category === 'ride'
+          ? new Date(a.listing.departureAt).getTime()
+          : new Date(a.listing.createdAt).getTime();
+      const bTime =
+        b.listing.category === 'ride'
+          ? new Date(b.listing.departureAt).getTime()
+          : new Date(b.listing.createdAt).getTime();
+      return aTime - bTime;
+    });
   } else if (state.sortBy === 'distance') {
     sorted.sort((a, b) => a.distanceKm - b.distanceKm);
   } else {

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Eye, KeyRound } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Eye } from 'lucide-react';
 import { SAMPLE_PROVIDER_LISTINGS } from '@/features/listings/sampleProviderListings';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
@@ -108,7 +108,11 @@ const JOURNEY_STEPS = [
   },
 ] as const;
 
-export function GuestProviderPreviewSection() {
+interface GuestProviderPreviewSectionProps {
+  showSamples?: boolean;
+}
+
+export function GuestProviderPreviewSection({ showSamples = true }: GuestProviderPreviewSectionProps) {
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -134,7 +138,8 @@ export function GuestProviderPreviewSection() {
 
   return (
     <div className="space-y-4">
-      {/* Sample Services Preview */}
+      {/* Sample Services Preview (Guest mode only) */}
+      {showSamples && (
       <section aria-label="Sample services preview" className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -186,8 +191,8 @@ export function GuestProviderPreviewSection() {
                     {item.viewCount} views
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <KeyRound size={14} />
-                    {item.unlockCount} unlocks
+                    <CalendarCheck size={14} />
+                    {item.unlockCount} bookings
                   </span>
                 </div>
               </div>
@@ -195,19 +200,20 @@ export function GuestProviderPreviewSection() {
           ))}
         </div>
       </section>
+      )}
 
-      {/* Redesigned 3-Step Visual Journey Card: Start earning with Raahi */}
+      {/* 3-Step Visual How It Works Card */}
       <section
-        aria-labelledby="start-earning-heading"
+        aria-labelledby="how-it-works-heading"
         className="rounded-[18px] bg-[var(--rahi-surface-elevated)] p-4 shadow-[var(--rahi-shadow-card)]"
       >
         <div>
           <h2
-            id="start-earning-heading"
+            id="how-it-works-heading"
             style={{ fontFamily: 'var(--rahi-font-heading)' }}
             className="text-[22px] leading-[28px] font-semibold tracking-[-0.015em] text-[var(--rahi-fg)]"
           >
-            Start earning with Raahi
+            How it works
           </h2>
           <p className="mt-1 text-[14px] leading-[20px] font-normal text-[var(--rahi-fg-muted)]">
             Get started in 3 simple steps.
@@ -287,7 +293,8 @@ export function GuestProviderPreviewSection() {
             whileTap={disableMotion ? undefined : { scale: 0.985 }}
             transition={{ duration: 0.12 }}
             onClick={handleStartListing}
-            className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-[var(--rahi-action-primary)] px-5 text-[16px] font-semibold text-white transition-colors hover:bg-[var(--rahi-action-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rahi-focus-ring)] cursor-pointer"
+            style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+            className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-[#1E3A8A] px-5 text-[16px] font-semibold text-white transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rahi-focus-ring)] cursor-pointer"
           >
             Start Listing
           </motion.button>

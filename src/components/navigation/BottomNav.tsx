@@ -18,6 +18,7 @@ import { useVoiceStore } from '@/stores/useVoiceStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { isFigmaExportActive } from '@/stores/exportSupport';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
+import { GradientIcon } from '@/components/ui/GradientIcon';
 import { RaahiAIAssistantButton } from './RaahiAIAssistantButton';
 import { cn } from '@/utils/cn';
 import type { ServiceCategory } from '@/types/domain';
@@ -47,6 +48,7 @@ export function BottomNav({
   const activeCategory = useDiscoveryStore((s) => s.activeCategory);
   const setActiveCategory = useDiscoveryStore((s) => s.setActiveCategory);
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
+  const providerNavVariant = 'primary' as const;
   const sysReduced = useReducedMotion();
   const disableMotion = Boolean(reducedMotion || sysReduced || isFigmaExportActive());
 
@@ -90,8 +92,8 @@ export function BottomNav({
           className,
         )}
       >
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
-          {/* Left Standalone 52px White Circular Lottie AI Assistant Button */}
+        <div className="mx-auto flex max-w-md items-center justify-center gap-2">
+          {/* Left Standalone 48px Minimal Robot Face AI Assistant Button */}
           <RaahiAIAssistantButton
             onClick={openVoice}
             isVisible={isVisible}
@@ -102,7 +104,7 @@ export function BottomNav({
           <div
             role="tablist"
             aria-label="Primary services"
-            className="pointer-events-auto flex flex-1 max-w-[292px] items-center rounded-full bg-white/88 p-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.11),0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-md dark:bg-[#1E293B]/90 dark:shadow-[0_12px_30px_rgba(2,6,23,0.45),0_2px_8px_rgba(2,6,23,0.3)]"
+            className="pointer-events-auto flex h-[54px] min-h-[54px] flex-1 max-w-[316px] items-center gap-1 rounded-full bg-white/90 p-[5px] shadow-[0_10px_28px_rgba(15,23,42,0.11),0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-md dark:bg-[#1E293B]/92 dark:shadow-[0_12px_30px_rgba(2,6,23,0.45),0_2px_8px_rgba(2,6,23,0.3)]"
           >
             {customerServices.map((item) => {
               const Icon = item.icon;
@@ -115,7 +117,7 @@ export function BottomNav({
                   aria-selected={isSelected}
                   onClick={() => onServiceClick(item.id, item.to)}
                   className={cn(
-                    'relative z-10 flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors duration-200 cursor-pointer',
+                    'relative z-10 flex h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 cursor-pointer',
                     isSelected
                       ? 'text-white'
                       : 'text-[#111827] hover:text-[var(--rahi-royal-sapphire)] dark:text-[#E2E8F0] dark:hover:text-white',
@@ -133,13 +135,13 @@ export function BottomNav({
                           ? { duration: 0 }
                           : { type: 'spring', stiffness: 380, damping: 32 }
                       }
-                      style={{ backgroundColor: SERVICE_THEMES[item.id].primaryHex }}
+                      style={{ backgroundImage: SERVICE_THEMES[item.id].gradientCss }}
                       aria-hidden="true"
                       className="absolute inset-0 -z-10 rounded-full shadow-[0_2px_6px_rgba(15,23,42,0.16)]"
                     />
                   )}
-                  <Icon className="h-[18px] w-[18px] shrink-0" weight={isSelected ? 'fill' : 'regular'} />
-                  <span className="leading-none">{item.label}</span>
+                  <Icon className="h-[20px] w-[20px] shrink-0" weight={isSelected ? 'fill' : 'regular'} />
+                  <span className="whitespace-nowrap leading-none">{item.label}</span>
                 </button>
               );
             })}
@@ -195,17 +197,27 @@ export function BottomNav({
                 className={cn(
                   'relative z-10 flex min-h-[46px] min-w-[46px] items-center justify-center rounded-full transition-transform duration-200 active:scale-90',
                   isCenterAdd
-                    ? 'h-[48px] w-[48px] bg-[#1E3A8A] text-white shadow-[0_6px_16px_rgba(30,58,138,0.28)]'
+                    ? 'h-[48px] w-[48px] bg-[var(--raahi-primary)] [background-image:var(--raahi-primary-gradient)] text-white shadow-[0_6px_16px_rgba(30,58,138,0.22)]'
                     : isSelected
-                      ? 'text-[#1E3A8A] dark:text-[#60A5FA]'
-                      : 'text-[#64748B] hover:text-[#1E3A8A] dark:text-[#94A3B8]',
+                      ? 'text-[var(--raahi-primary)] dark:text-[#60A5FA]'
+                      : 'text-[#64748B] hover:text-[var(--raahi-primary)] dark:text-[#94A3B8]',
                 )}
               >
                 <span className="relative flex items-center justify-center">
-                  <Icon
-                    className={isCenterAdd ? 'h-6 w-6' : 'h-[24px] w-[24px]'}
-                    weight={isCenterAdd ? 'bold' : isSelected ? 'fill' : 'regular'}
-                  />
+                  {!isCenterAdd && isSelected ? (
+                    <GradientIcon
+                      icon={Icon}
+                      variant={providerNavVariant}
+                      mode="fill"
+                      weight="fill"
+                      className="h-[24px] w-[24px]"
+                    />
+                  ) : (
+                    <Icon
+                      className={isCenterAdd ? 'h-6 w-6' : 'h-[24px] w-[24px]'}
+                      weight={isCenterAdd ? 'bold' : isSelected ? 'fill' : 'regular'}
+                    />
+                  )}
                   {Boolean(item.badge && item.badge > 0) && (
                     <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white ring-1 ring-white">
                       {item.badge}

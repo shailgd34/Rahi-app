@@ -65,9 +65,14 @@ export function MobileAppShell() {
     location.pathname === '/app/food' ||
     location.pathname === '/app/ride' ||
     location.pathname === '/app/stay';
+  const isBookingDetailRoute = /^\/app\/bookings\/[^/]+$/.test(location.pathname);
   const isFullBleedTop =
     isSplash ||
     isDiscoveryHome;
+  const isFullBleedBottom =
+    isFullBleedTop ||
+    isBookingDetailRoute ||
+    location.pathname.startsWith('/app/checkout/');
   const statusBarTone: 'light' | 'dark' = isFullBleedTop ? 'light' : 'dark';
 
   const handleRoleSwitch = async (targetRole: 'customer' | 'provider') => {
@@ -116,7 +121,8 @@ export function MobileAppShell() {
             showStatusBar={showExportChrome}
             showHomeIndicator={showExportChrome}
             statusBarTone={statusBarTone}
-            overlayChrome={isFullBleedTop}
+            overlayChrome={isFullBleedTop || isBookingDetailRoute}
+            overlayHomeIndicator={isFullBleedBottom}
             portalRef={setPortalEl}
           >
             <Outlet />
@@ -159,7 +165,8 @@ export function MobileAppShell() {
           showStatusBar={true}
           showHomeIndicator={true}
           statusBarTone={statusBarTone}
-          overlayChrome={isFullBleedTop}
+          overlayChrome={isFullBleedTop || isBookingDetailRoute}
+          overlayHomeIndicator={isFullBleedBottom}
           portalRef={setPortalEl}
           scale={scale}
           className="z-10"

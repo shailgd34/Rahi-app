@@ -301,7 +301,7 @@ export function ScreenBoardPage() {
               RAHI — Complete Mobile Application UI
             </h1>
             <p className="mt-2 text-lg text-slate-600">
-              A Helping Hand · End-to-end multilingual marketplace across Food, Ride, Stay, Provider Verification, and Operations
+              Share. Connect. Care. · End-to-end multilingual marketplace across Food, Ride, Stay, Provider Verification, and Operations
             </p>
           </header>
 

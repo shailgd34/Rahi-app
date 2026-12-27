@@ -59,6 +59,12 @@ export interface DatePickerProps {
   disablePast?: boolean;
   minDate?: string;
   maxDate?: string;
+  /** Date format string shown in trigger (e.g. 'dd/MM/yyyy') */
+  displayFormat?: string;
+  /** Show Today/Tomorrow shortcuts in modal header */
+  showShortcuts?: boolean;
+  /** Optional explicit [minYear, maxYear] range for year picker */
+  yearRange?: [number, number];
   /** Optional list of YYYY-MM-DD dates with active listings (subtle availability dot) */
   availableDates?: string[];
   /** Optional list of YYYY-MM-DD dates explicitly unavailable */
@@ -93,6 +99,9 @@ export function DatePicker({
   disablePast = true,
   minDate,
   maxDate,
+  displayFormat = 'dd MMM yyyy',
+  showShortcuts = true,
+  yearRange,
   availableDates,
   unavailableDates,
   allowClear = false,
@@ -216,13 +225,13 @@ export function DatePicker({
   const displayTriggerText = parsedConfirmed
     ? mode === 'range' && parsedConfirmedEnd && !isSameDay(parsedConfirmed, parsedConfirmedEnd)
       ? `${format(parsedConfirmed, 'dd MMM')} – ${format(parsedConfirmedEnd, 'dd MMM yyyy')}`
-      : format(parsedConfirmed, 'dd MMM yyyy')
+      : format(parsedConfirmed, displayFormat)
     : placeholder;
 
   const formattedDraftTile = draftStartDate
     ? mode === 'range' && draftEndDate && !isSameDay(draftStartDate, draftEndDate)
       ? `${format(draftStartDate, 'dd MMM')} – ${format(draftEndDate, 'dd MMM yyyy')}`
-      : format(draftStartDate, 'EEE, dd MMM yyyy')
+      : format(draftStartDate, displayFormat === 'dd/MM/yyyy' ? 'dd/MM/yyyy' : 'EEE, dd MMM yyyy')
     : 'No date selected';
 
   const canGoPrevMonth =
@@ -230,9 +239,17 @@ export function DatePicker({
     isAfter(startOfMonth(viewMonth), startOfMonth(minBound));
 
   const yearOptions = useMemo(() => {
+    if (yearRange) {
+      const [minY, maxY] = yearRange;
+      const list: number[] = [];
+      for (let y = maxY; y >= minY; y -= 1) {
+        list.push(y);
+      }
+      return list;
+    }
     const baseYear = today.getFullYear();
     return [baseYear, baseYear + 1, baseYear + 2];
-  }, [today]);
+  }, [today, yearRange]);
 
   return (
     <div className="flex flex-col gap-1.5 w-full">
@@ -362,42 +379,44 @@ export function DatePicker({
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isDateDisabled(today)}
-                          onClick={() => handleShortcut(today)}
-                          style={
-                            draftStartDate && isSameDay(draftStartDate, today)
-                              ? { backgroundColor: `${resolvedAccent}18`, color: resolvedAccent }
-                              : undefined
-                          }
-                          className={cn(
-                            'inline-flex min-h-[38px] items-center rounded-[10px] px-3 text-[14px] font-semibold transition-colors active:scale-95 cursor-pointer',
-                            !(draftStartDate && isSameDay(draftStartDate, today)) &&
-                              'bg-[#F5F6F8] text-[#111827] hover:bg-[#EBEEF3] dark:bg-[#0F172A] dark:text-[#F8FAFC]',
-                          )}
-                        >
-                          Today
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isDateDisabled(tomorrow)}
-                          onClick={() => handleShortcut(tomorrow)}
-                          style={
-                            draftStartDate && isSameDay(draftStartDate, tomorrow)
-                              ? { backgroundColor: `${resolvedAccent}18`, color: resolvedAccent }
-                              : undefined
-                          }
-                          className={cn(
-                            'inline-flex min-h-[38px] items-center rounded-[10px] px-3 text-[14px] font-semibold transition-colors active:scale-95 cursor-pointer',
-                            !(draftStartDate && isSameDay(draftStartDate, tomorrow)) &&
-                              'bg-[#F5F6F8] text-[#111827] hover:bg-[#EBEEF3] dark:bg-[#0F172A] dark:text-[#F8FAFC]',
-                          )}
-                        >
-                          Tomorrow
-                        </button>
-                      </div>
+                      {showShortcuts && (
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isDateDisabled(today)}
+                            onClick={() => handleShortcut(today)}
+                            style={
+                              draftStartDate && isSameDay(draftStartDate, today)
+                                ? { backgroundColor: `${resolvedAccent}18`, color: resolvedAccent }
+                                : undefined
+                            }
+                            className={cn(
+                              'inline-flex min-h-[38px] items-center rounded-[10px] px-3 text-[14px] font-semibold transition-colors active:scale-95 cursor-pointer',
+                              !(draftStartDate && isSameDay(draftStartDate, today)) &&
+                                'bg-[#F5F6F8] text-[#111827] hover:bg-[#EBEEF3] dark:bg-[#0F172A] dark:text-[#F8FAFC]',
+                            )}
+                          >
+                            Today
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDateDisabled(tomorrow)}
+                            onClick={() => handleShortcut(tomorrow)}
+                            style={
+                              draftStartDate && isSameDay(draftStartDate, tomorrow)
+                                ? { backgroundColor: `${resolvedAccent}18`, color: resolvedAccent }
+                                : undefined
+                            }
+                            className={cn(
+                              'inline-flex min-h-[38px] items-center rounded-[10px] px-3 text-[14px] font-semibold transition-colors active:scale-95 cursor-pointer',
+                              !(draftStartDate && isSameDay(draftStartDate, tomorrow)) &&
+                                'bg-[#F5F6F8] text-[#111827] hover:bg-[#EBEEF3] dark:bg-[#0F172A] dark:text-[#F8FAFC]',
+                            )}
+                          >
+                            Tomorrow
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Month & Year Navigation Bar */}
@@ -443,7 +462,7 @@ export function DatePicker({
                     {/* Month & Year Quick Selector OR 7-Column Calendar Grid */}
                     {monthPickerOpen ? (
                       <div className="space-y-4 rounded-[16px] bg-[#F8FAFC] p-3.5 dark:bg-[#0F172A]">
-                        <div className="flex gap-2">
+                        <div className="grid max-h-[132px] grid-cols-4 gap-2 overflow-y-auto pr-0.5">
                           {yearOptions.map((yr) => {
                             const activeYr = viewMonth.getFullYear() === yr;
                             return (

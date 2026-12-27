@@ -856,14 +856,14 @@ export function AdminProviderDetailPage() {
             label: 'Paid detail unlocks',
             value: detail.metrics.paidDetailUnlocks,
             icon: KeyRound,
-            iconColorClass: 'text-[#7C3AED] dark:text-violet-400',
+            iconColorClass: 'text-[#4C1D95] dark:text-violet-400',
           },
           {
             id: 'connections',
             label: 'Customer connections',
             value: detail.metrics.customerConnections,
             icon: UserPlus,
-            iconColorClass: 'text-[#DB2777] dark:text-pink-400',
+            iconColorClass: 'text-[#BE185D] dark:text-rose-400',
           },
           {
             id: 'rating',
@@ -921,6 +921,44 @@ export function AdminProviderDetailPage() {
                       : `${provider.city}, India (exact address restricted for role)`}
                   </p>
                 </div>
+                {provider.foodEstablishments && provider.foodEstablishments.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <p className="text-[12.5px] text-[#64748B]">
+                      Food establishments ({provider.foodEstablishments.length})
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {provider.foodEstablishments.map((est) => (
+                        <span
+                          key={est.id}
+                          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12.5px] font-medium text-[#0F172A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <Store size={12.5} className="text-[#1E3A8A] dark:text-blue-400" />
+                          <span>{est.name}</span>
+                          <span className="font-mono text-[11px] text-[#64748B]">({est.id})</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {provider.stayProperties && provider.stayProperties.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <p className="text-[12.5px] text-[#64748B]">
+                      Stay properties ({provider.stayProperties.length})
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {provider.stayProperties.map((prop) => (
+                        <span
+                          key={prop.id}
+                          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#FECDD3] bg-[#FFF1F2] px-2.5 py-1 text-[12.5px] font-medium text-[#9D174D] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200"
+                        >
+                          <Store size={12.5} />
+                          <span>{prop.name}</span>
+                          <span className="font-mono text-[11px] opacity-75">({prop.id})</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </AdminSectionCard>
 
@@ -1131,7 +1169,7 @@ export function AdminProviderDetailPage() {
                         <td className="py-3 pr-4">
                           <div className="flex items-center gap-3">
                             <img
-                              src={l.images[0] || '/assets/2148821544.jpg'}
+                              src={l.images[0] || '/assets/food/special-thali.webp'}
                               alt={l.title}
                               className="h-10 w-12 shrink-0 rounded-[8px] bg-slate-100 object-cover dark:bg-slate-800"
                             />
@@ -1185,8 +1223,8 @@ export function AdminProviderDetailPage() {
 
       {tab === 'unlocks' && (
         <AdminSectionCard
-          title="Paid detail unlock history"
-          subtitle="Customers who paid ₹9 to unlock contact details. Does not imply a completed booking."
+          title="Provider booking history"
+          subtitle="Customer bookings placed for this provider's listings."
         >
           {detail.unlockHistory.length === 0 ? (
             <AdminEmptyState
@@ -1482,9 +1520,9 @@ export function AdminProviderDetailPage() {
               </p>
             </div>
             <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
-              <p className="text-[13px] text-[#64748B]">Listing fees paid to Raahi</p>
-              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
-                {formatInr(detail.walletAndFinance.listingFeePaymentsMinor)}
+              <p className="text-[13px] text-[#64748B]">Listing publishing fee</p>
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[#15803D] dark:text-emerald-400">
+                Free (₹0)
               </p>
             </div>
             <div className="rounded-[8px] bg-[#F8FAFC] p-4 dark:bg-slate-800/60">
@@ -1502,8 +1540,8 @@ export function AdminProviderDetailPage() {
           </div>
 
           <AdminSectionCard
-            title="Provider payouts & Raahi fee ledger"
-            subtitle="Raahi platform earnings come from ₹9 Get Details unlocks and listing plans—not from provider service prices settled directly with customers."
+            title="Provider payouts & Raahi commission ledger"
+            subtitle="Raahi collects commission on confirmed customer bookings and settles base earnings to verified providers."
           >
             {detail.walletAndFinance.transactions.length === 0 &&
             detail.walletAndFinance.payouts.length === 0 ? (

@@ -50,7 +50,7 @@ import {
   type ThreeDotMenuItem,
 } from './AdminSharedComponents';
 
-type UnlockTab = 'unlocks' | 'connections' | 'disputes';
+type UnlockTab = 'unlocks' | 'settlements' | 'connections' | 'disputes';
 
 export function AdminUnlocksPage() {
   const navigate = useNavigate();
@@ -83,6 +83,11 @@ export function AdminUnlocksPage() {
   const data = useMemo(() => {
     void tick;
     return adminPortalService.listUnlocksAndConnections(session);
+  }, [session, tick]);
+
+  const bookingsOverview = useMemo(() => {
+    void tick;
+    return adminPortalService.listAllBookingsAndSettlements(session);
   }, [session, tick]);
 
   const customerOptions = useMemo(() => {
@@ -137,10 +142,22 @@ export function AdminUnlocksPage() {
   const summaryItems = [
     {
       id: 'paid-unlocks',
-      label: 'Paid unlocks',
-      value: data.summary.paidUnlocks,
+      label: 'Total bookings',
+      value: bookingsOverview.summary.totalBookings,
       icon: KeyRound,
       iconColorClass: 'text-[#1E3A8A] dark:text-blue-400',
+      active: tab === 'unlocks' && filters.paymentStatus === 'all',
+      onClick: () => {
+        setTab('unlocks');
+        setFilters({ ...filters, paymentStatus: 'all' });
+      },
+    },
+    {
+      id: 'gross-booking-value',
+      label: 'Gross booking value',
+      value: formatInr(bookingsOverview.summary.grossBookingValueMinor),
+      icon: IndianRupee,
+      iconColorClass: 'text-[#7C3AED] dark:text-violet-400',
       active: tab === 'unlocks' && filters.paymentStatus === 'succeeded',
       onClick: () => {
         setTab('unlocks');
@@ -148,29 +165,20 @@ export function AdminUnlocksPage() {
       },
     },
     {
-      id: 'connections',
-      label: 'Customer connections',
-      value: data.summary.customerConnections,
-      icon: UserPlus,
-      iconColorClass: 'text-[#7C3AED] dark:text-violet-400',
-      active: tab === 'connections',
-      onClick: () => setTab('connections'),
-    },
-    {
       id: 'revenue',
-      label: 'Unlock revenue',
-      value: formatInr(data.summary.unlockRevenueMinor),
+      label: 'Commission revenue',
+      value: formatInr(bookingsOverview.summary.commissionRevenueMinor),
       icon: IndianRupee,
       iconColorClass: 'text-[#15803D] dark:text-emerald-400',
     },
     {
-      id: 'disputes',
-      label: 'Open disputes',
-      value: data.summary.openDisputes,
-      icon: ShieldAlert,
+      id: 'settlements',
+      label: 'Pending settlements',
+      value: formatInr(bookingsOverview.summary.pendingSettlementsMinor),
+      icon: CreditCard,
       iconColorClass: 'text-[#D97706] dark:text-amber-300',
-      active: tab === 'disputes',
-      onClick: () => setTab('disputes'),
+      active: tab === 'settlements',
+      onClick: () => setTab('settlements'),
     },
   ];
 
@@ -178,7 +186,7 @@ export function AdminUnlocksPage() {
   const unlockColumns: AdminColumn<UnlockRow>[] = [
     {
       id: 'unlock',
-      header: 'Unlock',
+      header: 'Booking',
       sortValue: (u) => new Date(u.createdAt).getTime(),
       csvValue: (u) => `${u.receiptNumber} (${formatDateShort(u.createdAt)})`,
       cell: (u) => (
@@ -246,7 +254,7 @@ export function AdminUnlocksPage() {
     },
     {
       id: 'fee',
-      header: 'Unlock fee',
+      header: 'Commission',
       align: 'right',
       sortValue: (u) => u.unlockFeeMinor,
       csvValue: (u) => Math.round(u.unlockFeeMinor / 100),
@@ -587,10 +595,10 @@ export function AdminUnlocksPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-[24px] font-semibold tracking-tight text-[#0F172A] dark:text-slate-100">
-          Unlocks &amp; Connections
+          Bookings &amp; Settlements
         </h1>
         <p className="mt-0.5 text-[14px] font-normal text-[#64748B] dark:text-slate-400">
-          Manage paid unlocks and customer connections.
+          Manage customer bookings, commissions, OTP/QR verifications, and provider settlements.
         </p>
       </div>
 
@@ -600,7 +608,8 @@ export function AdminUnlocksPage() {
         activeTab={tab}
         onChange={(next) => setTab(next as UnlockTab)}
         tabs={[
-          { id: 'unlocks', label: 'Unlock history', icon: KeyRound },
+          { id: 'unlocks', label: 'Bookings', icon: KeyRound },
+          { id: 'settlements', label: 'Settlements', icon: CreditCard },
           { id: 'connections', label: 'Connections', icon: UserPlus },
           { id: 'disputes', label: 'Disputes', icon: ShieldAlert },
         ]}
@@ -610,7 +619,7 @@ export function AdminUnlocksPage() {
         <AdminDataTable
           rows={filteredUnlocks}
           columns={unlockColumns}
-          searchPlaceholder="Search unlocks..."
+          searchPlaceholder="Search bookings..."
           searchFilter={(u, q) =>
             u.receiptNumber.toLowerCase().includes(q) ||
             u.id.toLowerCase().includes(q) ||
@@ -634,11 +643,103 @@ export function AdminUnlocksPage() {
           defaultHiddenColumns={['category']}
           defaultSortColId="unlock"
           defaultSortDir="desc"
-          exportFilename="rahi-unlock-history.csv"
+          exportFilename="rahi-bookings-history.csv"
           canExport={canExport}
-          emptyTitle="No unlock records found"
-          emptyDescription="Adjust filters or search terms to review customer detail unlocks."
+          emptyTitle="No bookings found"
+          emptyDescription="Adjust filters or search terms to review customer bookings."
           onRowClick={(u) => navigate(`/admin/unlocks/${u.id}`)}
+        />
+      )}
+
+      {tab === 'settlements' && (
+        <AdminDataTable
+          rows={bookingsOverview.settlements}
+          columns={[
+            {
+              id: 'code',
+              header: 'Booking',
+              sortValue: (s) => s.bookingCode,
+              cell: (s) => (
+                <div>
+                  <p className="font-mono text-[13px] font-semibold text-[#0F172A] dark:text-slate-100">
+                    {s.bookingCode}
+                  </p>
+                  <p className="text-[12px] text-[#64748B]">{formatDateShort(s.createdAt)}</p>
+                </div>
+              ),
+            },
+            {
+              id: 'service',
+              header: 'Service & Provider',
+              sortValue: (s) => s.listingTitle,
+              cell: (s) => (
+                <div>
+                  <p className="text-[14px] font-medium text-[#0F172A] dark:text-slate-100">
+                    {s.listingTitle}
+                  </p>
+                  <p className="text-[12px] text-[#64748B]">{s.providerName}</p>
+                </div>
+              ),
+            },
+            {
+              id: 'paid',
+              header: 'Customer Paid',
+              align: 'right',
+              sortValue: (s) => s.customerPaidMinor,
+              cell: (s) => <span className="tabular-nums text-[14px]">{formatInr(s.customerPaidMinor)}</span>,
+            },
+            {
+              id: 'commission',
+              header: 'Commission',
+              align: 'right',
+              sortValue: (s) => s.commissionMinor,
+              cell: (s) => <span className="tabular-nums text-[14px] text-[#1E3A8A]">{formatInr(s.commissionMinor)}</span>,
+            },
+            {
+              id: 'net',
+              header: 'Provider Net',
+              align: 'right',
+              sortValue: (s) => s.netEarningMinor,
+              cell: (s) => <span className="tabular-nums text-[14px] font-semibold text-[#15803D]">{formatInr(s.netEarningMinor)}</span>,
+            },
+            {
+              id: 'status',
+              header: 'Status',
+              sortValue: (s) => s.status,
+              cell: (s) => <AdminStatusPill status={s.status} />,
+            },
+            {
+              id: 'actions',
+              header: 'Actions',
+              align: 'right',
+              cell: (s) =>
+                s.status === 'pending' && canEdit ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      adminPortalService.releaseSettlementAdmin(session, s.bookingId);
+                      setTick((t) => t + 1);
+                    }}
+                  >
+                    Release settlement
+                  </Button>
+                ) : (
+                  <span className="text-[12.5px] text-[#64748B] capitalize">{s.status}</span>
+                ),
+            },
+          ]}
+          searchPlaceholder="Search settlements..."
+          searchFilter={(s, q) =>
+            s.bookingCode.toLowerCase().includes(q) ||
+            s.listingTitle.toLowerCase().includes(q) ||
+            s.providerName.toLowerCase().includes(q)
+          }
+          exportFilename="rahi-provider-settlements.csv"
+          canExport={canExport}
+          emptyTitle="No settlement records"
+          emptyDescription="Provider settlements appear here as bookings are created."
         />
       )}
 
@@ -1153,8 +1254,7 @@ export function AdminUnlockDetailPage() {
       <div className="flex items-center gap-2 rounded-[8px] bg-[#F8FAFC] px-3.5 py-2.5 text-[12.5px] text-[#475567] dark:bg-slate-900/70 dark:text-slate-300">
         <Info size={14} strokeWidth={1.7} className="shrink-0 text-[#1E3A8A] dark:text-blue-400" />
         <span>
-          Raahi earns only from the paid Get Details fee ({formatInr(unlock.unlockFeeMinor)}). A
-          paid unlock does not represent a confirmed connection or completed booking.
+          Raahi collects {formatInr(unlock.unlockFeeMinor)} platform commission on this booking while the base service amount is settled with the provider after verification.
         </span>
       </div>
 
@@ -1242,7 +1342,7 @@ export function AdminUnlockDetailPage() {
         open={refundOpen}
         onOpenChange={setRefundOpen}
         title="Confirm unlock fee refund"
-        description="Issues a full refund for this Get Details transaction, updates net platform earnings, and records an immutable finance audit entry."
+        description="Issues a full refund for this booking payment, updates net commission revenue, reverses pending settlement, and records an audit entry."
         summaryRows={[
           { label: 'Receipt ID', value: unlock.receiptNumber },
           { label: 'Paid amount', value: formatInr(unlock.unlockFeeMinor) },

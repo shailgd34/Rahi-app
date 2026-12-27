@@ -94,7 +94,19 @@ export const rideListingSchema = z.object({
 
 export const stayListingSchema = z.object({
   title: z.string().trim().min(5, 'Add property headline').max(90),
-  propertyType: z.enum(['private_room', 'shared_room', 'studio', '1bhk', '2bhk', 'pg']),
+  propertyType: z.enum([
+    'private_room',
+    'entire_home',
+    'homestay',
+    'hotel',
+    'hostel',
+    'guest_house',
+    'shared_room',
+    'studio',
+    '1bhk',
+    '2bhk',
+    'pg',
+  ]),
   billingPeriod: z.enum(['night', 'month']),
   priceInRupees: z.coerce.number().min(200, 'Minimum ₹200').max(200000),
   depositInRupees: z.coerce.number().min(0).max(500000),

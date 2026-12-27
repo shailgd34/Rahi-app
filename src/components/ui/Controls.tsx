@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 import * as SelectPrimitive from '@radix-ui/react-select';
@@ -168,37 +169,62 @@ export function SelectField({
   onValueChange,
   options,
   placeholder = 'Select…',
+  error,
 }: {
   label?: string;
   value: string;
   onValueChange: (val: string) => void;
   options: Array<{ value: string; label: string }>;
   placeholder?: string;
+  error?: string;
 }) {
   const { portalContainer } = useMobileFrame();
+  const triggerId = useId();
 
   return (
-    <div className="flex flex-col gap-2 w-full">
-      {label && <span className="type-label text-[var(--rahi-fg)]">{label}</span>}
+    <div className="flex flex-col gap-1.5 w-full">
+      {label && (
+        <label htmlFor={triggerId} className="type-label text-[var(--rahi-fg)]">
+          {label}
+        </label>
+      )}
       <SelectPrimitive.Root value={value} onValueChange={onValueChange}>
-        <SelectPrimitive.Trigger className="inline-flex min-h-[54px] w-full items-center justify-between rounded-[12px] border-[1.5px] border-[var(--rahi-input-border)] bg-[var(--rahi-surface-elevated)] px-4 py-3 text-[16px] leading-[24px] font-medium text-[var(--rahi-fg)] hover:border-[var(--rahi-input-border-hover)] focus:border-[var(--rahi-input-border-focus)] focus:outline-none cursor-pointer">
-          <SelectPrimitive.Value placeholder={placeholder} />
-          <SelectPrimitive.Icon>
-            <CaretDown className="h-5 w-5 text-[var(--rahi-fg-muted)]" />
+        <SelectPrimitive.Trigger
+          id={triggerId}
+          aria-invalid={Boolean(error) || undefined}
+          className={cn(
+            'inline-flex min-h-[48px] w-full items-center justify-between gap-2 rounded-[12px] border-[1.5px] bg-white px-3.5 py-2.5 text-left text-[16px] leading-[24px] font-normal text-[var(--rahi-fg)] focus:outline-none cursor-pointer dark:bg-[var(--rahi-surface-elevated)]',
+            error
+              ? 'border-[var(--rahi-error)]'
+              : 'border-[var(--rahi-input-border)] hover:border-[var(--rahi-input-border-hover)] focus:border-[#1E3A8A]',
+          )}
+        >
+          <span className="truncate">
+            <SelectPrimitive.Value placeholder={placeholder} />
+          </span>
+          <SelectPrimitive.Icon className="shrink-0">
+            <CaretDown className="h-4.5 w-4.5 text-[var(--rahi-fg-muted)]" />
           </SelectPrimitive.Icon>
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal container={portalContainer ?? undefined}>
-          <SelectPrimitive.Content className="z-50 overflow-hidden rounded-[12px] border-[1.5px] border-[var(--rahi-input-border)] bg-[var(--rahi-surface-elevated)] shadow-[var(--rahi-shadow-md)]">
-            <SelectPrimitive.Viewport className="p-1.5">
+          <SelectPrimitive.Content
+            position="popper"
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+            className="z-[70] w-[var(--radix-select-trigger-width)] max-h-[min(280px,var(--radix-select-content-available-height))] overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900"
+          >
+            <SelectPrimitive.Viewport className="p-1.5 max-h-[268px] overflow-y-auto">
               {options.map((opt) => (
                 <SelectPrimitive.Item
                   key={opt.value}
                   value={opt.value}
-                  className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg px-3.5 py-2.5 text-[16px] font-medium text-[var(--rahi-fg)] outline-none data-[highlighted]:bg-[var(--rahi-surface-alt)]"
+                  className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-[8px] px-3 py-2 text-[15px] font-normal text-[#0F172A] outline-none data-[highlighted]:bg-[#EFF6FF] data-[highlighted]:text-[#1E3A8A] data-[state=checked]:bg-[#EFF6FF] data-[state=checked]:font-semibold data-[state=checked]:text-[#1E3A8A] dark:text-slate-100 dark:data-[highlighted]:bg-blue-950/60"
                 >
                   <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
-                  <SelectPrimitive.ItemIndicator>
-                    <Check className="h-5 w-5 text-[var(--rahi-action-primary)]" />
+                  <SelectPrimitive.ItemIndicator className="shrink-0">
+                    <Check className="h-4.5 w-4.5 text-[#1E3A8A] dark:text-blue-400" weight="bold" />
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}
@@ -206,6 +232,11 @@ export function SelectField({
           </SelectPrimitive.Content>
         </SelectPrimitive.Portal>
       </SelectPrimitive.Root>
+      {error && (
+        <p role="alert" className="type-helper font-medium text-[var(--rahi-error-fg)]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

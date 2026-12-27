@@ -350,7 +350,7 @@ export function AdminLoginPage() {
             type="submit"
             fullWidth
             loading={loading}
-            className="h-[50px] min-h-[50px] rounded-[8px] bg-[#1E3A8A] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#172E6E]"
+            className="h-[50px] min-h-[50px] rounded-[8px] text-[15px] font-semibold"
           >
             Sign in
           </Button>

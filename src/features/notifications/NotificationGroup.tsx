@@ -23,14 +23,14 @@ export function NotificationGroup({
   if (items.length === 0) return null;
 
   return (
-    <section aria-label={title} className="bg-white pt-4">
-      <div className="flex items-center justify-between gap-2 px-4 pb-1">
-        <h2 className="text-[14px] leading-[20px] font-bold text-[#475569]">
+    <section aria-label={title} className="bg-[var(--rahi-surface-elevated)] pt-3">
+      <div className="flex items-center justify-between gap-2 px-4 pb-1.5">
+        <h2 className="text-[13px] leading-[18px] font-semibold uppercase tracking-[0.04em] text-[var(--rahi-fg-muted)]">
           {title}
         </h2>
         {headerAction}
       </div>
-      <div className="space-y-0.5">
+      <div className="divide-y divide-[var(--rahi-divider)]">
         {items.map((item) => (
           <NotificationItem
             key={item.id}

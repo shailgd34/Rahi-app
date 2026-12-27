@@ -34,7 +34,7 @@ export function ProviderModeSwitchCard({
       aria-label="Provider Mode"
       onClick={handleToggle}
       className={cn(
-        'flex w-full items-center justify-between gap-3 rounded-[16px] bg-white p-4 text-left shadow-[var(--rahi-shadow-card)] transition-shadow duration-200 hover:shadow-[var(--rahi-shadow-md)] cursor-pointer',
+        'service-card flex w-full items-center justify-between gap-3 rounded-[16px] border border-[#E5E7EB] bg-white p-4 text-left dark:border-slate-800 dark:bg-slate-900 cursor-pointer',
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function ProviderModeSwitchCard({
           aria-hidden="true"
           className={cn(
             'flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-200',
-            isProviderMode ? 'bg-[#EFF6FF] text-[#1E3A8A]' : 'bg-[#F5F6F8] text-[#475569]',
+            isProviderMode ? 'bg-[#EEF2FF] text-[#1E3A8A]' : 'bg-[#F5F6F8] text-[#475569]',
           )}
         >
           <Store size={20} strokeWidth={1.85} />

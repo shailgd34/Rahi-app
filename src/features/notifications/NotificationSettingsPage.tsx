@@ -187,7 +187,7 @@ export function NotificationSettingsPage() {
               <button
                 type="button"
                 onClick={() => void handleRequestDevicePermission()}
-                className="inline-flex min-h-[40px] items-center rounded-[10px] bg-[#1E3A8A] px-3.5 text-[14px] font-semibold text-white hover:bg-[#172554] cursor-pointer"
+                className="inline-flex min-h-[40px] items-center rounded-[10px] bg-[#1E3A8A] px-3.5 text-[14px] font-semibold text-white hover:bg-[#1E40AF] cursor-pointer"
               >
                 Enable alerts
               </button>

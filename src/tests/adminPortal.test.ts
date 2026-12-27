@@ -243,10 +243,33 @@ describe('Raahi Admin Portal RBAC & Security Controls', () => {
         .status,
     ).toBe('approved');
 
-    // Service listing metrics strictly track Get Details & plan fees, not booking commission
+    // Service listing metrics strictly track commission & listing plan revenue (lst-food-1 ₹110 * 10% = 1100)
     const listingDetail = adminPortalService.getListingDetail(opsLogin.session, 'lst-food-1');
-    expect(listingDetail.metrics.getDetailsFeeMinor).toBe(900);
+    expect(listingDetail.metrics.getDetailsFeeMinor).toBe(1100);
     expect(listingDetail.metrics.platformEarningsMinor).toBeGreaterThan(0);
+
+    // Super Admin can configure commission rates and release settlements
+    const superStep1 = await adminPortalService.loginAdmin({
+      email: 'admin@rahi.in',
+      password: 'RahiAdmin@2026',
+    });
+    if (superStep1.status === 'two_factor_required') {
+      const sv = await adminPortalService.verifyTwoFactor({
+        adminId: superStep1.adminId,
+        code: '654321',
+        rememberMe: false,
+      });
+      adminPortalService.updateCommissionRuleAdmin(sv.session, 'food', {
+        percentage: 14,
+        activationDate: '2026-01-01',
+        status: 'active',
+      });
+      expect(mockDb.read().appSettings.commissionConfig.food.percentage).toBe(14);
+      adminPortalService.releaseSettlementAdmin(sv.session, 'bkg-food-1');
+      expect(() => adminPortalService.releaseSettlementAdmin(sv.session, 'bkg-food-1')).toThrow(
+        /ALREADY_SETTLED/i,
+      );
+    }
 
     adminPortalService.moderateProviderListing(
       opsLogin.session,

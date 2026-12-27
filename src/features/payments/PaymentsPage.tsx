@@ -45,7 +45,7 @@ export function PaymentsPage() {
               description="Receipts appear here whenever you unlock a contact or add wallet balance."
             />
           ) : (
-            <ul className="divide-y divide-[#E5E7EB] overflow-hidden rounded-[16px] bg-white shadow-[var(--rahi-shadow-card)]">
+            <ul className="divide-y divide-[#E5E7EB] overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
               {transactions.map((tx) => (
                 <li key={tx.id}>
                   <Link

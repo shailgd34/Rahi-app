@@ -23,12 +23,29 @@ class MockDatabase {
           const seedUserMap = new Map(INITIAL_MOCK_DATABASE.users.map((u) => [u.id, u]));
           parsed.users = parsed.users.map((u) => {
             const seedMatch = seedUserMap.get(u.id);
-            return seedMatch?.avatarUrl && !u.avatarUrl ? { ...u, avatarUrl: seedMatch.avatarUrl } : u;
+            if (!seedMatch) return u;
+            return {
+              ...u,
+              avatarUrl: u.avatarUrl || seedMatch.avatarUrl,
+              phoneVerified: u.phoneVerified ?? seedMatch.phoneVerified,
+              emailVerified: u.emailVerified ?? seedMatch.emailVerified,
+              providerOnboardingCompleted:
+                u.providerOnboardingCompleted ?? seedMatch.providerOnboardingCompleted,
+            };
           });
           const seedProviderMap = new Map(INITIAL_MOCK_DATABASE.providers.map((p) => [p.id, p]));
           parsed.providers = parsed.providers.map((p) => {
             const seedMatch = seedProviderMap.get(p.id);
-            return seedMatch?.avatarUrl && !p.avatarUrl ? { ...p, avatarUrl: seedMatch.avatarUrl } : p;
+            if (!seedMatch) return p;
+            return {
+              ...p,
+              avatarUrl: p.avatarUrl || seedMatch.avatarUrl,
+              identityMethod: p.identityMethod ?? seedMatch.identityMethod,
+              identityState: p.identityState ?? seedMatch.identityState,
+              identityConsentAccepted:
+                p.identityConsentAccepted ?? seedMatch.identityConsentAccepted,
+              hasPublishedService: p.hasPublishedService ?? seedMatch.hasPublishedService,
+            };
           });
           const seedListingMap = new Map(INITIAL_MOCK_DATABASE.listings.map((l) => [l.id, l]));
           parsed.listings = parsed.listings.map((l) => {
@@ -42,11 +59,28 @@ class MockDatabase {
                   priceMinor: seedMatch.priceMinor,
                   ...(seedMatch.category === 'food' && l.category === 'food'
                     ? {
+                        establishmentId: l.establishmentId ?? seedMatch.establishmentId,
+                        menuCategory: l.menuCategory ?? seedMatch.menuCategory,
+                        isAvailableToday: l.isAvailableToday ?? seedMatch.isAvailableToday ?? true,
+                        pickupPriceMinor: l.pickupPriceMinor ?? seedMatch.pickupPriceMinor,
+                        deliveryPriceMinor: l.deliveryPriceMinor ?? seedMatch.deliveryPriceMinor,
+                        deliveryRadiusKm: l.deliveryRadiusKm ?? seedMatch.deliveryRadiusKm,
+                        deliveryFrom: l.deliveryFrom ?? seedMatch.deliveryFrom,
+                        deliveryUntil: l.deliveryUntil ?? seedMatch.deliveryUntil,
+                        pickupInstructions: l.pickupInstructions ?? seedMatch.pickupInstructions,
                         portionSize: seedMatch.portionSize,
                         availableFrom: seedMatch.availableFrom,
                         availableUntil: seedMatch.availableUntil,
                         cuisine: seedMatch.cuisine,
                         dietary: seedMatch.dietary,
+                      }
+                    : {}),
+                  ...(seedMatch.category === 'ride' && l.category === 'ride'
+                    ? {
+                        origin: seedMatch.origin,
+                        destination: seedMatch.destination,
+                        routeStops: seedMatch.routeStops,
+                        dropoffPoints: seedMatch.dropoffPoints,
                       }
                     : {}),
                 }
@@ -57,8 +91,22 @@ class MockDatabase {
               parsed.listings.push(deepClone(seedListing));
             }
           }
-          if (parsed.appSettings && parsed.appSettings.contactUnlockFeeMinor === 3000) {
-            parsed.appSettings.contactUnlockFeeMinor = INITIAL_MOCK_DATABASE.appSettings.contactUnlockFeeMinor;
+          if (parsed.appSettings && !parsed.appSettings.commissionConfig) {
+            parsed.appSettings.commissionConfig = deepClone(
+              INITIAL_MOCK_DATABASE.appSettings.commissionConfig,
+            );
+          }
+          if (!parsed.foodEstablishments) {
+            parsed.foodEstablishments = deepClone(INITIAL_MOCK_DATABASE.foodEstablishments);
+          }
+          if (!parsed.stayProperties) {
+            parsed.stayProperties = deepClone(INITIAL_MOCK_DATABASE.stayProperties);
+          }
+          if (!parsed.bookings) {
+            parsed.bookings = deepClone(INITIAL_MOCK_DATABASE.bookings);
+          }
+          if (!parsed.settlements) {
+            parsed.settlements = deepClone(INITIAL_MOCK_DATABASE.settlements);
           }
           if (parsed.appSettings && !parsed.appSettings.listingPlansByCategory) {
             parsed.appSettings.listingPlansByCategory = deepClone(

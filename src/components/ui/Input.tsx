@@ -73,7 +73,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={error || helperText || success ? msgId : undefined}
             className={cn(
-              'w-full bg-transparent py-3 text-[16px] leading-[24px] font-medium text-[var(--rahi-fg)] placeholder:text-[16px] placeholder:font-normal placeholder:text-[var(--rahi-fg-subtle)] focus:outline-none disabled:cursor-not-allowed disabled:text-[var(--rahi-disabled-fg)]',
+              'w-full bg-transparent py-3 text-[16px] leading-[24px] font-normal text-[var(--rahi-fg)] placeholder:text-[16px] placeholder:font-normal placeholder:text-[var(--rahi-fg-subtle)] focus:outline-none disabled:cursor-not-allowed disabled:text-[var(--rahi-disabled-fg)] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
               className,
             )}
             {...props}
@@ -184,7 +184,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           type="search"
           value={value}
           className={cn(
-            'w-full bg-transparent py-2.5 text-[16px] leading-[24px] font-medium text-[var(--rahi-fg)] placeholder:text-[16px] placeholder:font-normal placeholder:text-[var(--rahi-fg-subtle)] focus:outline-none',
+            'w-full bg-transparent py-2.5 text-[16px] leading-[24px] font-normal text-[var(--rahi-fg)] placeholder:text-[16px] placeholder:font-normal placeholder:text-[var(--rahi-fg-subtle)] focus:outline-none',
             className,
           )}
           {...props}
@@ -232,7 +232,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error || helperText ? msgId : undefined}
           className={cn(
-            'min-h-[112px] w-full rounded-[12px] border-[1.5px] px-4 py-3 text-[16px] leading-[24px] font-medium text-[var(--rahi-fg)] placeholder:text-[16px] placeholder:font-normal placeholder:text-[var(--rahi-fg-subtle)] focus:outline-none transition-colors',
+            'min-h-[68px] w-full resize-none rounded-[12px] border-[1.5px] px-4 py-2.5 text-[16px] leading-[24px] font-normal text-[var(--rahi-fg)] placeholder:text-[16px] placeholder:font-normal placeholder:text-[var(--rahi-fg-subtle)] focus:outline-none transition-colors [field-sizing:content]',
             disabled
               ? 'bg-[var(--rahi-disabled-bg)] border-[var(--rahi-disabled-border)] text-[var(--rahi-disabled-fg)] cursor-not-allowed'
               : readOnly
@@ -267,10 +267,27 @@ interface OtpInputProps {
   onChange: (val: string) => void;
   error?: string;
   length?: number;
+  autoFocusFirst?: boolean;
+  idPrefix?: string;
 }
 
-export function OtpInput({ value, onChange, error, length = 6 }: OtpInputProps) {
+export function OtpInput({
+  value,
+  onChange,
+  error,
+  length = 6,
+  autoFocusFirst = true,
+  idPrefix = 'rahi-otp',
+}: OtpInputProps) {
   const digits = Array.from({ length }, (_, idx) => value[idx] ?? '');
+
+  const focusBox = (index: number) => {
+    const el = document.getElementById(`${idPrefix}-${index}`);
+    if (el instanceof HTMLInputElement) {
+      el.focus();
+      el.select();
+    }
+  };
 
   const handleDigitChange = (idx: number, char: string) => {
     const cleaned = char.replace(/\D/g, '');
@@ -280,20 +297,35 @@ export function OtpInput({ value, onChange, error, length = 6 }: OtpInputProps) 
       return;
     }
     if (cleaned.length >= length) {
-      onChange(cleaned.slice(0, length));
+      const sliced = cleaned.slice(0, length);
+      onChange(sliced);
+      focusBox(length - 1);
       return;
     }
     const single = cleaned.length > 1 ? cleaned.slice(-1) : cleaned;
     const next = digits.map((d, i) => (i === idx ? single : d)).join('');
     onChange(next);
-    const nextEl = document.getElementById(`rahi-otp-${idx + 1}`);
-    if (nextEl) nextEl.focus();
+    if (idx + 1 < length) {
+      focusBox(idx + 1);
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '');
+    if (!pasted) return;
+    e.preventDefault();
+    const sliced = pasted.slice(0, length);
+    onChange(sliced);
+    focusBox(Math.min(sliced.length - 1, length - 1));
   };
 
   const handleKeyDown = (idx: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
-      const prevEl = document.getElementById(`rahi-otp-${idx - 1}`);
-      if (prevEl) prevEl.focus();
+      focusBox(idx - 1);
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      focusBox(idx - 1);
+    } else if (e.key === 'ArrowRight' && idx + 1 < length) {
+      focusBox(idx + 1);
     }
   };
 
@@ -303,13 +335,16 @@ export function OtpInput({ value, onChange, error, length = 6 }: OtpInputProps) 
         {digits.map((digit, idx) => (
           <input
             key={idx}
-            id={`rahi-otp-${idx}`}
+            id={`${idPrefix}-${idx}`}
             type="text"
             inputMode="numeric"
+            autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+            autoFocus={autoFocusFirst && idx === 0}
             maxLength={length}
             aria-label={`Digit ${idx + 1}`}
             value={digit}
             onChange={(e) => handleDigitChange(idx, e.target.value)}
+            onPaste={handlePaste}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             className={cn(
               'h-[54px] w-12 rounded-[12px] border-[1.5px] text-center text-[18px] font-bold bg-[var(--rahi-canvas)] text-[var(--rahi-fg)] transition-colors focus:outline-none',

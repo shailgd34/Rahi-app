@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "राही",
-    "tagline": "एक मददगार हाथ",
+    "tagline": "Share. Connect. Care.",
     "tempLogoNotice": "/logo फ़ोल्डर में लोगो मिलने तक अस्थायी वर्डमार्क उपयोग में है"
   },
   "common": {
@@ -47,7 +47,7 @@
     "subtitle": "आप इसे कभी भी सेटिंग्स में बदल सकते हैं। अन्य क्षेत्रीय भाषाएं भविष्य में जुड़ेंगी।",
     "searchPlaceholder": "भाषा खोजें…",
     "previewLabel": "पूर्वावलोकन",
-    "previewGreeting": "राही में आपका स्वागत है — एक मददगार हाथ",
+    "previewGreeting": "राही में आपका स्वागत है — Share. Connect. Care.",
     "plannedBadge": "योजनाबद्ध",
     "supportedBadge": "तैयार"
   },
@@ -127,14 +127,16 @@
     "noResultsDesc": "अपनी खोज दूरी बढ़ाएं या कोई फ़िल्टर हटाएं।"
   },
   "listing": {
-    "unlockContact": "संपर्क विवरण अनलॉक करें",
-    "unlockedBadge": "संपर्क अनलॉक है",
-    "unlockFeeLabel": "एक बार का संपर्क अनलॉक शुल्क",
-    "whatUnlocksTitle": "₹{{fee}} भुगतान के बाद क्या खुलेगा",
-    "whatUnlocksItems": "प्रदाता का सत्यापित फ़ोन नंबर, WhatsApp (यदि सक्षम है), ऐप चैट और सटीक पता।",
-    "refundPolicy": "यदि जुड़ने से पहले लिस्टिंग अनुपलब्ध हो जाती है, तो भुगतान अनुभाग से रिफंड का अनुरोध करें।",
-    "rideDisclaimer": "संपर्क अनलॉक करने से आप चालक से सीधे बात कर सकते हैं; यह पक्की टिकट बुकिंग नहीं है।",
-    "unavailableBanner": "यह लिस्टिंग अब उपलब्ध नहीं है। भुगतान अक्षम कर दिया गया है।",
+    "viewDetails": "विवरण देखें",
+    "orderNow": "ऑर्डर करें",
+    "bookRide": "राइड बुक करें",
+    "bookStay": "स्टे बुक करें",
+    "bookedBadge": "बुकिंग पक्की है",
+    "whatUnlocksTitle": "बुकिंग के बाद क्या खुलेगा",
+    "whatUnlocksItems": "प्रदाता का सत्यापित फ़ोन नंबर, ऐप चैट, सटीक पता, और आपका सिंगल-यूज़ OTP व QR कोड।",
+    "refundPolicy": "यदि सेवा शुरू होने या हैंडओवर से पहले रद्द करते हैं, तो पूरा रिफंड मिलता है।",
+    "rideDisclaimer": "राइड शुरू करने से पहले ड्राइवर को अपना 4-अंकीय OTP या QR कोड सत्यापित कराएं।",
+    "unavailableBanner": "यह लिस्टिंग अब उपलब्ध नहीं है। बुकिंग अस्थायी रूप से बंद है।",
     "saveListing": "सहेजें",
     "savedListing": "सहेजा गया",
     "reportListing": "रिपोर्ट करें",
@@ -171,7 +173,7 @@
     "draftListings": "ड्राफ्ट",
     "pendingListings": "समीक्षाधीन",
     "expiredListings": "समाप्त",
-    "unlockActivity": "संपर्क अनलॉक",
+    "unlockActivity": "बुकिंग्स",
     "enquiries": "ग्राहक पूछताछ"
   },
   "voice": {

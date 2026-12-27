@@ -75,6 +75,7 @@ export function ProviderVehiclesPage() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
+            style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
             className="inline-flex h-9 items-center gap-1 rounded-[10px] bg-[#1E3A8A] px-3 text-[14px] font-semibold text-white cursor-pointer"
           >
             <Plus size={15} />
@@ -102,7 +103,7 @@ export function ProviderVehiclesPage() {
                 className="flex items-center justify-between gap-3 rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)]"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#F3E8FF] text-[#7209B7]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#F5F3FF] text-[#4C1D95] dark:bg-[#4C1D95]/30 dark:text-[#DDD6FE]">
                     <Car size={20} />
                   </span>
                   <div className="min-w-0">

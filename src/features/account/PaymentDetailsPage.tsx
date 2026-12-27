@@ -55,7 +55,7 @@ export function PaymentDetailsPage({ exportRefundOpen = false }: { exportRefundO
             <p className="text-[16px] font-semibold text-[#111827]">Transaction not found</p>
             <Link
               to={`${basePrefix}/payments`}
-              className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#1E3A8A] px-4 text-[14px] font-semibold text-white"
+              className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#1E3A8A] [background-image:var(--raahi-primary-gradient)] px-4 text-[14px] font-semibold text-white hover:opacity-95"
             >
               Back to Payment History
             </Link>
@@ -120,7 +120,7 @@ export function PaymentDetailsPage({ exportRefundOpen = false }: { exportRefundO
                     ) : tx.method === 'wallet_mock' ? (
                       <>
                         <Wallet size={16} />
-                        <span>Rahi Wallet</span>
+                        <span>Raahi Wallet</span>
                       </>
                     ) : (
                       <>
@@ -148,7 +148,7 @@ export function PaymentDetailsPage({ exportRefundOpen = false }: { exportRefundO
                       ? `/provider/services/${tx.listingId}`
                       : `/app/listings/${tx.listingId}`
                   }
-                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] px-4 text-[15px] font-semibold text-white hover:bg-[#172554]"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] [background-image:var(--raahi-primary-gradient)] px-4 text-[15px] font-semibold text-white hover:opacity-95"
                 >
                   Open Listing
                 </Link>

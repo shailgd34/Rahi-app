@@ -20,22 +20,22 @@ interface CategorySelectionModalProps {
 function FoodCategoryIllustration() {
   return (
     <svg viewBox="0 0 72 72" fill="none" className="h-[68px] w-[68px] shrink-0" aria-hidden="true">
-      <rect x="4" y="6" width="64" height="60" rx="16" fill="#FFEDD5" />
+      <rect x="4" y="6" width="64" height="60" rx="16" fill="#EFF6FF" />
       <path
         d="M28 17C28 14 31 14 31 11M36 16C36 13 39 13 39 10M44 17C44 14 47 14 47 11"
-        stroke="#EA580C"
+        stroke="#2563EB"
         strokeWidth="2.2"
         strokeLinecap="round"
         opacity="0.7"
       />
-      <path d="M21 28C21 24.6863 23.6863 22 27 22H45C48.3137 22 51 24.6863 51 28H21Z" fill="#EA580C" />
-      <rect x="32" y="18.5" width="8" height="4" rx="2" fill="#C2410C" />
-      <rect x="19" y="29" width="34" height="12" rx="4" fill="#FB923C" />
-      <rect x="21" y="42" width="30" height="12" rx="4" fill="#F97316" />
+      <path d="M21 28C21 24.6863 23.6863 22 27 22H45C48.3137 22 51 24.6863 51 28H21Z" fill="#1E3A8A" />
+      <rect x="32" y="18.5" width="8" height="4" rx="2" fill="#172554" />
+      <rect x="19" y="29" width="34" height="12" rx="4" fill="#2563EB" />
+      <rect x="21" y="42" width="30" height="12" rx="4" fill="#1E3A8A" />
       <circle cx="29" cy="35" r="2.2" fill="#FEF3C7" />
       <circle cx="36" cy="35" r="2.2" fill="#16A34A" />
       <circle cx="43" cy="35" r="2.2" fill="#FEF3C7" />
-      <rect x="15" y="55" width="42" height="4.5" rx="2.25" fill="#C2410C" opacity="0.85" />
+      <rect x="15" y="55" width="42" height="4.5" rx="2.25" fill="#172554" opacity="0.85" />
     </svg>
   );
 }
@@ -43,15 +43,15 @@ function FoodCategoryIllustration() {
 function StayCategoryIllustration() {
   return (
     <svg viewBox="0 0 72 72" fill="none" className="h-[68px] w-[68px] shrink-0" aria-hidden="true">
-      <rect x="4" y="6" width="64" height="60" rx="16" fill="#FCE7F3" />
-      <rect x="44" y="17" width="6" height="11" rx="2" fill="#BE185D" />
+      <rect x="4" y="6" width="64" height="60" rx="16" fill="#FFF1F2" />
+      <rect x="44" y="17" width="6" height="11" rx="2" fill="#9D174D" />
       <path d="M18 33H54V56C54 57.6569 52.6569 59 51 59H21C19.3431 59 18 57.6569 18 56V33Z" fill="#FFFFFF" />
-      <path d="M18 33H54V56C54 57.6569 52.6569 59 51 59H21C19.3431 59 18 57.6569 18 56V33Z" fill="#FBCFE8" fillOpacity="0.45" />
-      <path d="M13 35L36 16L59 35" stroke="#DB2777" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M15 34L36 17L57 34H15Z" fill="#EC4899" />
+      <path d="M18 33H54V56C54 57.6569 52.6569 59 51 59H21C19.3431 59 18 57.6569 18 56V33Z" fill="#FECDD3" fillOpacity="0.45" />
+      <path d="M13 35L36 16L59 35" stroke="#BE185D" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 34L36 17L57 34H15Z" fill="#E11D48" />
       <rect x="38" y="40" width="10" height="19" rx="2.5" fill="#BE185D" />
       <circle cx="45.5" cy="49.5" r="1.3" fill="#FDE047" />
-      <rect x="23" y="40" width="10" height="10" rx="2.5" fill="#FDE68A" stroke="#F472B6" strokeWidth="1.5" />
+      <rect x="23" y="40" width="10" height="10" rx="2.5" fill="#FDE68A" stroke="#E11D48" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -59,20 +59,20 @@ function StayCategoryIllustration() {
 function VehicleCategoryIllustration() {
   return (
     <svg viewBox="0 0 72 72" fill="none" className="h-[68px] w-[68px] shrink-0" aria-hidden="true">
-      <rect x="4" y="6" width="64" height="60" rx="16" fill="#EDE9FE" />
-      <rect x="11" y="53" width="50" height="4" rx="2" fill="#C4B5FD" />
+      <rect x="4" y="6" width="64" height="60" rx="16" fill="#F5F3FF" />
+      <rect x="11" y="53" width="50" height="4" rx="2" fill="#DDD6FE" />
       <path
         d="M21 31C22.4 26.5 26.2 24 31 24H42C46.5 24 50.2 26.5 51.8 31L54 36H18L21 31Z"
-        fill="#A78BFA"
+        fill="#7C3AED"
       />
       <path d="M24 32L26 27H35V32H24Z" fill="#FFFFFF" opacity="0.92" />
       <path d="M37 27H45.5L48 32H37V27Z" fill="#FFFFFF" opacity="0.92" />
-      <rect x="14" y="34" width="44" height="15" rx="6" fill="#7C3AED" />
+      <rect x="14" y="34" width="44" height="15" rx="6" fill="#4C1D95" />
       <rect x="52" y="38.5" width="4.5" height="3.5" rx="1.5" fill="#FDE047" />
       <rect x="15.5" y="38.5" width="3.5" height="3.5" rx="1.5" fill="#DDD6FE" />
-      <circle cx="24.5" cy="49.5" r="5.5" fill="#1E1B4B" />
+      <circle cx="24.5" cy="49.5" r="5.5" fill="#3B0764" />
       <circle cx="24.5" cy="49.5" r="2.2" fill="#E2E8F0" />
-      <circle cx="47.5" cy="49.5" r="5.5" fill="#1E1B4B" />
+      <circle cx="47.5" cy="49.5" r="5.5" fill="#3B0764" />
       <circle cx="47.5" cy="49.5" r="2.2" fill="#E2E8F0" />
     </svg>
   );
@@ -91,23 +91,23 @@ const CATEGORY_OPTIONS: Array<{
     title: 'Food',
     userSubtitle: 'Home-cooked meals',
     providerSubtitle: 'Sell home-cooked meals',
-    accentHex: '#EA580C',
-    tintBgClass: 'bg-[#FFF7ED] dark:bg-[#431407]/45',
+    accentHex: '#1E3A8A',
+    tintBgClass: 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/25',
   },
   {
     id: 'stay',
     title: 'Stay',
     userSubtitle: 'Rooms & homes',
     providerSubtitle: 'Offer rooms & homes',
-    accentHex: '#DB2777',
-    tintBgClass: 'bg-[#FDF2F8] dark:bg-[#500724]/45',
+    accentHex: '#BE185D',
+    tintBgClass: 'bg-[#FFF1F2] dark:bg-[#4C0519]/45',
   },
   {
     id: 'ride',
     title: 'Vehicle',
     userSubtitle: 'Find a ride',
     providerSubtitle: 'Offer rides',
-    accentHex: '#7C3AED',
+    accentHex: '#4C1D95',
     tintBgClass: 'bg-[#F5F3FF] dark:bg-[#2E1065]/45',
   },
 ];

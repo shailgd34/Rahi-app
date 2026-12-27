@@ -68,8 +68,8 @@ function formatMessageForDisplay(raw: string): string {
 const SAVED_REPLIES = [
   {
     id: 'sr-unlock',
-    label: '₹9 Get Details unlock policy',
-    text: 'Your ₹9 Get Details unlock grants permanent contact access to that listing inside Raahi. You will not be charged again for the same listing.',
+    label: 'Booking & OTP verification policy',
+    text: 'Once a customer booking is confirmed, exact address, provider phone, and a single-use OTP/QR code appear in Booking Details.',
   },
   {
     id: 'sr-unreachable',
@@ -78,8 +78,8 @@ const SAVED_REPLIES = [
   },
   {
     id: 'sr-refund',
-    label: 'UPI unlock refund review',
-    text: 'We have logged your Get Details transaction reference and initiated an eligibility check for refund to your original UPI / Raahi Wallet.',
+    label: 'Booking refund review',
+    text: 'We have logged your booking transaction reference and initiated an eligibility check for refund to your original payment method.',
   },
   {
     id: 'sr-kyc',

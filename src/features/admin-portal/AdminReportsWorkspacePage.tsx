@@ -835,7 +835,7 @@ export function AdminReportDetailPage() {
 
           <AdminSectionCard title="Related transactions">
             {relatedTransactions.length === 0 ? (
-              <p className="text-[13px] text-[#64748B]">No linked Get Details transactions.</p>
+              <p className="text-[13px] text-[#64748B]">No linked booking transactions.</p>
             ) : (
               <div className="space-y-2 text-[13px]">
                 {relatedTransactions.map((tx) => (

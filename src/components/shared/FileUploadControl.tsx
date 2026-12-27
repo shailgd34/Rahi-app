@@ -85,7 +85,7 @@ export function FileUploadControl({
       fileName: allowPdf ? 'demo_verification_doc.pdf' : 'demo_listing_photo.jpg',
       fileSizeBytes: 218400,
       mimeType: allowPdf ? 'application/pdf' : 'image/jpeg',
-      previewUrl: allowPdf ? undefined : '/assets/food/food-thali.jpg',
+      previewUrl: allowPdf ? undefined : '/assets/food/special-thali.webp',
     });
   };
 

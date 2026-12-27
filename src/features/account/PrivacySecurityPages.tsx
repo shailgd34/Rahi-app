@@ -231,11 +231,11 @@ export function PrivacySecurityPage() {
 }
 
 export function ContactPrivacyPage() {
-  const unlockedIds = usePaymentStore((s) => s.unlockedListingIds);
+  const bookedIds = usePaymentStore((s) => s.bookedListingIds);
 
   return (
     <div className="min-h-full bg-[#F5F6F8] pb-12">
-      <AccountPageHeader title="Contact Privacy" />
+      <AccountPageHeader title="Contact & Booking Privacy" />
 
       <div className="mx-auto max-w-2xl space-y-5 px-4 pt-5">
         <section className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)] space-y-4">
@@ -243,10 +243,10 @@ export function ContactPrivacyPage() {
             <Lock size={22} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[#1E3A8A]" />
             <div>
               <h2 className="text-[16px] font-bold text-[#111827]">
-                Protected before unlock
+                Protected before booking
               </h2>
               <p className="mt-1 text-[14px] leading-[21px] text-[#475569]">
-                Listings only show the general neighbourhood. Phone numbers and exact pickup or home addresses remain hidden until a user completes the ₹9 contact unlock.
+                Listings only show the general neighbourhood. Phone numbers, OTP/QR codes, and exact addresses stay protected until a confirmed booking. Active bookings: {bookedIds.length}.
               </p>
             </div>
           </div>
@@ -254,20 +254,20 @@ export function ContactPrivacyPage() {
           <div className="flex items-start gap-3 border-t border-[#E5E7EB] pt-4">
             <KeyRound size={22} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[#15803D]" />
             <div>
-              <h2 className="text-[16px] font-bold text-[#111827]">One-time access</h2>
+              <h2 className="text-[16px] font-bold text-[#111827]">Booking-protected details</h2>
               <p className="mt-1 text-[14px] leading-[21px] text-[#475569]">
-                Once unlocked, you can view contact details, call, or chat anytime from your Contact History without paying again.
+                Once a booking is confirmed, you can view exact addresses, OTP/QR codes, call, or chat anytime from My Bookings.
               </p>
             </div>
           </div>
         </section>
 
         <Link
-          to="/app/account/contacts"
+          to="/app/bookings"
           className="flex min-h-[54px] items-center justify-between gap-3 rounded-[16px] bg-white px-4 py-3 shadow-[var(--rahi-shadow-card)] hover:bg-[#F8FAFC]"
         >
           <span className="text-[15px] font-medium text-[#111827]">
-            Unlocked contacts ({unlockedIds.length})
+            Active &amp; past bookings ({bookedIds.length})
           </span>
           <ChevronRight size={18} className="text-[#475569]" />
         </Link>
@@ -433,7 +433,7 @@ export function LoginDetailsPage() {
 
         <Link
           to={`${basePrefix}/account/edit`}
-          className="inline-flex min-h-[52px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] px-4 text-[15px] font-semibold text-white hover:bg-[#172554]"
+          className="inline-flex min-h-[52px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] [background-image:var(--raahi-primary-gradient)] px-4 text-[15px] font-semibold text-white hover:opacity-95"
         >
           Update Profile Details
         </Link>

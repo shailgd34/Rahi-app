@@ -49,7 +49,7 @@ export function AboutRahiPage() {
           <BrandLogo variant="full" showTagline />
           <p className="mt-4 text-[14px] font-medium text-[#475569]">Version 1.0.0</p>
           <p className="mt-2 max-w-sm text-[14px] leading-[21px] text-[#374151]">
-            Raahi — Har Kadam, Aapke Saath. Connects neighbours for trusted home meals, shared intercity rides, and local stays.
+            Raahi — Share. Connect. Care. Connects neighbours for trusted home meals, shared intercity rides, and local stays.
           </p>
         </section>
 

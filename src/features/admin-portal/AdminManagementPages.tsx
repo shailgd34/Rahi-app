@@ -207,7 +207,7 @@ export function AdminAnalyticsPage() {
           value={data.kpis.totalProviders.value}
           changePct={data.kpis.totalProviders.changePct}
           icon={Store}
-          accentHex="#7C3AED"
+          accentHex="#4C1D95"
           sparklineData={data.series.map((d) => d.providersGrowth)}
         />
         <AdminKpiCard
@@ -216,7 +216,7 @@ export function AdminAnalyticsPage() {
           value={totalUnlocksCount}
           changePct={11.4}
           icon={Users}
-          accentHex="#DB2777"
+          accentHex="#BE185D"
           sparklineData={data.series.map((d) => d.paidUnlocks)}
         />
       </div>

@@ -170,13 +170,23 @@ function getTransactionVisuals(tx: {
     ? 'text-[#15803D] dark:text-emerald-400'
     : 'text-[#667085] dark:text-slate-400';
 
-  if (tx.purpose === 'contact_unlock') {
+  if (tx.purpose === 'booking_payment') {
     return {
       Icon: KeyRound,
       iconTone: 'text-[#1E3A8A] bg-[#EFF6FF] dark:bg-blue-950/50 dark:text-blue-300',
-      typeLabel: 'Contact unlock',
+      typeLabel: 'Booking payment',
       amountText,
       amountTone,
+    };
+  }
+
+  if (tx.purpose === 'provider_settlement') {
+    return {
+      Icon: Wallet,
+      iconTone: 'text-[#15803D] bg-[#ECFDF5] dark:bg-emerald-950/50 dark:text-emerald-300',
+      typeLabel: 'Provider settlement',
+      amountText: `-${formattedAbs}`,
+      amountTone: 'text-[#475469] dark:text-slate-300',
     };
   }
 
@@ -728,8 +738,8 @@ export function AdminDashboardPage() {
             />
             <AdminKpiCard
               index={2}
-              to="/admin-portal/unlocks"
-              title="Paid unlocks"
+              to="/admin-portal/bookings"
+              title="Total bookings"
               value={data.kpis.paidDetailUnlocks.value}
               changePct={data.kpis.paidDetailUnlocks.changePct}
               comparisonLabel={cmpLabel}
@@ -737,12 +747,12 @@ export function AdminDashboardPage() {
               accentHex="#7C3AED"
               sparklineData={data.kpis.paidDetailUnlocks.sparkline}
               sparklinePoints={data.kpis.paidDetailUnlocks.sparklinePoints}
-              hoverHint="Inspect Get Details unlocks"
+              hoverHint="Manage bookings, OTP/QR logs & settlements"
             />
             <AdminKpiCard
               index={3}
               to="/admin-portal/transactions"
-              title="Revenue"
+              title="Commission revenue"
               value={data.kpis.platformRevenueRupees.value}
               prefix="₹"
               sparklinePrefix="₹"
@@ -752,7 +762,7 @@ export function AdminDashboardPage() {
               accentHex="#16A34A"
               sparklineData={data.kpis.platformRevenueRupees.sparkline}
               sparklinePoints={data.kpis.platformRevenueRupees.sparklinePoints}
-              hoverHint="Succeeded Get Details unlock earnings"
+              hoverHint="Raahi commission earnings across Food, Ride & Stay"
             />
           </section>
 
@@ -906,7 +916,7 @@ export function AdminDashboardPage() {
             <section className={cn(CARD_SURFACE_CLASS, 'flex flex-col lg:col-span-4')}>
               <div className="flex items-start justify-between gap-2">
                 <h2 className="adm-section-title text-[#101828] dark:text-slate-100">
-                  Unlock Conversion
+                  Booking Conversion
                 </h2>
               </div>
 

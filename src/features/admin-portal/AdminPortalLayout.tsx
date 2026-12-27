@@ -244,7 +244,10 @@ export function AdminPortalLayout() {
               aria-label="View administrator profile"
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[12px] font-medium text-white">
+              <span
+                style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[12px] font-medium text-white"
+              >
                 {session?.name?.slice(0, 2).toUpperCase() || 'AD'}
               </span>
               {!sidebarCollapsed && (

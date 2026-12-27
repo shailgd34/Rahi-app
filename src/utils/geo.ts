@@ -74,6 +74,16 @@ export const PRESET_INDIAN_LOCATIONS: Location[] = [
     isApproximate: true,
   },
   {
+    id: 'loc-ujjain-freeganj',
+    label: 'Freeganj, Ujjain',
+    area: 'Freeganj',
+    city: 'Ujjain',
+    state: 'Madhya Pradesh',
+    countryCode: 'IN',
+    coordinates: { lat: 23.1793, lng: 75.7849 },
+    isApproximate: true,
+  },
+  {
     id: 'loc-pune-kothrud',
     label: 'Kothrud, Pune',
     area: 'Kothrud',

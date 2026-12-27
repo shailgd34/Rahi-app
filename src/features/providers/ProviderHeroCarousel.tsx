@@ -33,18 +33,18 @@ const CATEGORIES: StackedCategoryCard[] = [
     label: 'Stay',
     to: '/provider/services/new/stay',
     cardClass:
-      'bg-[#FDF2F8] border-[#FBCFE8] dark:bg-[#4A102E] dark:border-[#EC4899]/45',
+      'bg-[#FFF1F2] border-[#FECDD3] dark:bg-[#4C0519] dark:border-[#E11D48]/45',
     badgeClass:
-      'bg-white text-[#DB2777] dark:bg-[#0F172A] dark:text-[#F9A8D4]',
+      'bg-white text-[#BE185D] dark:bg-[#0F172A] dark:text-[#FECDD3]',
   },
   {
     id: 'ride',
     label: 'Ride',
     to: '/provider/services/new/ride',
     cardClass:
-      'bg-[#F5F3FF] border-[#DDD6FE] dark:bg-[#2E1065] dark:border-[#A855F7]/45',
+      'bg-[#F5F3FF] border-[#DDD6FE] dark:bg-[#2E1065] dark:border-[#7C3AED]/45',
     badgeClass:
-      'bg-white text-[#7209B7] dark:bg-[#0F172A] dark:text-[#D8B4FE]',
+      'bg-white text-[#4C1D95] dark:bg-[#0F172A] dark:text-[#DDD6FE]',
   },
 ];
 
@@ -125,13 +125,13 @@ function StayHeroIllustration() {
     <svg viewBox="0 0 144 122" fill="none" className="h-[116px] w-[136px]" aria-hidden="true">
       <defs>
         <linearGradient id="rahiStackStayRoof" x1="20" y1="20" x2="106" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F472B6" />
-          <stop offset="100%" stopColor="#DB2777" />
+          <stop offset="0%" stopColor="#E11D48" />
+          <stop offset="100%" stopColor="#BE185D" />
         </linearGradient>
       </defs>
 
       {/* Soft ground shadow */}
-      <ellipse cx="72" cy="107" rx="52" ry="8" fill="#DB2777" fillOpacity="0.14" />
+      <ellipse cx="72" cy="107" rx="52" ry="8" fill="#BE185D" fillOpacity="0.14" />
 
       {/* Cozy garden bush accents */}
       <circle cx="24" cy="97" r="9" fill="#86EFAC" />
@@ -144,12 +144,12 @@ function StayHeroIllustration() {
         width="28"
         height="44"
         rx="4.5"
-        fill="#FCE7F3"
-        stroke="#DB2777"
+        fill="#FFF1F2"
+        stroke="#BE185D"
         strokeWidth="1.8"
       />
-      <rect x="97" y="66" width="14" height="14" rx="2.5" fill="#FEF08A" stroke="#DB2777" strokeWidth="1.4" />
-      <line x1="104" y1="66" x2="104" y2="80" stroke="#DB2777" strokeWidth="1.2" />
+      <rect x="97" y="66" width="14" height="14" rx="2.5" fill="#FEF08A" stroke="#BE185D" strokeWidth="1.4" />
+      <line x1="104" y1="66" x2="104" y2="80" stroke="#BE185D" strokeWidth="1.2" />
 
       {/* Main sunlit residence */}
       <rect
@@ -159,7 +159,7 @@ function StayHeroIllustration() {
         height="52"
         rx="5"
         fill="#FFFFFF"
-        stroke="#DB2777"
+        stroke="#BE185D"
         strokeWidth="2"
       />
 
@@ -176,14 +176,14 @@ function StayHeroIllustration() {
       />
 
       {/* Large warm window */}
-      <rect x="37" y="61" width="19" height="17" rx="3" fill="#FEF08A" stroke="#DB2777" strokeWidth="1.5" />
-      <line x1="46.5" y1="61" x2="46.5" y2="78" stroke="#DB2777" strokeWidth="1.2" />
-      <line x1="37" y1="69.5" x2="56" y2="69.5" stroke="#DB2777" strokeWidth="1.2" />
+      <rect x="37" y="61" width="19" height="17" rx="3" fill="#FEF08A" stroke="#BE185D" strokeWidth="1.5" />
+      <line x1="46.5" y1="61" x2="46.5" y2="78" stroke="#BE185D" strokeWidth="1.2" />
+      <line x1="37" y1="69.5" x2="56" y2="69.5" stroke="#BE185D" strokeWidth="1.2" />
 
       {/* Welcoming doorway */}
-      <rect x="65" y="68" width="20" height="33" rx="3.5" fill="#DB2777" />
+      <rect x="65" y="68" width="20" height="33" rx="3.5" fill="#BE185D" />
       <circle cx="80.5" cy="85" r="2" fill="#FEF08A" />
-      <rect x="61" y="100" width="28" height="3.5" rx="1.75" fill="#F9A8D4" />
+      <rect x="61" y="100" width="28" height="3.5" rx="1.75" fill="#FECDD3" />
     </svg>
   );
 }
@@ -383,7 +383,8 @@ export function ProviderHeroCarousel({ compact = false }: { compact?: boolean })
         <Link
           to="/provider/services/new"
           onClick={(e) => handleProtectedNav(e, '/provider/services/new')}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--rahi-action-primary)] px-5 text-[15.5px] font-semibold text-white shadow-[0_8px_20px_rgba(30,58,138,0.22)] transition-transform active:scale-[0.98] hover:bg-[var(--rahi-action-primary-hover)]"
+          style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#1E3A8A] px-5 text-[15.5px] font-semibold text-white shadow-[0_6px_16px_rgba(30,58,138,0.22)] transition-all active:scale-[0.98] hover:opacity-95"
         >
           <Plus size={18} strokeWidth={2.5} />
           <span>Add Service</span>

@@ -182,12 +182,16 @@ export function VoiceAssistantSheet() {
           filters: {
             category: result.filters.category,
             query: result.filters.query ?? '',
-            maxDistanceKm: result.filters.maxDistanceKm ?? 15,
+            maxDistanceKm: result.filters.maxDistanceKm ?? 250,
             sortBy: result.filters.sortBy ?? 'distance',
             maxPriceMinor: result.filters.maxPriceMinor,
             verifiedOnly: result.filters.verifiedOnly ?? false,
             dietary: result.filters.dietary,
+            rideOrigin: result.filters.rideOrigin,
             rideDestination: result.filters.rideDestination,
+            rideDate: result.filters.rideDate,
+            minSeats: result.filters.minSeats,
+            stayArea: result.filters.stayArea,
           },
           userId: currentUser?.id,
         });
@@ -449,7 +453,7 @@ export function VoiceAssistantSheet() {
                       }
                     }}
                     aria-label={status === 'listening' ? 'Stop listening' : 'Tap the mic to speak'}
-                    className="relative z-10 flex h-20 w-20 items-center justify-center rounded-full bg-[#1E3A8A] text-white shadow-[0_12px_28px_rgba(30,58,138,0.3)] transition-transform active:scale-95 hover:bg-[#172554] cursor-pointer"
+                    className="relative z-10 flex h-20 w-20 items-center justify-center rounded-full bg-[#1E3A8A] text-white shadow-[0_12px_28px_rgba(30, 58, 138,0.3)] transition-transform active:scale-95 hover:bg-[#1E40AF] cursor-pointer"
                   >
                     {status === 'listening' ? (
                       <AudioLines size={30} strokeWidth={2} />
@@ -554,7 +558,7 @@ export function VoiceAssistantSheet() {
                     <button
                       type="button"
                       onClick={handleStartListening}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#1E3A8A] px-5 text-[14px] font-semibold text-white hover:bg-[#172554] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#1E3A8A] px-5 text-[14px] font-semibold text-white hover:bg-[#1E40AF] cursor-pointer"
                     >
                       <RotateCcw size={16} />
                       Try Again
@@ -627,7 +631,7 @@ export function VoiceAssistantSheet() {
                           closeAssistant();
                         }
                       }}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] bg-[#1E3A8A] px-4 text-[14px] font-semibold text-white hover:bg-[#172554] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] bg-[#1E3A8A] px-4 text-[14px] font-semibold text-white hover:bg-[#1E40AF] cursor-pointer"
                     >
                       <span>{matchedListings.length > 0 ? 'View All' : 'Open Now'}</span>
                       <ArrowRight size={16} />
@@ -697,7 +701,7 @@ export function VoiceAssistantSheet() {
                 className={cn(
                   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors cursor-pointer',
                   transcript.trim() && status !== 'processing'
-                    ? 'bg-[#1E3A8A] text-white hover:bg-[#172554]'
+                    ? 'bg-[#1E3A8A] text-white hover:bg-[#1E40AF]'
                     : 'bg-[#F5F6F8] text-[#9CA3AF] cursor-not-allowed',
                 )}
               >

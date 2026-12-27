@@ -34,10 +34,12 @@ interface ProviderOnboardingDraft {
 interface ProviderState {
   onboardingDraft: ProviderOnboardingDraft;
   listingDrafts: Partial<Record<ServiceCategory, ListingDraft>>;
+  selectedWorkspacesByUser: Record<string, ServiceCategory>;
   updateOnboardingDraft: (patch: Partial<ProviderOnboardingDraft>) => void;
   resetOnboardingDraft: () => void;
   saveListingDraft: (category: ServiceCategory, step: number, data: Record<string, unknown>, id?: string) => void;
   clearListingDraft: (category: ServiceCategory) => void;
+  setSelectedWorkspace: (userId: string, category: ServiceCategory) => void;
 }
 
 const DEFAULT_ONBOARDING: ProviderOnboardingDraft = {
@@ -56,6 +58,7 @@ const DEFAULT_ONBOARDING: ProviderOnboardingDraft = {
 const createProviderSlice: StateCreator<ProviderState> = (set, get) => ({
   onboardingDraft: DEFAULT_ONBOARDING,
   listingDrafts: {},
+  selectedWorkspacesByUser: {},
   updateOnboardingDraft: (patch) =>
     set({
       onboardingDraft: {
@@ -82,6 +85,13 @@ const createProviderSlice: StateCreator<ProviderState> = (set, get) => ({
     delete next[category];
     set({ listingDrafts: next });
   },
+  setSelectedWorkspace: (userId, category) =>
+    set({
+      selectedWorkspacesByUser: {
+        ...get().selectedWorkspacesByUser,
+        [userId]: category,
+      },
+    }),
 });
 
 const useRawProviderStore = create<ProviderState>()(

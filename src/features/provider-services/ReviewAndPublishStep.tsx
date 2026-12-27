@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ChevronDown, Eye, MapPin, Pencil, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Eye, MapPin, Pencil, Shield } from 'lucide-react';
 import type { Listing, ProviderProfile, ServiceCategory } from '@/types/domain';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { PROVIDER_PLANS } from './providerPlans';
+import { CommissionPricingPreviewCard } from './CommissionPricingPreviewCard';
 import { ServicePreviewContent } from './ServicePreviewContent';
 import { BottomSheet } from '@/components/ui/Overlay';
 import { formatCurrencyMinor, formatDateTime } from '@/utils/format';
-import { cn } from '@/utils/cn';
 
 interface ReviewAndPublishStepProps {
   category: ServiceCategory;
@@ -24,18 +25,14 @@ export function ReviewAndPublishStep({
   listing,
   provider,
   isVerified,
-  actionType = 'publish',
   missingAllergens = false,
   onFixAllergens,
   onEditDetails,
 }: ReviewAndPublishStepProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [termsOpen, setTermsOpen] = useState(false);
 
   const theme = SERVICE_THEMES[category];
   const plan = PROVIDER_PLANS[category];
-  const feeMinor = actionType === 'paid_edit' ? plan.paidEditFeeMinor : plan.priceMinor;
-  const formattedFee = formatCurrencyMinor(feeMinor, 'INR', 'en');
   const sellingPrice = formatCurrencyMinor(listing.priceMinor, listing.currency, 'en');
 
   const keyDetails: string[] = [];
@@ -119,48 +116,21 @@ export function ReviewAndPublishStep({
         </div>
       </section>
 
-      {/* 2. Simple Listing Fee Summary */}
-      <section className="rounded-[18px] bg-white p-4 shadow-[var(--rahi-shadow-card)] space-y-2.5">
-        <div className="flex items-center justify-between text-[14px]">
-          <span className="text-[#475569]">
-            {actionType === 'paid_edit' ? 'Update fee' : 'Listing fee'}
-          </span>
-          <span className="font-semibold text-[#111827] tabular-nums">{formattedFee}</span>
-        </div>
+      {/* 2. Compact Inline Commission Earnings Row */}
+      <CommissionPricingPreviewCard
+        category={category}
+        basePriceRupees={listing.priceMinor / 100}
+      />
 
-        <div className="flex items-center justify-between text-[14px]">
-          <span className="text-[#475569]">Validity period</span>
-          <span className="font-semibold text-[#111827]">{plan.validityDays} days</span>
-        </div>
+      {/* 3. Operational Schedule Summary (Free to publish — commission applies on confirmed bookings) */}
+      <div className="flex items-center gap-2.5 rounded-[14px] bg-[#F8FAFC] px-3.5 py-3 text-[13.5px] text-[#475569]">
+        <CheckCircle2 size={16} className="shrink-0 text-[#15803D]" />
+        <span>
+          Free to publish · Active for {plan.validityDays} days · Commission applies only on customer bookings.
+        </span>
+      </div>
 
-        <div className="border-t border-[#E5E7EB] pt-2.5 flex items-center justify-between">
-          <span className="text-[15px] font-semibold text-[#111827]">Total payable</span>
-          <span className="text-[18px] font-bold text-[#111827] tabular-nums">{formattedFee}</span>
-        </div>
-
-        <div className="pt-0.5">
-          <button
-            type="button"
-            onClick={() => setTermsOpen((v) => !v)}
-            style={{ color: theme.primaryHex }}
-            className="inline-flex items-center gap-1 text-[14px] font-semibold cursor-pointer"
-          >
-            <span>View Listing Terms</span>
-            <ChevronDown
-              size={14}
-              className={cn('transition-transform', termsOpen && 'rotate-180')}
-            />
-          </button>
-          {termsOpen && (
-            <div className="mt-2 space-y-1 text-[14px] leading-[20px] text-[#475569]">
-              <p>{plan.freeEditsNote}</p>
-              <p>{plan.paidEditsNote}</p>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 3. Food Allergen Missing Action (explicit confirmation stays in Step 2) */}
+      {/* 4. Food Allergen Missing Action */}
       {category === 'food' && missingAllergens && onFixAllergens && (
         <div className="flex items-center justify-between gap-3 rounded-[16px] bg-[#FEF2F2] px-4 py-3 text-[#991B1B]">
           <div className="min-w-0">
@@ -177,16 +147,26 @@ export function ReviewAndPublishStep({
         </div>
       )}
 
-      {/* 4. Compact Pending Verification Reminder */}
+      {/* 5. Verification Gate Notice */}
       {!isVerified && (
-        <div className="flex items-center gap-3 rounded-[16px] bg-[#FFFBEB] px-4 py-3.5 text-[#92400E]">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FEF3C7] text-[#B45309]">
-            <Shield size={18} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold">Verification pending</p>
-            <p className="text-[14px] text-[#B45309]">Verify your identity to publish.</p>
+        <div className="flex items-center justify-between gap-3 rounded-[16px] bg-[#FFFBEB] px-4 py-3.5 text-[#92400E]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FEF3C7] text-[#B45309]">
+              <Shield size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold">Verification required to publish</p>
+              <p className="text-[13px] text-[#B45309]">
+                Your draft saves safely. Complete verification to go live.
+              </p>
+            </div>
           </div>
+          <Link
+            to="/provider/register?step=2"
+            className="shrink-0 rounded-[10px] bg-[#1E3A8A] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#1E40AF]"
+          >
+            Verify
+          </Link>
         </div>
       )}
 

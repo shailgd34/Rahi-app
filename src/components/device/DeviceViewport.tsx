@@ -11,6 +11,7 @@ interface DeviceViewportProps {
   showDynamicIsland?: boolean;
   statusBarTone?: 'light' | 'dark';
   overlayChrome?: boolean;
+  overlayHomeIndicator?: boolean;
   framedRadius?: boolean;
   expanded?: boolean;
   portalRef?: (el: HTMLDivElement | null) => void;
@@ -30,6 +31,7 @@ export const DeviceViewport = forwardRef<HTMLDivElement, DeviceViewportProps>(
       showDynamicIsland = true,
       statusBarTone = 'dark',
       overlayChrome = false,
+      overlayHomeIndicator = false,
       framedRadius = true,
       expanded = false,
       portalRef,
@@ -77,8 +79,16 @@ export const DeviceViewport = forwardRef<HTMLDivElement, DeviceViewportProps>(
           </div>
 
           {showHomeIndicator && (
-            <div className={cn(overlayChrome && 'absolute inset-x-0 bottom-0 z-40 pointer-events-none')}>
-              <IOSHomeIndicator tone={statusBarTone} transparent={overlayChrome} />
+            <div
+              className={cn(
+                (overlayChrome || overlayHomeIndicator) &&
+                  'absolute inset-x-0 bottom-0 z-40 pointer-events-none',
+              )}
+            >
+              <IOSHomeIndicator
+                tone={statusBarTone}
+                transparent={overlayChrome || overlayHomeIndicator}
+              />
             </div>
           )}
         </DeviceSafeArea>

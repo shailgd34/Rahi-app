@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { RequireAuth, RequireRole } from './RouteGuards';
 import { SplashPage } from '@/features/splash/SplashPage';
 import { LanguageSelectionPage } from '@/features/onboarding/LanguageSelectionPage';
@@ -10,6 +10,7 @@ import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { AuthPage } from '@/features/auth/AuthPage';
 import { AccountSetupPage } from '@/features/auth/AccountSetupPage';
 import { ProfileCompletionPage } from '@/features/auth/ProfileCompletionPage';
+import { ProviderRegistrationPage } from '@/features/auth/ProviderRegistrationPage';
 import { CustomerLayout } from '@/layouts/CustomerLayout';
 import { ProviderLayout } from '@/layouts/ProviderLayout';
 import { MobileAppShell } from '@/layouts/MobileAppShell';
@@ -18,8 +19,13 @@ import { ScreenBoardPage } from '@/features/screen-board/ScreenBoardPage';
 import { CustomerHomePage } from '@/features/discovery/CustomerHomePage';
 import { CategoryDiscoveryPage } from '@/features/discovery/CategoryDiscoveryPage';
 import { SavedListingsPage } from '@/features/discovery/SavedListingsPage';
+import { FoodStorefrontPage } from '@/features/listings/FoodStorefrontPage';
+import { StayPropertyDetailPage } from '@/features/listings/StayPropertyDetailPage';
 import { ListingDetailPage } from '@/features/listings/ListingDetailPage';
 import { CheckoutPage } from '@/features/payments/CheckoutPage';
+import { CustomerBookingsPage } from '@/features/bookings/CustomerBookingsPage';
+import { BookingDetailPage } from '@/features/bookings/BookingDetailPage';
+import { ProviderBookingsPage } from '@/features/bookings/ProviderBookingsPage';
 import { AddWalletMoneyPage } from '@/features/payments/AddWalletMoneyPage';
 import { PaymentsPage } from '@/features/payments/PaymentsPage';
 import { MessagesPage } from '@/features/messaging/MessagesPage';
@@ -34,7 +40,7 @@ import { MyReviewsPage } from '@/features/account/MyReviewsPage';
 import { ReferAndEarnPage } from '@/features/referrals/ReferAndEarnPage';
 import { ReferHistoryPage } from '@/features/referrals/ReferHistoryPage';
 import { AddressFormPage, SavedAddressesPage } from '@/features/account/SavedAddressesPage';
-import { LanguageSettingsPage } from '@/features/account/AccountPreferencesPages';
+import { AppearanceSettingsPage, LanguageSettingsPage } from '@/features/account/AccountPreferencesPages';
 import {
   BlockedUsersPage,
   ContactPrivacyPage,
@@ -58,10 +64,11 @@ import { ProviderVerificationPage } from '@/features/verification/ProviderVerifi
 import { ProviderListingsPage } from '@/features/listings/ProviderListingsPage';
 import { AddServiceCategoryPage } from '@/features/provider-services/AddServiceCategoryPage';
 import { FoodWizardPage } from '@/features/provider-services/FoodWizardPage';
+import { KitchenMenuManagerPage } from '@/features/provider-services/KitchenMenuManagerPage';
 import { RideWizardPage } from '@/features/provider-services/RideWizardPage';
 import { StayWizardPage } from '@/features/provider-services/StayWizardPage';
 import { ServicePreviewPage } from '@/features/provider-services/ServicePreviewPage';
-import { ProviderCheckoutPage } from '@/features/provider-services/ProviderCheckoutPage';
+import { ServicePublishedSuccessPage } from '@/features/provider-services/ServicePublishedSuccessPage';
 import { ManageServicePage } from '@/features/provider-services/ManageServicePage';
 import { ServiceEditRouterPage } from '@/features/provider-services/ServiceEditRouterPage';
 import { ServiceAvailabilityPage } from '@/features/provider-services/ServiceAvailabilityPage';
@@ -71,6 +78,13 @@ import { ProviderAccountPage } from '@/features/provider-account/ProviderAccount
 import { ProviderDocumentsPage } from '@/features/provider-account/ProviderDocumentsPage';
 import { ProviderVehiclesPage } from '@/features/provider-account/ProviderVehiclesPage';
 import { ProviderReviewsPage } from '@/features/provider-account/ProviderReviewsPage';
+import { ProviderWorkspaceProvider, useProviderWorkspace } from '@/features/business-portal/ProviderWorkspaceContext';
+import type { ServiceCategory } from '@/types/domain';
+import { BusinessPortalLayout } from '@/features/business-portal/BusinessPortalLayout';
+import {
+  BusinessDashboardPage,
+  BusinessModulePage,
+} from '@/features/business-portal/BusinessPortalPages';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { DesignSystemPage } from '@/design-system/DesignSystemPage';
 import { ScreenExplorerPage } from '@/features/admin/ScreenExplorerPage';
@@ -92,7 +106,6 @@ import { AdminLaptopMockupPage } from '@/features/admin-portal/AdminLaptopMockup
 import {
   AdminAnalyticsPage,
   AdminAuditLogsPage,
-  AdminBookingsPage,
   AdminCustomerDetailPage,
   AdminDisputeDetailPage,
   AdminListingDetailPage,
@@ -144,6 +157,24 @@ function NotFoundPage() {
   );
 }
 
+function BusinessModuleRoute() {
+  const { category, module } = useParams<{ category: string; module: string }>();
+  const ctx = useProviderWorkspace();
+
+  useEffect(() => {
+    if (!ctx) return;
+    if (
+      (category === 'food' || category === 'stay' || category === 'ride') &&
+      ctx.enabledCategories.includes(category as ServiceCategory) &&
+      ctx.activeCategory !== category
+    ) {
+      ctx.switchWorkspace(category as ServiceCategory);
+    }
+  }, [category, ctx]);
+
+  return <BusinessModulePage moduleId={module || 'dashboard'} />;
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -168,6 +199,8 @@ export function AppRouter() {
             <Route path="ride" element={<CustomerHomePage routeCategory="ride" />} />
             <Route path="stay" element={<CustomerHomePage routeCategory="stay" />} />
             <Route path="search" element={<CategoryDiscoveryPage />} />
+            <Route path="food/kitchen/:establishmentId" element={<FoodStorefrontPage />} />
+            <Route path="stay/property/:propertyId" element={<StayPropertyDetailPage />} />
             <Route path="listings/:id" element={<ListingDetailPage />} />
           </Route>
 
@@ -179,11 +212,14 @@ export function AppRouter() {
           {/* Authenticated Workspace */}
           <Route element={<RequireAuth />}>
             <Route path="/complete-profile" element={<ProfileCompletionPage />} />
+            <Route path="/provider/register" element={<ProviderRegistrationPage />} />
 
             {/* Authenticated Customer Routes */}
             <Route path="/app" element={<CustomerLayout />}>
               <Route path="saved" element={<SavedListingsPage />} />
               <Route path="checkout/:id" element={<CheckoutPage />} />
+              <Route path="bookings" element={<CustomerBookingsPage />} />
+              <Route path="bookings/:bookingId" element={<BookingDetailPage />} />
               <Route path="wallet" element={<WalletPage />} />
               <Route path="wallet/add" element={<AddWalletMoneyPage />} />
               <Route path="messages" element={<MessagesPage />} />
@@ -203,7 +239,7 @@ export function AppRouter() {
               <Route path="account/addresses/new" element={<AddressFormPage />} />
               <Route path="account/addresses/:addressId" element={<AddressFormPage />} />
               <Route path="account/language" element={<LanguageSettingsPage />} />
-              <Route path="account/appearance" element={<Navigate to="/app/settings" replace />} />
+              <Route path="account/appearance" element={<AppearanceSettingsPage />} />
               <Route path="account/privacy" element={<PrivacySecurityPage />} />
               <Route path="account/privacy/contact" element={<ContactPrivacyPage />} />
               <Route path="account/privacy/location" element={<LocationPrivacyPage />} />
@@ -225,6 +261,7 @@ export function AppRouter() {
                 <Route path="verification/identity" element={<ProviderVerificationPage />} />
                 <Route path="verification/status" element={<ProviderVerificationPage />} />
                 <Route path="services" element={<ProviderListingsPage />} />
+                <Route path="menu" element={<KitchenMenuManagerPage />} />
                 <Route path="services/new" element={<AddServiceCategoryPage />} />
                 <Route path="services/new/food" element={<FoodWizardPage />} />
                 <Route path="services/new/ride" element={<RideWizardPage />} />
@@ -235,7 +272,10 @@ export function AppRouter() {
                 <Route path="services/:id/renew" element={<ServiceRenewPage />} />
                 <Route path="services/:id/analytics" element={<ServiceAnalyticsPage />} />
                 <Route path="services/:id/preview" element={<ServicePreviewPage />} />
-                <Route path="checkout/:id" element={<ProviderCheckoutPage />} />
+                <Route path="services/:id/published" element={<ServicePublishedSuccessPage />} />
+                <Route path="bookings" element={<ProviderBookingsPage />} />
+                <Route path="bookings/:bookingId" element={<ProviderBookingsPage />} />
+                <Route path="checkout/:id" element={<Navigate to="/provider/services" replace />} />
                 <Route path="messages" element={<MessagesPage />} />
                 <Route path="messages/:conversationId" element={<MessagesPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
@@ -266,12 +306,69 @@ export function AppRouter() {
                 <Route path="account/support/requests" element={<SupportRequestsPage />} />
                 <Route path="account/terms" element={<TermsPrivacyPage />} />
                 <Route path="account/about" element={<AboutRahiPage />} />
+                <Route path="account/payouts" element={<Navigate to="/provider/wallet" replace />} />
                 {/* Backward compatibility aliases */}
                 <Route path="listings" element={<Navigate to="/provider/services" replace />} />
                 <Route path="listings/create" element={<Navigate to="/provider/services/new" replace />} />
                 <Route path="profile" element={<Navigate to="/provider/account" replace />} />
               </Route>
             </Route>
+          </Route>
+        </Route>
+
+        {/* Full-Width Desktop Business Web Portal (Scoped Dynamic Category Theme) */}
+        <Route element={<RequireAuth />}>
+          <Route element={<RequireRole role="provider" />}>
+            <Route
+              path="/business"
+              element={
+                <ProviderWorkspaceProvider>
+                  <BusinessPortalLayout>
+                    <BusinessDashboardPage />
+                  </BusinessPortalLayout>
+                </ProviderWorkspaceProvider>
+              }
+            />
+            <Route
+              path="/business/food/add"
+              element={
+                <ProviderWorkspaceProvider>
+                  <BusinessPortalLayout>
+                    <FoodWizardPage variant="desktop" />
+                  </BusinessPortalLayout>
+                </ProviderWorkspaceProvider>
+              }
+            />
+            <Route
+              path="/business/stay/add"
+              element={
+                <ProviderWorkspaceProvider>
+                  <BusinessPortalLayout>
+                    <StayWizardPage variant="desktop" />
+                  </BusinessPortalLayout>
+                </ProviderWorkspaceProvider>
+              }
+            />
+            <Route
+              path="/business/ride/add"
+              element={
+                <ProviderWorkspaceProvider>
+                  <BusinessPortalLayout>
+                    <RideWizardPage variant="desktop" />
+                  </BusinessPortalLayout>
+                </ProviderWorkspaceProvider>
+              }
+            />
+            <Route
+              path="/business/:category/:module"
+              element={
+                <ProviderWorkspaceProvider>
+                  <BusinessPortalLayout>
+                    <BusinessModuleRoute />
+                  </BusinessPortalLayout>
+                </ProviderWorkspaceProvider>
+              }
+            />
           </Route>
         </Route>
 
@@ -394,7 +491,15 @@ export function AppRouter() {
               path="bookings"
               element={
                 <AdminRequirePermission moduleId="bookings">
-                  <AdminBookingsPage />
+                  <AdminUnlocksPage />
+                </AdminRequirePermission>
+              }
+            />
+            <Route
+              path="bookings/:id"
+              element={
+                <AdminRequirePermission moduleId="bookings">
+                  <AdminUnlockDetailPage />
                 </AdminRequirePermission>
               }
             />

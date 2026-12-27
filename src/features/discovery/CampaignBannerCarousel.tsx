@@ -6,6 +6,7 @@ import type { ServiceCategory, SupportedLanguage } from '@/types/domain';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { isFigmaExportActive } from '@/stores/exportSupport';
+import { BannerVectorIllustrations } from './BannerVectorIllustrations';
 
 interface CampaignSlide {
   id: string;
@@ -176,7 +177,7 @@ function CharacterAnimatedHeadline({
 
   if (reducedMotion) {
     return (
-      <h2 className="text-[20px] leading-[26px] font-bold tracking-[-0.015em] text-white">
+      <h2 className="text-[20px] leading-[26px] font-semibold tracking-[-0.015em] text-white">
         {text}
       </h2>
     );
@@ -185,7 +186,7 @@ function CharacterAnimatedHeadline({
   return (
     <h2
       aria-label={text}
-      className="text-[20px] leading-[26px] font-bold tracking-[-0.015em] text-white"
+      className="text-[20px] leading-[26px] font-semibold tracking-[-0.015em] text-white"
     >
       <span aria-hidden="true">
         {words.map((w, wIdx) => (
@@ -257,7 +258,7 @@ export function CampaignBannerCarousel({ category }: { category: ServiceCategory
       role="region"
       aria-roledescription="carousel"
       aria-label={`${category} featured campaigns`}
-      className="relative h-[138px] w-full select-none overflow-hidden"
+      className="relative min-h-[128px] w-full select-none"
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -273,9 +274,9 @@ export function CampaignBannerCarousel({ category }: { category: ServiceCategory
             if (info.offset.x < -36) setIndex((prev) => (prev + 1) % slides.length);
             if (info.offset.x > 36) setIndex((prev) => (prev - 1 + slides.length) % slides.length);
           }}
-          className="relative z-10 flex h-full w-full flex-col justify-center px-4 py-2 cursor-grab active:cursor-grabbing"
+          className="relative z-10 flex min-h-[128px] w-full items-center justify-between gap-3 px-4 py-4 cursor-grab active:cursor-grabbing"
         >
-          <div className="max-w-[254px]">
+          <div className="min-w-0 flex-1 max-w-[238px] sm:max-w-[300px]">
             <CharacterAnimatedHeadline
               text={activeSlide.headline}
               slideKey={activeSlide.id}
@@ -292,12 +293,22 @@ export function CampaignBannerCarousel({ category }: { category: ServiceCategory
                 type="button"
                 onClick={handleCtaClick}
                 style={{ color: activeSlide.accentHex }}
-                className="inline-flex min-h-[32px] items-center gap-1.5 text-[14px] font-semibold transition-all hover:gap-2 cursor-pointer"
+                className="inline-flex min-h-[32px] items-center gap-1.5 text-[14.5px] font-semibold transition-all hover:gap-2 cursor-pointer"
               >
                 <span>{activeSlide.ctaLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5" weight="bold" />
               </button>
             </motion.div>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none h-[104px] w-[108px] shrink-0"
+          >
+            <BannerVectorIllustrations
+              category={category}
+              reducedMotion={reducedMotion || isFigmaExportActive()}
+            />
           </div>
         </motion.div>
       </AnimatePresence>

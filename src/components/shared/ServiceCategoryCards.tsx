@@ -27,8 +27,8 @@ const CARD_META: Array<{
     defaultLabel: 'Ride',
     defaultSubtitle: 'Shared & local rides',
     surfaceBg:
-      'radial-gradient(circle at 82% 28%, rgba(216, 180, 254, 0.56) 0%, transparent 56%), linear-gradient(135deg, #FAF6FF 0%, #EDE1FF 100%)',
-    accentTextHex: '#6D28D9',
+      'radial-gradient(circle at 82% 28%, rgba(167, 139, 250, 0.45) 0%, transparent 56%), linear-gradient(135deg, #FAF8FF 0%, #EDE9FE 100%)',
+    accentTextHex: '#4C1D95',
     tiltClass: 'rotate-1',
   },
   {
@@ -36,7 +36,7 @@ const CARD_META: Array<{
     defaultLabel: 'Stay',
     defaultSubtitle: 'Rooms, flats & PGs',
     surfaceBg:
-      'radial-gradient(circle at 82% 28%, rgba(251, 207, 232, 0.62) 0%, transparent 56%), linear-gradient(135deg, #FFF7FA 0%, #FCE2EE 100%)',
+      'radial-gradient(circle at 82% 28%, rgba(254, 205, 211, 0.65) 0%, transparent 56%), linear-gradient(135deg, #FFF8F9 0%, #FFE4E6 100%)',
     accentTextHex: '#BE185D',
     tiltClass: '-rotate-1',
   },
@@ -179,13 +179,13 @@ function RideTaxiPinSvg({ active, reducedMotion }: { active: boolean; reducedMot
           ease: 'easeInOut',
         }}
       >
-        <ellipse cx="164" cy="100" rx="10" ry="3" fill="#7209B7" fillOpacity="0.22" />
+        <ellipse cx="164" cy="100" rx="10" ry="3" fill="#4C1D95" fillOpacity="0.22" />
         <path
           d="M164 36 C153.5 36, 145 44.5, 145 55 C145 68.5, 164 89, 164 89 C164 89, 183 68.5, 183 55 C183 44.5, 174.5 36, 164 36 Z"
           fill="url(#sharedRidePinGrad)"
         />
         <circle cx="164" cy="54" r="7.5" fill="#FFFFFF" />
-        <circle cx="164" cy="54" r="3" fill="#7209B7" />
+        <circle cx="164" cy="54" r="3" fill="#4C1D95" />
       </motion.g>
 
       <motion.g
@@ -194,7 +194,7 @@ function RideTaxiPinSvg({ active, reducedMotion }: { active: boolean; reducedMot
         transition={{ type: 'spring', stiffness: 160, damping: 18 }}
       >
         <ellipse cx="96" cy="112" rx="54" ry="5.5" fill="#4C1D95" fillOpacity="0.18" />
-        <rect x="84" y="45" width="20" height="7" rx="3" fill="#FDE047" stroke="#A855F7" strokeWidth="1" />
+        <rect x="84" y="45" width="20" height="7" rx="3" fill="#FDE047" stroke="#7C3AED" strokeWidth="1" />
         <path
           d="M34 94 L38 77 C40 71, 46 67, 54 65 L67 52 C72 47, 80 45, 92 45 L114 45 C124 45, 132 49, 139 59 L152 67 C158 70, 161 75, 161 83 L161 94 C161 98, 158 100, 153 100 L41 100 C37 100, 34 98, 34 94 Z"
           fill="url(#sharedRideBodyGrad)"
@@ -203,13 +203,13 @@ function RideTaxiPinSvg({ active, reducedMotion }: { active: boolean; reducedMot
         <path d="M68 65 L78 53 C81 50, 86 49, 93 49 L99 49 L99 65 Z" fill="url(#sharedRideGlassGrad)" />
         <path d="M104 49 L114 49 C120 49, 126 52, 131 60 L134 65 L104 65 Z" fill="url(#sharedRideGlassGrad)" />
         <rect x="153" y="77" width="8" height="6" rx="2.5" fill="#FEF08A" />
-        <rect x="34" y="78" width="5" height="6" rx="2" fill="#F472B6" />
+        <rect x="34" y="78" width="5" height="6" rx="2" fill="#C4B5FD" />
 
         {[61, 132].map((cx) => (
           <g key={cx} transform={`translate(${cx}, 100)`}>
             <circle cx={0} cy={0} r="12.5" fill="#0F172A" />
             <circle cx={0} cy={0} r="6.5" fill="#E2E8F0" />
-            <circle cx={0} cy={0} r="2.5" fill="#7209B7" />
+            <circle cx={0} cy={0} r="2.5" fill="#4C1D95" />
           </g>
         ))}
       </motion.g>
@@ -220,17 +220,16 @@ function RideTaxiPinSvg({ active, reducedMotion }: { active: boolean; reducedMot
           <stop offset="100%" stopColor="#C4B5FD" />
         </linearGradient>
         <linearGradient id="sharedRidePinGrad" x1="145" y1="36" x2="183" y2="89" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#6D28D9" />
+          <stop offset="0%" stopColor="#7C3AED" />
+          <stop offset="100%" stopColor="#4C1D95" />
         </linearGradient>
         <linearGradient id="sharedRideBodyGrad" x1="34" y1="45" x2="161" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#A855F7" />
-          <stop offset="55%" stopColor="#7209B7" />
+          <stop offset="0%" stopColor="#7C3AED" />
           <stop offset="100%" stopColor="#4C1D95" />
         </linearGradient>
         <linearGradient id="sharedRideGlassGrad" x1="0" y1="49" x2="0" y2="65" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#EDE9FE" />
+          <stop offset="100%" stopColor="#F5F3FF" />
         </linearGradient>
       </defs>
     </svg>
@@ -240,17 +239,17 @@ function RideTaxiPinSvg({ active, reducedMotion }: { active: boolean; reducedMot
 function StayHomeKeySvg({ active, reducedMotion }: { active: boolean; reducedMotion: boolean }) {
   return (
     <svg viewBox="0 0 210 144" className="h-[136px] w-[198px] overflow-visible" aria-hidden="true">
-      <ellipse cx="106" cy="126" rx="68" ry="7.5" fill="#DB2777" fillOpacity="0.16" />
+      <ellipse cx="106" cy="126" rx="68" ry="7.5" fill="#BE185D" fillOpacity="0.16" />
 
       <rect x="122" y="68" width="38" height="52" rx="7" fill="url(#sharedStayExtGrad)" />
-      <rect x="133" y="82" width="16" height="16" rx="4" fill="#FEF3C7" stroke="#F472B6" strokeWidth="1.5" />
+      <rect x="133" y="82" width="16" height="16" rx="4" fill="#FEF3C7" stroke="#E11D48" strokeWidth="1.5" />
 
       <rect x="44" y="56" width="88" height="64" rx="9" fill="url(#sharedStayWallGrad)" />
 
       <path
         d="M35 61 L88 26 L141 61 Z"
         fill="url(#sharedStayRoofGrad)"
-        stroke="#BE185D"
+        stroke="#9D174D"
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
@@ -264,7 +263,7 @@ function StayHomeKeySvg({ active, reducedMotion }: { active: boolean; reducedMot
         strokeLinejoin="round"
       />
 
-      <rect x="57" y="73" width="21" height="20" rx="4.5" fill="#FEF08A" stroke="#F472B6" strokeWidth="1.5" />
+      <rect x="57" y="73" width="21" height="20" rx="4.5" fill="#FEF08A" stroke="#E11D48" strokeWidth="1.5" />
       <line x1="67.5" y1="73" x2="67.5" y2="93" stroke="#F59E0B" strokeOpacity="0.45" strokeWidth="1.25" />
 
       <rect x="90" y="78" width="26" height="42" rx="4" fill="#FEF3C7" />
@@ -311,20 +310,19 @@ function StayHomeKeySvg({ active, reducedMotion }: { active: boolean; reducedMot
       <defs>
         <linearGradient id="sharedStayWallGrad" x1="44" y1="56" x2="132" y2="120" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#FCE7F3" />
+          <stop offset="100%" stopColor="#FFF1F2" />
         </linearGradient>
         <linearGradient id="sharedStayExtGrad" x1="122" y1="68" x2="160" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FBCFE8" />
-          <stop offset="100%" stopColor="#F9A8D4" />
+          <stop offset="0%" stopColor="#FFE4E6" />
+          <stop offset="100%" stopColor="#FECDD3" />
         </linearGradient>
         <linearGradient id="sharedStayRoofGrad" x1="35" y1="26" x2="141" y2="61" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F472B6" />
-          <stop offset="65%" stopColor="#DB2777" />
-          <stop offset="100%" stopColor="#9D174D" />
+          <stop offset="0%" stopColor="#E11D48" />
+          <stop offset="100%" stopColor="#BE185D" />
         </linearGradient>
         <linearGradient id="sharedStayDoorGrad" x1="0" y1="0" x2="26" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#EC4899" />
-          <stop offset="100%" stopColor="#BE185D" />
+          <stop offset="0%" stopColor="#E11D48" />
+          <stop offset="100%" stopColor="#9D174D" />
         </linearGradient>
         <linearGradient id="sharedStayKeyGrad" x1="-10" y1="-10" x2="28" y2="10" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FBBF24" />
@@ -409,7 +407,11 @@ export function ServiceCategoryCards({
                     aria-hidden="true"
                     style={
                       isSelected
-                        ? { backgroundColor: theme.primaryHex, borderColor: theme.primaryHex }
+                        ? {
+                            backgroundColor: theme.primaryHex,
+                            backgroundImage: theme.gradientCss,
+                            borderColor: 'transparent',
+                          }
                         : undefined
                     }
                     className={cn(

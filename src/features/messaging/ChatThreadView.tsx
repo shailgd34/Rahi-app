@@ -124,7 +124,7 @@ export function ChatThreadView({
     exportThreadOverlay === 'attachmentSheet',
   );
   const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(
-    exportThreadOverlay === 'attachmentPreview' ? '/assets/food/food-thali.jpg' : null,
+    exportThreadOverlay === 'attachmentPreview' ? '/assets/food/special-thali.webp' : null,
   );
   const [viewingImage, setViewingImage] = useState<{ url: string; caption?: string } | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(exportThreadOverlay === 'moreMenu');

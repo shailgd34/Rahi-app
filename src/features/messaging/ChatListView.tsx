@@ -83,7 +83,7 @@ export function ChatListView({
   ];
 
   return (
-    <div className="min-h-full bg-[var(--rahi-canvas)] pb-24">
+    <div className="min-h-full w-full min-w-0 overflow-x-hidden bg-[var(--rahi-canvas)] pb-24">
       {/* Header: Standardized "Chats" Header + Search & Filter Bar */}
       <AppHeader
         variant="main"
@@ -195,7 +195,7 @@ export function ChatListView({
               description={
                 searchQuery
                   ? 'Try searching by provider name, listing, or message text.'
-                  : 'Unlock contact on any Food, Ride, or Stay listing to message providers.'
+                  : 'Book any Food, Ride, or Stay listing to message providers directly.'
               }
               actionLabel={
                 activeFilter !== 'all' || searchQuery

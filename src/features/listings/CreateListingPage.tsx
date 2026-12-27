@@ -9,7 +9,7 @@ import {
   House,
   ShieldWarning,
 } from '@phosphor-icons/react';
-import type { Listing, PaymentMethod, ServiceCategory, Transaction } from '@/types/domain';
+import type { Listing, ServiceCategory } from '@/types/domain';
 import type { ListingInput } from '@/services/interfaces';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -17,21 +17,18 @@ import { useProviderStore } from '@/stores/useProviderStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { PRESET_INDIAN_LOCATIONS } from '@/utils/geo';
-import { formatCurrencyMinor } from '@/utils/format';
 import { Button } from '@/components/ui/Button';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { TextAreaField, TextField } from '@/components/ui/Input';
 import { CheckboxField, SelectField } from '@/components/ui/Controls';
 import { ProgressStepper } from '@/components/ui/Feedback';
-import { BottomSheet } from '@/components/ui/Overlay';
 import { FileUploadControl, type UploadedMockFile } from '@/components/shared/FileUploadControl';
-import { PaymentSummaryCard } from '@/components/shared/PaymentSummaryCard';
 import { cn } from '@/utils/cn';
 
 const DEFAULT_IMAGES: Record<ServiceCategory, string> = {
-  food: '/assets/food/food-thali.jpg',
-  ride: '/assets/rides/ride-sedan.jpg',
-  stay: '/assets/stays/stay-room.jpg',
+  food: '/assets/food/special-thali.webp',
+  ride: '/assets/rides/indore-bhopal-sedan.webp',
+  stay: '/assets/stays/furnished-room.webp',
 };
 
 export function CreateListingPage() {
@@ -41,7 +38,7 @@ export function CreateListingPage() {
   const queryClient = useQueryClient();
 
   const currentUser = useAuthStore((s) => s.currentUser);
-  const language = usePreferencesStore((s) => s.language);
+  usePreferencesStore((s) => s.language);
   const { listingDrafts, saveListingDraft, clearListingDraft } = useProviderStore();
   const addToast = useUIStore((s) => s.addToast);
 
@@ -99,18 +96,10 @@ export function CreateListingPage() {
   const [staySmoking, setStaySmoking] = useState(false);
   const [stayGuests, setStayGuests] = useState(true);
 
-  // Payment & moderation
+  // Publishing state
   const [savedListing, setSavedListing] = useState<Listing | null>(null);
-  const [paySheetOpen, setPaySheetOpen] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [payTx, setPayTx] = useState<Transaction | null>(null);
-  const [payErr, setPayErr] = useState<string | null>(null);
   const [publishedDone, setPublishedDone] = useState(false);
-
-  const settingsQuery = useQuery({
-    queryKey: ['app-settings'],
-    queryFn: () => rahiService.getAppSettings(),
-  });
 
   const providerQuery = useQuery({
     queryKey: ['provider-profile', currentUser?.id],
@@ -161,7 +150,10 @@ export function CreateListingPage() {
         setRidePets(Boolean(existing.petsAllowed));
         setRideFlexiblePickup(Boolean(existing.flexiblePickup));
       } else if (existing.category === 'stay') {
-        setPropertyType(existing.propertyType === '2bhk' || existing.propertyType === 'pg' ? 'studio' : existing.propertyType);
+        const pt = existing.propertyType;
+        setPropertyType(
+          pt === 'shared_room' || pt === 'studio' || pt === '1bhk' ? pt : 'private_room',
+        );
         setDepositRupees(String(Math.round(existing.depositMinor / 100)));
         setFurnishing(existing.furnishing);
         setSelectedAmenities(existing.amenities);
@@ -183,8 +175,9 @@ export function CreateListingPage() {
   }, [editListingQuery.data, category, listingDrafts, title]);
 
   const provider = providerQuery.data;
-  const isVerifiedForCategory = provider?.categoryVerification[category] === 'approved';
-  const publishFeeMinor = settingsQuery.data?.listingPublishFeeMinor ?? 2900;
+  const isVerifiedForCategory =
+    provider?.verificationStatus === 'approved' ||
+    provider?.categoryVerification[category] === 'approved';
 
   const buildListingPayload = (status: Listing['status']): ListingInput => {
     const publicLoc =
@@ -303,6 +296,7 @@ export function CreateListingPage() {
   };
 
   const handleProceedToPublish = async () => {
+    if (!currentUser || paying) return;
     if (!isVerifiedForCategory) {
       addToast({
         title: 'Verification required first',
@@ -311,38 +305,19 @@ export function CreateListingPage() {
       });
       return;
     }
-    const draftSaved = await rahiService.createOrUpdateListing(buildListingPayload('draft'));
-    setSavedListing(draftSaved);
-    setPayTx(null);
-    setPayErr(null);
-    setPaySheetOpen(true);
-  };
-
-  const handleConfirmPublishPayment = async ({
-    method,
-    simulateOutcome,
-  }: {
-    method: PaymentMethod;
-    simulateOutcome: 'success' | 'failed' | 'pending';
-  }) => {
-    if (!currentUser || !savedListing || paying) return;
     setPaying(true);
-    setPayErr(null);
     try {
-      const res = await rahiService.processListingPublishPayment({
-        userId: currentUser.id,
-        listingId: savedListing.id,
-        method,
-        idempotencyKey: `tx-pub-${savedListing.id}-${Date.now()}`,
-        simulateOutcome,
-      });
-      setPayTx(res.transaction);
-      if (res.transaction.status === 'succeeded') {
-        clearListingDraft(category);
-        await queryClient.invalidateQueries({ queryKey: ['provider-listings'] });
-      }
+      const draftSaved = await rahiService.createOrUpdateListing(buildListingPayload('draft'));
+      await rahiService.publishProviderListing(draftSaved.id, currentUser.id);
+      setSavedListing(draftSaved);
+      clearListingDraft(category);
+      await queryClient.invalidateQueries({ queryKey: ['provider-listings'] });
+      setPublishedDone(true);
     } catch (err) {
-      setPayErr(err instanceof Error ? err.message : 'Unable to process publishing payment');
+      addToast({
+        title: err instanceof Error ? err.message : 'Unable to publish service',
+        variant: 'error',
+      });
     } finally {
       setPaying(false);
     }
@@ -378,7 +353,7 @@ export function CreateListingPage() {
             {editId ? 'Edit Listing' : 'Create New Listing'}
           </h1>
           <p className="type-body text-[var(--rahi-fg-muted)]">
-            Publishing fee: {formatCurrencyMinor(publishFeeMinor, 'INR', language)} (charged only after verification).
+            Free to publish for verified providers — Raahi commission applies only on bookings.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={handleSaveDraft}>
@@ -651,7 +626,7 @@ export function CreateListingPage() {
                           className={cn(
                             'rounded-full px-3 py-1.5 text-[14px] font-medium transition-colors cursor-pointer min-h-[36px]',
                             active
-                              ? 'bg-[#DB2777] text-white'
+                              ? '[background-image:var(--raahi-stay-gradient)] bg-[#BE185D] text-white'
                               : 'bg-[#F5F6F8] text-[#374151] hover:bg-[#E5E7EB]',
                           )}
                         >
@@ -721,36 +696,15 @@ export function CreateListingPage() {
           ) : (
             <Button
               fullWidth
+              loading={paying}
               disabled={!declared || !isVerifiedForCategory || title.trim().length < 4}
               onClick={handleProceedToPublish}
             >
-              Pay {formatCurrencyMinor(publishFeeMinor, 'INR', language)} & Submit
+              Publish Service
             </Button>
           )}
         </div>
       </div>
-
-      <BottomSheet
-        open={paySheetOpen}
-        onOpenChange={setPaySheetOpen}
-        title="Publishing Fee Payment"
-        description="Complete simulated ₹29 publishing fee to submit for moderation"
-      >
-        <PaymentSummaryCard
-          purpose="listing_publish"
-          listingTitle={title || 'Listing'}
-          amountMinor={publishFeeMinor}
-          isSubmitting={paying}
-          resultTx={payTx}
-          errorMessage={payErr}
-          onConfirm={handleConfirmPublishPayment}
-          onClose={() => setPaySheetOpen(false)}
-          onSuccessContinue={() => {
-            setPaySheetOpen(false);
-            setPublishedDone(true);
-          }}
-        />
-      </BottomSheet>
     </div>
   );
 }

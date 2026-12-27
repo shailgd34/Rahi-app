@@ -87,6 +87,7 @@ const createAuthSlice: StateCreator<AuthState> = (set, get) => ({
       currentUser: null,
       isAuthenticated: false,
       isAdminAuthenticated: false,
+      intendedRole: null,
       intendedDestination: null,
     }),
 });

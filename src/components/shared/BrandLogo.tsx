@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { motion } from 'motion/react';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { isFigmaExportActive } from '@/stores/exportSupport';
@@ -48,18 +49,23 @@ export function RahiLogoMark({
   ariaLabel = 'Raahi',
   ariaHidden = false,
 }: {
-  tone?: 'light' | 'dark';
+  tone?: 'light' | 'dark' | 'gradient-dark';
   className?: string;
   animate?: boolean;
   animateOnMount?: boolean;
   ariaLabel?: string;
   ariaHidden?: boolean;
 }) {
+  const uid = useId().replace(/:/g, '');
+  const gradId = `raahi-blue-${uid}`;
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const disableMotion = !animate || reducedMotion || isFigmaExportActive();
   const useMountAnim = animateOnMount && !disableMotion;
 
-  const markFill = tone === 'dark' ? '#FFFFFF' : '#233688';
+  const useGradient = tone !== 'dark';
+  const gradStart = tone === 'gradient-dark' ? '#60A5FA' : '#2563EB';
+  const gradEnd = tone === 'gradient-dark' ? '#2563EB' : '#1E3A8A';
+  const markFill = useGradient ? `url(#${gradId})` : '#FFFFFF';
 
   return (
     <motion.svg
@@ -74,6 +80,21 @@ export function RahiLogoMark({
       whileTap={disableMotion ? undefined : { scale: 0.95 }}
       transition={{ type: 'spring', stiffness: 420, damping: 24 }}
     >
+      {useGradient && (
+        <defs>
+          <linearGradient
+            id={gradId}
+            gradientUnits="userSpaceOnUse"
+            x1="47"
+            y1="99"
+            x2="270"
+            y2="357"
+          >
+            <stop offset="0%" stopColor={gradStart} />
+            <stop offset="100%" stopColor={gradEnd} />
+          </linearGradient>
+        </defs>
+      )}
       <motion.path
         d={RAHI_MARK_TOP_PATH}
         fill={markFill}
@@ -110,8 +131,9 @@ export function RahiLogoMark({
 }
 
 /**
- * Reusable BrandLogo component powered by the geometric Raahi lettermark
- * (`raahi-lettermark-vector.svg`) and wordmark.
+ * Reusable BrandLogo component powered by `raahi-lettermark-gradient.svg`
+ * (`#2563EB -> #1E3A8A` on light surfaces, `#60A5FA -> #2563EB` on auto-dark UI,
+ * and pure white on dark-blue brand panels & splash screen).
  */
 export function BrandLogo({
   variant = 'horizontal',
@@ -123,7 +145,8 @@ export function BrandLogo({
   animateOnMount = false,
 }: BrandLogoProps) {
   const isDark = useIsDarkMode(tone);
-  const resolvedTone: 'light' | 'dark' = isDark ? 'dark' : 'light';
+  const resolvedMarkTone: 'light' | 'dark' | 'gradient-dark' =
+    tone === 'dark' ? 'dark' : isDark ? 'gradient-dark' : 'light';
 
   if (variant === 'full') {
     const markHeight = size === 'sm' ? 'h-14' : size === 'lg' ? 'h-24' : 'h-20';
@@ -142,10 +165,10 @@ export function BrandLogo({
         )}
       >
         <RahiLogoMark
-          tone={resolvedTone}
+          tone={resolvedMarkTone}
           animate={animate}
           animateOnMount={animateOnMount}
-          ariaLabel="Raahi — Har Kadam, Aapke Saath."
+          ariaLabel="Raahi — Share. Connect. Care."
           className={markHeight}
         />
         <span
@@ -153,7 +176,11 @@ export function BrandLogo({
           className={cn(
             'mt-2.5 font-extrabold tracking-[-0.025em]',
             titleSize,
-            isDark ? 'text-white' : 'text-[#233688]',
+            tone === 'dark'
+              ? 'text-white'
+              : isDark
+                ? 'text-white'
+                : 'text-[#1E3A8A]',
           )}
         >
           Raahi
@@ -162,10 +189,10 @@ export function BrandLogo({
           <span
             className={cn(
               'mt-0.5 text-[14px] font-medium tracking-[0.015em]',
-              isDark ? 'text-white/85' : 'text-[#233688]/85',
+              isDark ? 'text-white/85' : 'text-[#1E3A8A]/85',
             )}
           >
-            Har Kadam, Aapke Saath.
+            Share. Connect. Care.
           </span>
         )}
       </span>
@@ -182,7 +209,7 @@ export function BrandLogo({
         )}
       >
         <RahiLogoMark
-          tone={resolvedTone}
+          tone={resolvedMarkTone}
           animate={animate}
           animateOnMount={animateOnMount}
           ariaLabel="Raahi"
@@ -200,12 +227,12 @@ export function BrandLogo({
         ? 'text-[28px] leading-[32px]'
         : 'text-[22px] leading-[26px]';
 
-  const toneClasses = isDark ? 'text-white' : 'text-[#233688]';
+  const toneClasses = isDark ? 'text-white' : 'text-[#1E3A8A] dark:text-white';
 
   return (
     <span className={cn('inline-flex items-center gap-2.5 select-none', className)}>
       <RahiLogoMark
-        tone={resolvedTone}
+        tone={resolvedMarkTone}
         animate={animate}
         animateOnMount={animateOnMount}
         ariaHidden
@@ -222,10 +249,10 @@ export function BrandLogo({
           <span
             className={cn(
               'type-caption tracking-wide',
-              isDark ? 'text-white/85' : 'text-[#233688]/80',
+              isDark ? 'text-white/85' : 'text-[#1E3A8A]/80 dark:text-slate-300',
             )}
           >
-            Har Kadam, Aapke Saath.
+            Share. Connect. Care.
           </span>
         )}
       </span>

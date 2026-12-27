@@ -41,8 +41,7 @@ export function AdminPage({ exportTab }: { exportTab?: AdminTab } = {}) {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [tab, setTab] = useState<AdminTab>(exportTab ?? 'overview');
   const [reviewNote, setReviewNote] = useState('');
-  const [unlockFeeInput, setUnlockFeeInput] = useState('9');
-  const [publishFeeInput, setPublishFeeInput] = useState('29');
+  const [foodCommissionInput, setFoodCommissionInput] = useState('10');
   const qaSimulatedOutcome = usePaymentStore((s) => s.qaSimulatedOutcome);
   const setQaSimulatedOutcome = usePaymentStore((s) => s.setQaSimulatedOutcome);
   const walletBalanceMinor = usePaymentStore((s) => s.walletBalanceMinor);
@@ -537,35 +536,28 @@ export function AdminPage({ exportTab }: { exportTab?: AdminTab } = {}) {
           {tab === 'config' && (
             <div className="grid gap-5 md:grid-cols-2">
               <div className="space-y-4 rounded-[var(--rahi-radius-card)] border border-[var(--rahi-border)] bg-[var(--rahi-surface-elevated)] p-5">
-                <h1 className="type-h2">Platform Fee Configuration</h1>
+                <h1 className="type-h2">Platform Commission Configuration</h1>
                 <p className="type-caption text-[var(--rahi-fg-muted)]">
-                  Current unlock fee:{' '}
-                  {formatCurrencyMinor(settingsQuery.data?.contactUnlockFeeMinor ?? 900)} · Publishing fee:{' '}
-                  {formatCurrencyMinor(settingsQuery.data?.listingPublishFeeMinor ?? 2900)}
+                  Food commission: {settingsQuery.data?.commissionConfig?.food?.percentage ?? 10}% · Service publishing is free for verified providers.
                 </p>
                 <TextField
-                  label="Customer Contact Unlock Fee (₹)"
+                  label="Food Commission (%)"
                   type="number"
-                  value={unlockFeeInput}
-                  onChange={(e) => setUnlockFeeInput(e.target.value)}
-                />
-                <TextField
-                  label="Provider Publishing Fee (₹)"
-                  type="number"
-                  value={publishFeeInput}
-                  onChange={(e) => setPublishFeeInput(e.target.value)}
+                  value={foodCommissionInput}
+                  onChange={(e) => setFoodCommissionInput(e.target.value)}
                 />
                 <Button
                   onClick={async () => {
-                    await rahiService.updateAppSettings({
-                      contactUnlockFeeMinor: Math.max(100, Number(unlockFeeInput) * 100),
-                      listingPublishFeeMinor: Math.max(100, Number(publishFeeInput) * 100),
+                    await rahiService.updateCommissionRule('food', {
+                      percentage: Math.max(0, Math.min(50, Number(foodCommissionInput) || 0)),
+                      activationDate: new Date().toISOString(),
+                      status: 'active',
                     });
                     await refreshAll();
-                    addToast({ title: 'Platform fees updated', variant: 'success' });
+                    addToast({ title: 'Commission configuration updated', variant: 'success' });
                   }}
                 >
-                  Save Fee Configuration
+                  Save Commission Configuration
                 </Button>
               </div>
 
@@ -604,7 +596,7 @@ export function AdminPage({ exportTab }: { exportTab?: AdminTab } = {}) {
 
                 <div className="space-y-2 border-t border-[var(--rahi-divider)] pt-3">
                   <p className="type-label text-[var(--rahi-fg)]">
-                    Rahi Wallet QA Balance ({formatCurrencyMinor(walletBalanceMinor)})
+                    Raahi Wallet QA Balance ({formatCurrencyMinor(walletBalanceMinor)})
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button

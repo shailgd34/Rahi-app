@@ -188,7 +188,7 @@ export function DevicePreviewToolbar({
           onClick={onRestartApp}
           title="Replay Splash & Restart"
           aria-label="Replay Splash Animation"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1E3A8A] text-white hover:bg-[#172E6E] transition-colors cursor-pointer"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1E3A8A] text-white hover:bg-[#1E40AF] transition-colors cursor-pointer"
         >
           <Play className="h-4 w-4 text-[#F59E0B]" weight="fill" />
         </button>

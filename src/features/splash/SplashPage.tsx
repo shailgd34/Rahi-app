@@ -18,6 +18,7 @@ interface SplashPageProps {
 }
 
 const WORDMARK_LETTERS = ['R', 'a', 'a', 'h', 'i'] as const;
+const TAGLINE_WORDS = ['Share.', 'Connect.', 'Care.'] as const;
 const BOUNCY_BALLS = [0, 1, 2] as const;
 
 let hasAnimatedLaunchSplash = false;
@@ -79,7 +80,9 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
           ['[data-splash="char-2"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="char-3"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="char-4"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
-          ['[data-splash="tagline"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
+          ['[data-splash="word-0"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
+          ['[data-splash="word-1"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
+          ['[data-splash="word-2"]', { opacity: 1, y: 0 }, { duration: 0.25, at: 0 }],
           ['[data-splash="loader"]', { opacity: 1 }, { duration: 0.25, at: 0.15 }],
           ['[data-splash="stage"]', { opacity: 1 }, { duration: 0.45, at: 0.25 }],
         ]);
@@ -105,11 +108,6 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
             '[data-splash="part-leg"]',
             { opacity: [0, 1], x: [-14, 0], y: [-14, 0], scale: [0.82, 1] },
             { duration: 0.52, ease: [0.22, 1, 0.36, 1], at: 0.28 },
-          ],
-          [
-            '[data-splash="glow"]',
-            { opacity: [0, 0.42, 0], scale: [0.72, 1.25] },
-            { duration: 0.65, ease: 'easeOut', at: 0.42 },
           ],
           // Stage 02 (840ms -> 1460ms): Unified mark pulses smoothly and lifts for wordmark
           [
@@ -143,22 +141,32 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
             { opacity: [0, 1], y: [18, 0] },
             { duration: 0.38, ease: [0.22, 1, 0.36, 1], at: 1.56 },
           ],
-          // Stage 04 (1900ms -> 2380ms): "Har Kadam, Aapke Saath." tagline upward fade
+          // Stage 04 (1880ms -> 2700ms): Sequential word-by-word tagline animation (200ms stagger)
           [
-            '[data-splash="tagline"]',
-            { opacity: [0, 1], y: [20, 0] },
-            { duration: 0.48, ease: [0.22, 1, 0.36, 1], at: 1.9 },
+            '[data-splash="word-0"]',
+            { opacity: [0, 1], y: [14, 0] },
+            { duration: 0.42, ease: [0.22, 1, 0.36, 1], at: 1.88 },
           ],
-          // Stage 05 (2350ms -> 4600ms): Reveal bouncy balls loader and hold while bouncing
+          [
+            '[data-splash="word-1"]',
+            { opacity: [0, 1], y: [14, 0] },
+            { duration: 0.42, ease: [0.22, 1, 0.36, 1], at: 2.08 },
+          ],
+          [
+            '[data-splash="word-2"]',
+            { opacity: [0, 1], y: [14, 0] },
+            { duration: 0.42, ease: [0.22, 1, 0.36, 1], at: 2.28 },
+          ],
+          // Stage 05 (2620ms -> 4750ms): Reveal bouncy balls loader and hold while bouncing
           [
             '[data-splash="loader"]',
             { opacity: [0, 1] },
-            { duration: 0.28, ease: 'easeOut', at: 2.35 },
+            { duration: 0.28, ease: 'easeOut', at: 2.62 },
           ],
           [
             '[data-splash="loader"]',
             { opacity: [1, 1] },
-            { duration: 2.0, ease: 'linear', at: 2.63 },
+            { duration: 1.85, ease: 'linear', at: 2.9 },
           ],
         ]);
       }
@@ -199,29 +207,16 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
       ref={scope}
       id={staticFrame ? undefined : 'main-content'}
       aria-label={t('splash.loadingLabel')}
-      className="relative flex flex-1 min-h-full w-full items-center justify-center bg-[#1E3A8A] px-5 select-none overflow-hidden"
+      style={{
+        background: 'linear-gradient(160deg, #2563EB 0%, #1E3A8A 100%)',
+      }}
+      className="relative flex flex-1 min-h-full w-full items-center justify-center px-5 select-none overflow-hidden"
     >
-      {/* Subtle radial depth glow behind logo mark */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 42%, rgba(96, 165, 250, 0.22) 0%, rgba(37, 99, 235, 0.14) 30%, transparent 65%)',
-        }}
-      />
-
       {/* Fixed composition container preventing layout shift across all stages */}
       <div
         data-splash="stage"
         className="relative flex h-[270px] w-[280px] flex-col items-center justify-center"
       >
-        <div
-          data-splash="glow"
-          aria-hidden="true"
-          style={{ opacity: 0, transform: 'translateY(-16px) scale(0.7)' }}
-          className="pointer-events-none absolute h-36 w-36 rounded-full bg-white/25 blur-2xl"
-        />
 
         {/* 3-Path Geometric Raahi Lettermark */}
         <div
@@ -287,49 +282,56 @@ export function SplashPage({ staticFrame = false }: SplashPageProps) {
           <div className="mt-1.5 overflow-hidden">
             <p
               data-splash="tagline"
-              style={{
-                opacity: staticFrame ? 1 : 0,
-                transform: staticFrame ? 'translateY(0px)' : 'translateY(20px)',
-              }}
-              className="whitespace-nowrap text-[16px] leading-[24px] font-medium tracking-[0.015em] text-white/90"
+              aria-label="Share. Connect. Care."
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap text-[16px] leading-[24px] font-medium tracking-[0.015em] text-white"
             >
-              Har Kadam, Aapke Saath.
+              {TAGLINE_WORDS.map((word, idx) => (
+                <span
+                  key={word}
+                  data-splash={`word-${idx}`}
+                  style={{
+                    opacity: staticFrame ? 1 : 0,
+                    transform: staticFrame ? 'translateY(0px)' : 'translateY(14px)',
+                  }}
+                  className="inline-block"
+                >
+                  {word}
+                </span>
+              ))}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Bottom Bouncy Balls Loader */}
+      {/* Bottom Minimal White Sequential Wave Dots */}
       {!staticFrame && (
         <div
           data-splash="loader"
           aria-hidden="true"
           style={{ opacity: 0 }}
-          className="absolute inset-x-0 bottom-14 flex items-center justify-center gap-2.5"
+          className="absolute inset-x-0 bottom-14 flex items-center justify-center gap-2"
         >
           {BOUNCY_BALLS.map((idx) => (
             <motion.span
               key={idx}
-              className="h-3 w-3 rounded-full bg-white shadow-[0_2px_8px_rgba(255,255,255,0.35)]"
+              className="h-2 w-2 rounded-full bg-white"
               animate={
                 prefersReduced
                   ? undefined
                   : {
-                      y: [0, -12, 0],
-                      scaleX: [1, 0.92, 1.12, 1],
-                      scaleY: [1, 1.1, 0.86, 1],
-                      opacity: [0.65, 1, 0.65],
+                      y: [0, -6, 0],
+                      opacity: [0.45, 1, 0.45],
                     }
               }
               transition={
                 prefersReduced
                   ? undefined
                   : {
-                      duration: 0.72,
+                      duration: 0.9,
                       repeat: Infinity,
-                      repeatDelay: 0.14,
-                      delay: idx * 0.14,
-                      ease: [0.34, 1.56, 0.64, 1],
+                      repeatDelay: 0.15,
+                      delay: idx * 0.16,
+                      ease: 'easeInOut',
                     }
               }
             />

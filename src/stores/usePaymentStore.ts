@@ -8,13 +8,15 @@ export type QaPaymentOutcome = 'success' | 'failed' | 'pending';
 
 interface PaymentState {
   currentAttempt: PaymentAttempt | null;
-  unlockedListingIds: string[];
+  bookedListingIds: string[];
+  recentBookingIds: string[];
   recentTransactionIds: string[];
   walletBalanceMinor: number;
   qaSimulatedOutcome: QaPaymentOutcome;
   setCurrentAttempt: (attempt: PaymentAttempt | null) => void;
-  addUnlockedListing: (listingId: string) => void;
-  setUnlockedListings: (listingIds: string[]) => void;
+  addBookedListing: (listingId: string) => void;
+  addBookingRef: (bookingId: string) => void;
+  setBookedListings: (listingIds: string[]) => void;
   addTransactionRef: (txId: string) => void;
   addWalletFunds: (amountMinor: number) => void;
   setWalletBalanceMinor: (amountMinor: number) => void;
@@ -24,16 +26,19 @@ interface PaymentState {
 
 const createPaymentSlice: StateCreator<PaymentState> = (set, get) => ({
   currentAttempt: null,
-  unlockedListingIds: ['lst-food-1'],
+  bookedListingIds: ['lst-food-1', 'lst-ride-1', 'lst-stay-2'],
+  recentBookingIds: [],
   recentTransactionIds: [],
   walletBalanceMinor: 200, // ₹2 starting low balance to demonstrate wallet top-up flow
   qaSimulatedOutcome: 'success',
   setCurrentAttempt: (currentAttempt) => set({ currentAttempt }),
-  addUnlockedListing: (listingId) => {
-    if (get().unlockedListingIds.includes(listingId)) return;
-    set({ unlockedListingIds: [...get().unlockedListingIds, listingId] });
+  addBookedListing: (listingId) => {
+    if (get().bookedListingIds.includes(listingId)) return;
+    set({ bookedListingIds: [...get().bookedListingIds, listingId] });
   },
-  setUnlockedListings: (unlockedListingIds) => set({ unlockedListingIds }),
+  addBookingRef: (bookingId) =>
+    set({ recentBookingIds: [bookingId, ...get().recentBookingIds].slice(0, 30) }),
+  setBookedListings: (bookedListingIds) => set({ bookedListingIds }),
   addTransactionRef: (txId) =>
     set({ recentTransactionIds: [txId, ...get().recentTransactionIds].slice(0, 30) }),
   addWalletFunds: (amountMinor) =>
@@ -62,7 +67,8 @@ const useRawPaymentStore = create<PaymentState>()(
       return state as PaymentState;
     },
     partialize: (state) => ({
-      unlockedListingIds: state.unlockedListingIds,
+      bookedListingIds: state.bookedListingIds,
+      recentBookingIds: state.recentBookingIds,
       recentTransactionIds: state.recentTransactionIds,
       walletBalanceMinor: state.walletBalanceMinor,
       qaSimulatedOutcome: state.qaSimulatedOutcome,

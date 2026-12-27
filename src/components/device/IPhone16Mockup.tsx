@@ -5,6 +5,7 @@ interface IPhone16MockupProps {
   children: React.ReactNode;
   statusBarTone?: 'light' | 'dark';
   overlayChrome?: boolean;
+  overlayHomeIndicator?: boolean;
   showHardwareFrame?: boolean;
   showStatusBar?: boolean;
   showHomeIndicator?: boolean;
@@ -22,6 +23,7 @@ export function IPhone16Mockup({
   children,
   statusBarTone = 'dark',
   overlayChrome = false,
+  overlayHomeIndicator = false,
   showHardwareFrame = true,
   showStatusBar = true,
   showHomeIndicator = true,
@@ -60,6 +62,7 @@ export function IPhone16Mockup({
             showDynamicIsland={showStatusBar}
             statusBarTone={statusBarTone}
             overlayChrome={overlayChrome}
+            overlayHomeIndicator={overlayHomeIndicator}
             framedRadius={false}
             portalRef={portalRef}
           >
@@ -152,6 +155,7 @@ export function IPhone16Mockup({
             showDynamicIsland={showStatusBar}
             statusBarTone={statusBarTone}
             overlayChrome={overlayChrome}
+            overlayHomeIndicator={overlayHomeIndicator}
             framedRadius={true}
             portalRef={portalRef}
           >

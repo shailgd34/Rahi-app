@@ -116,7 +116,7 @@ export function DesignSystemPage() {
             01. Brand Identity & Logo Variants
           </h2>
           <p className="type-body text-[var(--rahi-fg-muted)]">
-            <code>BrandLogo</code> uses the geometric Raahi vector lettermark (<code>raahi-lettermark-vector.svg</code>) with the tagline &ldquo;Har Kadam, Aapke Saath.&rdquo; across light and dark brand surfaces.
+            <code>BrandLogo</code> uses the geometric Raahi vector lettermark (<code>raahi-lettermark-vector.svg</code>) with the tagline &ldquo;Share. Connect. Care.&rdquo; across light and dark brand surfaces.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-[var(--rahi-radius-card)] border border-[var(--rahi-border)] bg-white p-5 flex flex-col items-center justify-center">
@@ -477,9 +477,9 @@ export function DesignSystemPage() {
 
           <div className="max-w-md">
             <PaymentSummaryCard
-              purpose="contact_unlock"
+              purpose="booking_payment"
               listingTitle="Homemade Dal-Roti Thali (Design System Preview)"
-              amountMinor={900}
+              amountMinor={13200}
               isSubmitting={false}
               resultTx={null}
               errorMessage={null}

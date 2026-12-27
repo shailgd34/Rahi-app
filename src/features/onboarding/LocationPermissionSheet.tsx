@@ -134,7 +134,7 @@ export function LocationPermissionSheet({
                   />
                 </>
               )}
-              <div className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full border border-[var(--rahi-action-primary)]/15 bg-[var(--rahi-surface-alt)] shadow-[0_8px_24px_rgba(30,58,138,0.12)]">
+              <div className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full border border-[var(--rahi-action-primary)]/15 bg-[var(--rahi-surface-alt)] shadow-[0_8px_24px_rgba(30, 58, 138,0.12)]">
                 <MapPin
                   className="h-8 w-8 text-[var(--rahi-action-primary)]"
                   weight="fill"

@@ -130,6 +130,12 @@ export function ProviderCheckoutPage({
     enabled: Boolean(id),
   });
 
+  const providerQuery = useQuery({
+    queryKey: ['provider-profile', currentUser?.id],
+    queryFn: () => (currentUser ? rahiService.getProviderByUserId(currentUser.id) : null),
+    enabled: Boolean(currentUser),
+  });
+
   if (query.isLoading) {
     return (
       <div className="min-h-full bg-[#F5F6F8]">
@@ -157,6 +163,12 @@ export function ProviderCheckoutPage({
   }
 
   const { listing } = query.data;
+  const provider = providerQuery.data;
+  const isProviderVerified = Boolean(
+    provider &&
+      (provider.verificationStatus === 'approved' ||
+        provider.categoryVerification[listing.category] === 'approved'),
+  );
   const serviceTheme = SERVICE_THEMES[listing.category];
   const plan = PROVIDER_PLANS[listing.category];
   const payableMinor = actionType === 'paid_edit' ? plan.paidEditFeeMinor : plan.priceMinor;
@@ -196,7 +208,6 @@ export function ProviderCheckoutPage({
         amountMinor: payableMinor,
         planAction: actionType,
         simulateOutcome: outcome,
-        skipVerification: true,
         activateImmediately: true,
       });
 
@@ -356,6 +367,21 @@ export function ProviderCheckoutPage({
       />
 
       <div className="mx-auto max-w-2xl space-y-5 px-4 pt-5">
+        {!isProviderVerified && (
+          <div className="rounded-[16px] border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-2.5 text-[#92400E]">
+            <p className="text-[15px] font-semibold">Identity verification required to publish</p>
+            <p className="text-[13.5px] leading-[20px]">
+              Your service draft is safely saved. Complete identity verification before paying or going live.
+            </p>
+            <Link
+              to="/provider/register?step=2"
+              className="inline-flex min-h-[40px] items-center rounded-[10px] bg-[#1E3A8A] px-4 text-[13.5px] font-semibold text-white hover:bg-[#1E40AF]"
+            >
+              Complete Identity Verification
+            </Link>
+          </div>
+        )}
+
         {/* Compact Payment Summary */}
         <section
           aria-label="Payment summary"
@@ -598,7 +624,7 @@ export function ProviderCheckoutPage({
             fullWidth
             size="lg"
             loading={submitting}
-            disabled={selectedOption === 'wallet' && !walletSufficient}
+            disabled={!isProviderVerified || (selectedOption === 'wallet' && !walletSufficient)}
             style={{ backgroundColor: PRIMARY_BLUE, color: '#FFFFFF' }}
             onClick={() => void handlePay()}
             className="min-h-[52px]"

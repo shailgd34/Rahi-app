@@ -10,9 +10,12 @@ import { OfflineBanner, Toaster } from '@/components/ui/Overlay';
 import { LocationPickerModal } from '@/components/shared/LocationPickerModal';
 import { AuthPromptSheet } from '@/features/auth/AuthPromptSheet';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
+import {
+  ProviderWorkspaceProvider,
+} from '@/features/business-portal/ProviderWorkspaceContext';
 import { cn } from '@/utils/cn';
 
-export function ProviderLayout({ exportMenuOpen = false }: { exportMenuOpen?: boolean } = {}) {
+function ProviderLayoutShell({ exportMenuOpen = false }: { exportMenuOpen?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, switchRole } = useAuthStore();
@@ -97,5 +100,13 @@ export function ProviderLayout({ exportMenuOpen = false }: { exportMenuOpen?: bo
       <AuthPromptSheet />
       <Toaster />
     </div>
+  );
+}
+
+export function ProviderLayout({ exportMenuOpen = false }: { exportMenuOpen?: boolean } = {}) {
+  return (
+    <ProviderWorkspaceProvider>
+      <ProviderLayoutShell exportMenuOpen={exportMenuOpen} />
+    </ProviderWorkspaceProvider>
   );
 }

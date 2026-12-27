@@ -17,14 +17,11 @@ import {
   Bath,
   BedDouble,
   Clock,
-  Copy,
   Flag,
   MapPin,
-  MessageCircle,
   Package,
-  PhoneCall,
-  Share2,
   ShieldCheck,
+  ShoppingBag,
   Sofa,
   Star,
   Truck,
@@ -39,6 +36,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { cn } from '@/utils/cn';
 import { formatCurrencyMinor, formatDateTime, formatDistanceKm } from '@/utils/format';
+import { getFoodFulfillmentPriceMinor } from '@/utils/pricing';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { DetailRow, FeatureGrid, RulesList } from '@/components/shared/ServiceFeatureBlocks';
 import { ReadAloudButton } from '@/components/shared/ReadAloudButton';
@@ -56,7 +54,7 @@ import {
   ProviderProfileBlock,
   ReviewSection,
   RouteTimeline,
-  StickyContactBar,
+  StickyBookingBar,
   resolveProviderPortrait,
   type DetailReviewItem,
 } from '@/features/listings/detail/DetailPrimitives';
@@ -155,6 +153,11 @@ const SAMPLE_REVIEWS: Record<'food' | 'ride' | 'stay', DetailReviewItem[]> = {
 
 const STAY_PROPERTY_LABELS: Record<string, string> = {
   private_room: 'Private Room',
+  entire_home: 'Entire Home',
+  homestay: 'Homestay',
+  hotel: 'Hotel',
+  hostel: 'Hostel',
+  guest_house: 'Guest House',
   shared_room: 'Shared Room',
   studio: 'Studio',
   '1bhk': '1BHK Flat',
@@ -203,15 +206,16 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
   const [submittingReview, setSubmittingReview] = useState(false);
   const [submittedReviews, setSubmittedReviews] = useState<DetailReviewItem[]>([]);
   const [providerProfileOpen, setProviderProfileOpen] = useState(exportOverlay === 'providerProfile');
+  const [foodFulfillmentMode, setFoodFulfillmentMode] = useState<'pickup' | 'delivery' | null>(null);
   const swipeMoved = useRef(false);
-  const [callDialogOpen, setCallDialogOpen] = useState(exportOverlay === 'callDialog');
   const [reportOpen, setReportOpen] = useState(exportOverlay === 'report');
   const [reportReason, setReportReason] = useState('Misleading information');
   const [reportDetails, setReportDetails] = useState('');
 
-  const settingsQuery = useQuery({
-    queryKey: ['app-settings'],
-    queryFn: () => rahiService.getAppSettings(),
+  const customerBookingsQuery = useQuery({
+    queryKey: ['customer-bookings', currentUser?.id],
+    queryFn: () => (currentUser ? rahiService.listCustomerBookings(currentUser.id) : []),
+    enabled: Boolean(currentUser) && !isGuest,
   });
 
   const detailQuery = useQuery({
@@ -242,9 +246,6 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
       }),
     enabled: Boolean(activeCategory),
   });
-
-  const unlockFeeMinor = settingsQuery.data?.contactUnlockFeeMinor ?? 900;
-  const unlockFeeFormatted = formatCurrencyMinor(unlockFeeMinor, 'INR', language);
 
   if (detailQuery.isLoading) {
     return (
@@ -280,7 +281,43 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
     );
   }
 
-  const { listing, provider, distanceKm, isUnlocked } = data;
+  const { listing, provider, establishment, distanceKm, hasActiveBooking, pricing } = data;
+  const activeBookingForListing = (customerBookingsQuery.data ?? []).find(
+    (b) =>
+      b.listingId === listing.id &&
+      b.paymentStatus === 'paid' &&
+      b.bookingStatus !== 'cancelled' &&
+      b.bookingStatus !== 'completed',
+  );
+  const foodSupportsPickup =
+    listing.category === 'food' && listing.fulfillmentOptions.includes('pickup');
+  const foodSupportsDelivery =
+    listing.category === 'food' && listing.fulfillmentOptions.includes('local_delivery');
+  const activeFoodMode: 'pickup' | 'delivery' =
+    foodFulfillmentMode === 'delivery' && foodSupportsDelivery
+      ? 'delivery'
+      : foodFulfillmentMode === 'pickup' && foodSupportsPickup
+        ? 'pickup'
+        : foodSupportsPickup
+          ? 'pickup'
+          : 'delivery';
+  const customerUnitMinor =
+    listing.category === 'food'
+      ? getFoodFulfillmentPriceMinor(listing, activeFoodMode)
+      : pricing?.customerUnitPriceMinor ?? listing.priceMinor;
+  const customerPriceFormatted = formatCurrencyMinor(customerUnitMinor, listing.currency, language);
+  const categoryCtaLabel =
+    listing.category === 'food'
+      ? 'Order Now'
+      : listing.category === 'ride'
+        ? 'Book Ride'
+        : 'Book Stay';
+  const priceSuffixLabel =
+    listing.category === 'ride'
+      ? '/ seat'
+      : listing.category === 'stay'
+        ? `/ ${listing.billingPeriod}`
+        : undefined;
   const isSaved = savedListingIds.includes(listing.id);
   const isUnavailable = listing.status !== 'active';
   const serviceTheme = SERVICE_THEMES[listing.category];
@@ -292,10 +329,10 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
 
   const secondaryImg =
     listing.category === 'food'
-      ? '/assets/2148734740.jpg'
+      ? '/assets/food/puri-sabji.webp'
       : listing.category === 'ride'
-        ? '/assets/2148296603.jpg'
-        : '/assets/10836.jpg';
+        ? '/assets/rides/car-interior.webp'
+        : '/assets/stays/furnished-room.webp';
 
   const primaryImg = listing.images[0] ?? secondaryImg;
   const galleryImages =
@@ -349,24 +386,6 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
     addToast({ title: 'Listing link copied', variant: 'success' });
   };
 
-  const handleShareContact = async () => {
-    const contactText = `${provider.displayName} (${listing.title}): +91 ${provider.contactPhone}`;
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({ title: provider.displayName, text: contactText });
-        return;
-      } catch {
-        // User dismissed
-      }
-    }
-    try {
-      await navigator.clipboard?.writeText(contactText);
-    } catch {
-      // Clipboard blocked
-    }
-    addToast({ title: 'Contact details copied', variant: 'success' });
-  };
-
   const handleCopyPhone = async () => {
     try {
       await navigator.clipboard?.writeText(`+91 ${provider.contactPhone}`);
@@ -374,16 +393,6 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
       // Clipboard blocked
     }
     addToast({ title: 'Phone number copied', variant: 'success' });
-  };
-
-  const handleStartChat = async () => {
-    if (!currentUser) return;
-    const conv = await rahiService.getOrCreateConversation({
-      customerId: currentUser.id,
-      providerId: provider.id,
-      listingId: listing.id,
-    });
-    navigate(`/app/messages?conversation=${conv.id}`);
   };
 
   const handleSubmitReport = async () => {
@@ -403,17 +412,17 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
 
   const speechSummary =
     listing.category === 'food'
-      ? `${listing.title}. ${formatCurrencyMinor(listing.priceMinor, listing.currency, language)}. ${listing.portionSize}. Available ${listing.availableFrom} to ${listing.availableUntil}. ${listing.publicLocation.label}. ${listing.description}`
+      ? `${listing.title}. ${customerPriceFormatted}. ${listing.portionSize}. Available ${listing.availableFrom} to ${listing.availableUntil}. ${listing.publicLocation.label}. ${listing.description}`
       : listing.category === 'ride'
-        ? `${listing.title}. ${formatCurrencyMinor(listing.priceMinor, listing.currency, language)} per seat. ${listing.availableSeats} seats left. ${listing.vehicle.makeModel}. ${listing.description}`
-        : `${listing.title}. ${formatCurrencyMinor(listing.priceMinor, listing.currency, language)} per ${listing.billingPeriod}. ${listing.publicLocation.label}. ${listing.description}`;
+        ? `${listing.title}. ${customerPriceFormatted} per seat. ${listing.availableSeats} seats left. ${listing.vehicle.makeModel}. ${listing.description}`
+        : `${listing.title}. ${customerPriceFormatted} per ${listing.billingPeriod}. ${listing.publicLocation.label}. ${listing.description}`;
 
   const showDescription =
     Boolean(listing.description?.trim()) &&
     listing.description.trim().toLowerCase() !== listing.title.trim().toLowerCase();
 
   return (
-    <div className="mx-auto min-h-full max-w-2xl bg-[var(--rahi-surface-elevated)] text-[var(--rahi-fg)] pb-28">
+    <div className="mx-auto min-h-full max-w-2xl bg-[var(--rahi-surface-elevated)] text-[var(--rahi-fg)] pb-36">
       {/* Framed Rounded Hero Image Card with Floating Actions, Vertical Thumbnails & Rating/Category Badges */}
       <div className="px-3 pt-3">
         <div className="relative aspect-[1/0.98] max-h-[380px] w-full overflow-hidden rounded-[24px] bg-slate-900">
@@ -608,7 +617,7 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
             <AlertTriangle size={20} className="mt-0.5 shrink-0" />
             <div>
               <p className="text-[14px] font-semibold">This listing is currently unavailable</p>
-              <p className="text-[14px]">Contact unlock is disabled for inactive listings.</p>
+              <p className="text-[14px]">New bookings are paused for inactive listings.</p>
             </div>
           </div>
         )}
@@ -632,9 +641,22 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
                     </span>
                   </div>
 
-                  <PriceDisplay
-                    price={formatCurrencyMinor(listing.priceMinor, listing.currency, language)}
-                  />
+                  {establishment && (
+                    <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[#E5E7EB]/85 bg-[var(--rahi-canvas)]/70 px-3 py-2 text-[13.5px] dark:border-slate-800">
+                      <span className="truncate font-medium text-[var(--rahi-fg)]">
+                        Kitchen: <span className="font-semibold">{establishment.name}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/app/food/kitchen/${establishment.id}`)}
+                        className="shrink-0 font-semibold text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
+                      >
+                        View full menu →
+                      </button>
+                    </div>
+                  )}
+
+                  <PriceDisplay price={customerPriceFormatted} />
 
                   <p className="text-[15.5px] leading-[23px] font-normal text-[var(--rahi-fg)]">
                     {listing.portionSize}
@@ -657,26 +679,103 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
                   )}
                 </section>
 
-                {/* Availability */}
-                <DetailSection title="Availability">
-                  <div className="grid grid-cols-2 gap-3">
-                    <InformationTile
-                      icon={Clock}
-                      label="Available time"
-                      value={`${listing.availableFrom} – ${listing.availableUntil}`}
-                    />
-                    <InformationTile
-                      icon={Package}
-                      label="Quantity left"
-                      value={`${listing.availableServings} servings`}
-                      tone="positive"
-                    />
-                    <div className="col-span-2">
+                {/* Availability & Fulfillment Selector */}
+                <DetailSection title="Fulfillment & Availability">
+                  <div className="space-y-3">
+                    <div
+                      className={cn(
+                        'grid gap-2.5',
+                        foodSupportsPickup && foodSupportsDelivery ? 'grid-cols-2' : 'grid-cols-1',
+                      )}
+                      role="radiogroup"
+                      aria-label="Choose fulfillment method"
+                    >
+                      {foodSupportsPickup && (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={activeFoodMode === 'pickup'}
+                          onClick={() => setFoodFulfillmentMode('pickup')}
+                          className={cn(
+                            'flex items-center justify-between gap-2.5 rounded-[14px] border px-3.5 py-3 text-left transition-colors cursor-pointer',
+                            activeFoodMode === 'pickup'
+                              ? 'border-[#1E3A8A] bg-[#EFF6FF] text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-200'
+                              : 'border-[var(--rahi-divider)] bg-[var(--rahi-canvas)]/70 text-[var(--rahi-fg)]',
+                          )}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <ShoppingBag size={18} className="shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-semibold">Pickup</p>
+                              <p className="text-[13px] font-normal text-[#475569] dark:text-slate-300 truncate">Self-collect</p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-[15px] font-bold tabular-nums">
+                            {formatCurrencyMinor(
+                              getFoodFulfillmentPriceMinor(listing, 'pickup'),
+                              listing.currency,
+                              language,
+                            )}
+                          </span>
+                        </button>
+                      )}
+
+                      {foodSupportsDelivery && (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={activeFoodMode === 'delivery'}
+                          onClick={() => setFoodFulfillmentMode('delivery')}
+                          className={cn(
+                            'flex items-center justify-between gap-2.5 rounded-[14px] border px-3.5 py-3 text-left transition-colors cursor-pointer',
+                            activeFoodMode === 'delivery'
+                              ? 'border-[#1E3A8A] bg-[#EFF6FF] text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-200'
+                              : 'border-[var(--rahi-divider)] bg-[var(--rahi-canvas)]/70 text-[var(--rahi-fg)]',
+                          )}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Truck size={18} className="shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-semibold">Delivery</p>
+                              <p className="text-[13px] font-normal text-[#475569] dark:text-slate-300 truncate">
+                                Up to {listing.deliveryRadiusKm ?? 4} km
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-[15px] font-bold tabular-nums">
+                            {formatCurrencyMinor(
+                              getFoodFulfillmentPriceMinor(listing, 'delivery'),
+                              listing.currency,
+                              language,
+                            )}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
                       <InformationTile
-                        icon={Truck}
-                        label="Pickup or delivery"
-                        value={fulfillmentLabel}
+                        icon={Clock}
+                        label={activeFoodMode === 'delivery' ? 'Delivery hours' : 'Pickup hours'}
+                        value={
+                          activeFoodMode === 'delivery' && listing.deliveryFrom && listing.deliveryUntil
+                            ? `${listing.deliveryFrom} – ${listing.deliveryUntil}`
+                            : `${listing.availableFrom} – ${listing.availableUntil}`
+                        }
                       />
+                      <InformationTile
+                        icon={Package}
+                        label="Quantity left"
+                        value={`${listing.availableServings} servings`}
+                        tone="positive"
+                      />
+                      <div className="col-span-2">
+                        <InformationTile
+                          icon={Truck}
+                          label="Fulfillment options"
+                          value={fulfillmentLabel}
+                        />
+                      </div>
                     </div>
                   </div>
                 </DetailSection>
@@ -722,7 +821,7 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
                   </h1>
 
                   <PriceDisplay
-                    price={formatCurrencyMinor(listing.priceMinor, listing.currency, language)}
+                    price={customerPriceFormatted}
                     suffix="/ seat"
                   />
 
@@ -761,7 +860,7 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
                 <DetailSection title="Vehicle Details">
                   <div className="flex items-center gap-3.5 pb-1">
                     <img
-                      src={listing.images[0] || '/assets/rides/ride-sedan.jpg'}
+                      src={listing.images[0] || '/assets/rides/ac-sedan.webp'}
                       alt={listing.vehicle.makeModel}
                       className="h-16 w-24 shrink-0 rounded-[12px] object-cover"
                     />
@@ -829,8 +928,38 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
                     </span>
                   </div>
 
+                  {establishment && (
+                    <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[#E5E7EB]/85 bg-[var(--rahi-canvas)]/70 px-3 py-2 text-[13.5px] dark:border-slate-800">
+                      <span className="truncate font-medium text-[var(--rahi-fg)]">
+                        Kitchen: <span className="font-semibold">{establishment.name}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/app/food/kitchen/${establishment.id}`)}
+                        className="shrink-0 font-semibold text-[#1E3A8A] hover:underline cursor-pointer dark:text-blue-400"
+                      >
+                        View full menu →
+                      </button>
+                    </div>
+                  )}
+
+                  {listing.category === 'stay' && listing.propertyId && (
+                    <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[#FECDD3] bg-[#FFF1F2]/70 px-3 py-2 text-[13.5px] dark:border-rose-900/50 dark:bg-rose-950/30">
+                      <span className="truncate font-medium text-[var(--rahi-fg)]">
+                        Property: <span className="font-semibold">{listing.propertyBusinessName || 'Stay Property'}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/app/stay/property/${listing.propertyId}`)}
+                        className="shrink-0 font-semibold text-[#BE185D] hover:underline cursor-pointer dark:text-rose-300"
+                      >
+                        View all rooms →
+                      </button>
+                    </div>
+                  )}
+
                   <PriceDisplay
-                    price={formatCurrencyMinor(listing.priceMinor, listing.currency, language)}
+                    price={customerPriceFormatted}
                     suffix={`/ ${listing.billingPeriod}`}
                   />
 
@@ -920,20 +1049,19 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
             );
           })()}
 
-        {/* Guest Locked/Blurred Contact & Address Card OR Unlocked Contact Details */}
-        {isGuest ? (
-          <LockedGuestDetailsBlock
-            addressLabel={listing.category === 'ride' ? 'Pickup Landmark' : 'Exact Address'}
-            onLoginClick={() => promptGuestLogin()}
+        {/* Protected Contact & Address Card (Blurred/Protected until booking is confirmed) */}
+        {hasActiveBooking ? (
+          <ContactDetailsBlock
+            phone={provider.contactPhone}
+            address={listing.privateAddress}
+            onCopyPhone={() => void handleCopyPhone()}
           />
         ) : (
-          isUnlocked && (
-            <ContactDetailsBlock
-              phone={provider.contactPhone}
-              address={listing.privateAddress}
-              onCopyPhone={() => void handleCopyPhone()}
-            />
-          )
+          <LockedGuestDetailsBlock
+            addressLabel={listing.category === 'ride' ? 'Pickup Landmark' : 'Exact Address'}
+            isGuest={isGuest}
+            onLoginClick={() => promptGuestLogin('Sign in to book and view exact location details.')}
+          />
         )}
 
         {/* Consistent Reviews Section (Without Fake Progress Charts) */}
@@ -1051,18 +1179,42 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
         )}
       </div>
 
-      {/* Sticky Contact / Login / Unlock Bottom Bar */}
-      <StickyContactBar
-        isGuest={isGuest}
-        isUnlocked={isUnlocked}
+      {/* Sticky Booking / View Booking Bottom Bar */}
+      <StickyBookingBar
+        hasActiveBooking={hasActiveBooking}
         isUnavailable={isUnavailable}
-        unlockFeeFormatted={unlockFeeFormatted}
+        customerPriceFormatted={customerPriceFormatted}
+        priceSuffix={priceSuffixLabel}
+        priceCaption={
+          listing.category === 'food'
+            ? activeFoodMode === 'delivery'
+              ? 'Local delivery · per serving'
+              : 'Self-pickup · per serving'
+            : undefined
+        }
+        ctaLabel={categoryCtaLabel}
         accentColor={serviceTheme.primaryHex}
+        accentGradient={serviceTheme.gradientCss}
         isPhoneFrame={isPhoneFrame}
-        onLogin={() => promptGuestLogin()}
-        onUnlock={() => navigate(`/app/checkout/${listing.id}`)}
-        onCall={() => setCallDialogOpen(true)}
-        onChat={() => void handleStartChat()}
+        onBook={() => {
+          const checkoutTarget =
+            listing.category === 'food'
+              ? `/app/checkout/${listing.id}?fulfillment=${activeFoodMode}`
+              : `/app/checkout/${listing.id}`;
+          if (isGuest) {
+            openAuthSheet(
+              checkoutTarget,
+              `Sign in to continue booking ${listing.title}.`,
+            );
+            return;
+          }
+          navigate(checkoutTarget);
+        }}
+        onViewBooking={
+          activeBookingForListing
+            ? () => navigate(`/app/bookings/${activeBookingForListing.id}`)
+            : undefined
+        }
       />
 
       {/* Full-Screen Gallery Lightbox on Image Tap */}
@@ -1252,62 +1404,6 @@ export function ListingDetailPage({ exportOverlay }: ListingDetailPageProps = {}
           </dl>
         </div>
       </BottomSheet>
-
-      {/* Call / Share Contact Modal */}
-      <ModalDialog
-        open={callDialogOpen}
-        onOpenChange={setCallDialogOpen}
-        title="Call or Share Contact"
-        description={`${provider.displayName} · +91 ${provider.contactPhone}`}
-      >
-        <div className="space-y-4">
-          <div className="rounded-[12px] bg-[#F5F6F8] p-3.5 text-[14px] text-[#111827] space-y-1">
-            <p className="font-semibold">{provider.displayName}</p>
-            <p className="font-medium tabular-nums">+91 {provider.contactPhone}</p>
-            {listing.privateAddress && (
-              <p className="text-[#475569]">{listing.privateAddress}</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <a
-              href={`tel:+91${provider.contactPhone}`}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ backgroundColor: serviceTheme.primaryHex }}
-            >
-              <PhoneCall size={16} />
-              Call Now
-            </a>
-            <Button variant="secondary" onClick={() => void handleShareContact()}>
-              <Share2 size={16} />
-              Share Contact
-            </Button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-[#E5E7EB] pt-3">
-            <button
-              type="button"
-              onClick={() => void handleCopyPhone()}
-              className="inline-flex min-h-[40px] items-center gap-1.5 text-[14px] font-semibold text-[#475569] hover:text-[#111827] cursor-pointer"
-            >
-              <Copy size={16} />
-              Copy number
-            </button>
-            <Button
-              variant="tertiary"
-              size="sm"
-              style={{ color: serviceTheme.primaryHex }}
-              onClick={() => {
-                setCallDialogOpen(false);
-                void handleStartChat();
-              }}
-            >
-              <MessageCircle size={16} />
-              Chat Instead
-            </Button>
-          </div>
-        </div>
-      </ModalDialog>
 
       {/* Report Dialog */}
       <ModalDialog

@@ -14,7 +14,8 @@ const QUICK_TOPUP_PRESETS = [50, 100, 200, 500];
 
 export function WalletPage() {
   const location = useLocation();
-  const basePrefix = location.pathname.startsWith('/provider') ? '/provider' : '/app';
+  const isProviderMode = location.pathname.startsWith('/provider');
+  const basePrefix = isProviderMode ? '/provider' : '/app';
   const currentUser = useAuthStore((s) => s.currentUser);
   const language = usePreferencesStore((s) => s.language);
 
@@ -24,7 +25,23 @@ export function WalletPage() {
     enabled: Boolean(currentUser),
   });
 
+  const providerQuery = useQuery({
+    queryKey: ['provider-profile', currentUser?.id],
+    queryFn: () => (currentUser ? rahiService.getProviderByUserId(currentUser.id) : null),
+    enabled: Boolean(currentUser) && isProviderMode,
+  });
+
+  const providerWalletQuery = useQuery({
+    queryKey: ['provider-wallet', providerQuery.data?.id],
+    queryFn: () =>
+      providerQuery.data
+        ? rahiService.getProviderWalletSummary(providerQuery.data.id)
+        : null,
+    enabled: Boolean(providerQuery.data?.id) && isProviderMode,
+  });
+
   const transactions = txQuery.data ?? [];
+  const pWallet = providerWalletQuery.data;
 
   return (
     <div className="min-h-full bg-[#F5F6F8] pb-24">
@@ -32,6 +49,89 @@ export function WalletPage() {
 
       <div className="mx-auto max-w-2xl space-y-6 px-4 pt-5">
         <WalletCard returnTo={`${basePrefix}/wallet`} transactionsTo={`${basePrefix}/payments`} />
+
+        {/* Provider Earnings & Settlements Summary */}
+        {isProviderMode && pWallet && (
+          <section className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)] space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] leading-[22px] font-bold text-[#111827]">
+                Earnings &amp; Settlements
+              </h2>
+              <Link
+                to="/provider/bookings"
+                className="text-[13.5px] font-semibold text-[#1E3A8A] hover:underline"
+              >
+                Manage Bookings
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-[12px] bg-[#F8FAFC] p-3">
+                <p className="text-[12.5px] text-[#475569]">Total earnings</p>
+                <p className="mt-0.5 text-[18px] font-bold text-[#111827] tabular-nums">
+                  {formatCurrencyMinor(pWallet.totalEarningsMinor, 'INR', language)}
+                </p>
+              </div>
+              <div className="rounded-[12px] bg-[#FFFBEB] p-3">
+                <p className="text-[12.5px] text-[#92400E]">Pending settlements</p>
+                <p className="mt-0.5 text-[18px] font-bold text-[#B45309] tabular-nums">
+                  {formatCurrencyMinor(pWallet.pendingSettlementsMinor, 'INR', language)}
+                </p>
+              </div>
+              <div className="rounded-[12px] bg-[#ECFDF5] p-3">
+                <p className="text-[12.5px] text-[#065F46]">Available balance</p>
+                <p className="mt-0.5 text-[18px] font-bold text-[#15803D] tabular-nums">
+                  {formatCurrencyMinor(pWallet.availableBalanceMinor, 'INR', language)}
+                </p>
+              </div>
+              <div className="rounded-[12px] bg-[#EFF6FF] p-3">
+                <p className="text-[12.5px] text-[#1E3A8A]">Completed settlements</p>
+                <p className="mt-0.5 text-[18px] font-bold text-[#1E3A8A] tabular-nums">
+                  {pWallet.completedSettlementsCount}
+                </p>
+              </div>
+            </div>
+
+            {pWallet.settlements.length > 0 && (
+              <div className="border-t border-[#E5E7EB] pt-3 space-y-2">
+                <p className="text-[13.5px] font-semibold text-[#111827]">
+                  Settlement &amp; adjustment ledger
+                </p>
+                <ul className="divide-y divide-[#E5E7EB] text-[13.5px]">
+                  {pWallet.settlements.slice(0, 5).map((stl) => (
+                    <li key={stl.id} className="flex items-center justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[#111827]">
+                          {stl.listingTitle} · {stl.bookingCode}
+                        </p>
+                        <p className="text-[12.5px] text-[#475569]">
+                          Paid {formatCurrencyMinor(stl.customerPaidMinor, 'INR', language)} · Fee{' '}
+                          {formatCurrencyMinor(stl.commissionMinor, 'INR', language)}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p
+                          className={cn(
+                            'font-bold tabular-nums',
+                            stl.status === 'settled'
+                              ? 'text-[#15803D]'
+                              : stl.status === 'reversed'
+                                ? 'text-[#B91C1C]'
+                                : 'text-[#B45309]',
+                          )}
+                        >
+                          {stl.status === 'reversed' ? '-' : '+'}
+                          {formatCurrencyMinor(stl.netEarningMinor, 'INR', language)}
+                        </p>
+                        <p className="text-[12px] capitalize text-[#64748B]">{stl.status}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Quick Top-up Presets */}
         <section className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)] space-y-3">
@@ -92,7 +192,7 @@ export function WalletPage() {
             <div className="rounded-[16px] bg-white p-6 text-center shadow-[var(--rahi-shadow-card)]">
               <p className="text-[15px] font-medium text-[#111827]">No wallet activity yet</p>
               <p className="mt-1 text-[14px] text-[#475569]">
-                Your wallet top-ups and contact unlocks appear here.
+                Your wallet top-ups, bookings, and settlements appear here.
               </p>
             </div>
           ) : (

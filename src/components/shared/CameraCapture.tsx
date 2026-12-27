@@ -94,10 +94,20 @@ export function CameraCapture({
 
       setPermissionState('requesting');
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 960 } },
-          audio: false,
-        });
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false,
+          });
+        } catch (constraintErr) {
+          const isPermDenied =
+            constraintErr instanceof DOMException &&
+            (constraintErr.name === 'NotAllowedError' ||
+              constraintErr.name === 'PermissionDeniedError');
+          if (isPermDenied) throw constraintErr;
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
         streamRef.current = stream;
         setPermissionState('ready');
         if (videoRef.current) {

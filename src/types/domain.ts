@@ -14,6 +14,19 @@ export type VerificationStatus =
   | 'rejected'
   | 'expired';
 
+export type IdentityVerificationState =
+  | 'not_started'
+  | 'pending'
+  | 'verified'
+  | 'failed'
+  | 'retry_required';
+
+export type ProviderIdentityMethod =
+  | 'aadhaar_prototype'
+  | 'pan'
+  | 'driving_licence'
+  | 'voter_id';
+
 export type ListingStatus =
   | 'draft'
   | 'pending_review'
@@ -75,7 +88,9 @@ export interface User {
   id: string;
   name: string;
   phone?: string;
+  phoneVerified?: boolean;
   email?: string;
+  emailVerified?: boolean;
   avatarUrl?: string;
   roles: UserRole[];
   activeRole: UserRole;
@@ -87,6 +102,7 @@ export interface User {
   blockedUserIds: string[];
   onboardingCompleted: boolean;
   profileCompleted: boolean;
+  providerOnboardingCompleted?: boolean;
   isDemoAccount: boolean;
   createdAt: string;
   updatedAt: string;
@@ -106,6 +122,12 @@ export interface ProviderProfile {
   address?: string;
   govtIdType?: 'aadhaar' | 'pan' | 'passport' | 'driving_licence' | 'voter_id';
   maskedGovtIdNumber?: string;
+  identityMethod?: ProviderIdentityMethod;
+  identityState?: IdentityVerificationState;
+  identityConsentAccepted?: boolean;
+  identityConsentAt?: string;
+  identityFailureReason?: string;
+  hasPublishedService?: boolean;
   categories: ServiceCategory[];
   verificationStatus: VerificationStatus;
   categoryVerification: Record<ServiceCategory, VerificationStatus>;
@@ -208,8 +230,73 @@ export interface ListingBase {
   expiresAt: string;
 }
 
+export type AvailabilityFrequency = 'one_time' | 'daily' | 'selected_days';
+export type WeekdayCode = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
+
+export interface AvailabilitySchedule {
+  frequency: AvailabilityFrequency;
+  date?: string;
+  startDate?: string;
+  endDate?: string;
+  daysOfWeek?: WeekdayCode[];
+  fromTime?: string;
+  untilTime?: string;
+  capacity?: number;
+}
+
+export interface FoodEstablishment {
+  id: string;
+  providerId: string;
+  name: string;
+  foodSource:
+    | 'homemade'
+    | 'restaurant_hotel'
+    | 'hotel_kitchen'
+    | 'tiffin_service'
+    | 'cloud_kitchen'
+    | 'other';
+  description: string;
+  coverImage?: string;
+  cuisines: string[];
+  menuCategories: string[];
+  publicLocation: Location;
+  privateAddress?: string;
+  fulfillmentOptions: ('pickup' | 'local_delivery')[];
+  pickupInstructions?: string;
+  deliveryRadiusKm?: number;
+  operatingHours: {
+    from: string;
+    until: string;
+  };
+  fssaiNumber?: string;
+  kitchenDietaryType?: 'pure_veg' | 'veg_non_veg' | 'non_veg_only';
+  dineInAvailable?: boolean;
+  seatingCapacity?: number;
+  avgPrepTimeMinutes?: number;
+  packagingChargeMinor?: number;
+  tiffinPlanType?: 'per_meal' | 'weekly' | 'monthly';
+  isAcceptingOrders: boolean;
+  status: 'active' | 'paused' | 'draft';
+  ratingAverage: number;
+  reviewCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface FoodListing extends ListingBase {
   category: 'food';
+  establishmentId?: string;
+  menuCategory?: string;
+  isAvailableToday?: boolean;
+  foodSource?:
+    | 'homemade'
+    | 'restaurant_hotel'
+    | 'hotel_kitchen'
+    | 'tiffin_service'
+    | 'cloud_kitchen'
+    | 'other';
+  kitchenOrBusinessName?: string;
+  businessLicenseOrNotes?: string;
   cuisine: string;
   mealType: 'breakfast' | 'lunch' | 'dinner' | 'snacks' | 'tiffin';
   dietary: ('veg' | 'vegan' | 'jain' | 'eggetarian' | 'non_veg')[];
@@ -219,17 +306,29 @@ export interface FoodListing extends ListingBase {
   prepTimeMinutes: number;
   availableFrom: string;
   availableUntil: string;
+  availabilitySchedule?: AvailabilitySchedule;
   fulfillmentOptions: ('pickup' | 'local_delivery')[];
+  pickupPriceMinor?: number;
+  deliveryPriceMinor?: number;
   isHomemade?: boolean;
   isFreshlyCooked?: boolean;
   allergenStatus?: 'declared' | 'none' | 'unknown';
   fssaiNumber?: string;
   pickupInstructions?: string;
   deliveryRadiusKm?: number;
+  deliveryFrom?: string;
+  deliveryUntil?: string;
+  spiceLevel?: 'mild' | 'medium' | 'spicy' | 'none';
+  isJainAvailable?: boolean;
+  isBestseller?: boolean;
+  addOnsNote?: string;
 }
 
 export interface RideListing extends ListingBase {
   category: 'ride';
+  rideType?: 'personal_carpool' | 'commercial_taxi' | 'other';
+  commercialPermitOrBadgeNumber?: string;
+  availabilitySchedule?: AvailabilitySchedule;
   origin: Location;
   destination: Location;
   routeStops: string[];
@@ -251,9 +350,67 @@ export interface RideListing extends ListingBase {
   driverNotes?: string;
 }
 
+export interface StayProperty {
+  id: string;
+  providerId: string;
+  name: string;
+  propertyType: StayListing['propertyType'];
+  description: string;
+  coverImage?: string;
+  galleryImages?: string[];
+  publicLocation: Location;
+  privateAddress?: string;
+  propertyAmenities: string[];
+  checkInTime: string;
+  checkOutTime: string;
+  houseRules: string[];
+  cancellationPolicy?: string;
+  verificationNote?: string;
+  status: 'active' | 'paused' | 'draft';
+  ratingAverage: number;
+  reviewCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface StayListing extends ListingBase {
   category: 'stay';
-  propertyType: 'private_room' | 'shared_room' | 'studio' | '1bhk' | '2bhk' | 'pg';
+  propertyId?: string;
+  roomTypeName?: string;
+  totalRooms?: number;
+  availableRooms?: number;
+  roomNumbers?: string[];
+  maintenanceRoomNumbers?: string[];
+  bedType?: 'single' | 'double' | 'queen' | 'king' | 'bunk' | 'twin';
+  maxAdults?: number;
+  maxChildren?: number;
+  acAvailable?: boolean;
+  bathroomType?: 'attached' | 'shared';
+  roomSizeSqFt?: number;
+  roomAmenities?: string[];
+  mealPlan?: 'room_only' | 'breakfast_included' | 'half_board' | 'full_board';
+  extraGuestChargeMinor?: number;
+  blockedDates?: string[];
+  cancellationPolicy?: string;
+  checkInTime?: string;
+  checkOutTime?: string;
+  propertyType:
+    | 'private_room'
+    | 'entire_home'
+    | 'homestay'
+    | 'hotel'
+    | 'hostel'
+    | 'guest_house'
+    | 'apartment'
+    | 'shared_room'
+    | 'studio'
+    | '1bhk'
+    | '2bhk'
+    | 'pg';
+  propertyBusinessName?: string;
+  propertyUnitsOrRoomsCount?: number;
+  checkInOutTime?: string;
+  availabilitySchedule?: AvailabilitySchedule;
   billingPeriod: 'night' | 'month';
   depositMinor: number;
   furnishing: 'furnished' | 'semi_furnished' | 'unfurnished';
@@ -294,7 +451,14 @@ export interface SavedSearch {
   createdAt: string;
 }
 
-export type PaymentPurpose = 'contact_unlock' | 'listing_publish' | 'referral_reward';
+export type PaymentPurpose =
+  | 'booking_payment'
+  | 'listing_publish'
+  | 'listing_edit'
+  | 'wallet_topup'
+  | 'provider_settlement'
+  | 'booking_refund'
+  | 'referral_reward';
 
 export type PaymentMethod = 'upi_mock' | 'card_mock' | 'wallet_mock';
 
@@ -313,9 +477,13 @@ export interface Transaction {
   userId: string;
   purpose: PaymentPurpose;
   listingId: string;
+  bookingId?: string;
   listingTitle: string;
   category: ServiceCategory;
   amountMinor: number;
+  baseAmountMinor?: number;
+  commissionAmountMinor?: number;
+  taxAmountMinor?: number;
   currency: 'INR';
   method: PaymentMethod;
   status: PaymentStatus;
@@ -335,17 +503,173 @@ export interface PaymentAttempt {
   method: PaymentMethod;
   status: PaymentStatus;
   transactionId?: string;
+  bookingId?: string;
   errorMessage?: string;
 }
 
-export interface ContactEntitlement {
+export interface CategoryCommissionRule {
+  category: ServiceCategory;
+  percentage: number;
+  activationDate: string;
+  status: 'active' | 'paused';
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+export type CommissionConfigMap = Record<ServiceCategory, CategoryCommissionRule>;
+
+export type BookingStatus =
+  | 'confirmed'
+  | 'preparing'
+  | 'ready_for_pickup'
+  | 'out_for_delivery'
+  | 'driver_arriving'
+  | 'driver_arrived'
+  | 'otp_verified'
+  | 'handed_over'
+  | 'ride_started'
+  | 'check_in_pending'
+  | 'checked_in'
+  | 'checked_out'
+  | 'completed'
+  | 'cancelled';
+
+export type BookingPaymentStatus =
+  | 'paid'
+  | 'pending'
+  | 'failed'
+  | 'refund_requested'
+  | 'refunded';
+
+export type BookingVerificationStatus =
+  | 'pending'
+  | 'verified_otp'
+  | 'verified_qr'
+  | 'expired';
+
+export type ProviderSettlementStatus =
+  | 'not_eligible'
+  | 'pending'
+  | 'settled'
+  | 'reversed';
+
+export interface BookingVerificationLog {
   id: string;
-  userId: string;
+  method: 'otp' | 'qr';
+  outcome: 'succeeded' | 'invalid' | 'expired' | 'already_verified' | 'unauthorized';
+  actorId: string;
+  attemptedAt: string;
+  note?: string;
+}
+
+export interface BookingTimelineEvent {
+  status: BookingStatus | 'payment_confirmed' | 'cancelled' | 'refunded' | 'settled';
+  label: string;
+  at: string;
+  actor?: string;
+  note?: string;
+}
+
+export interface BookingLineItem {
   listingId: string;
+  title: string;
+  image?: string;
+  menuCategory?: string;
+  portionSize?: string;
+  quantity: number;
+  unitBasePriceMinor: number;
+  lineSubtotalMinor: number;
+  fulfillmentMode?: 'pickup' | 'delivery' | 'ride' | 'stay';
+}
+
+export interface Booking {
+  id: string;
+  bookingCode: string;
+  customerId: string;
   providerId: string;
+  listingId: string;
+  establishmentId?: string;
+  establishmentName?: string;
+  propertyId?: string;
+  propertyName?: string;
+  items?: BookingLineItem[];
+  category: ServiceCategory;
+  listingTitle: string;
+  listingImage: string;
+  serviceSummary: string;
+  quantity: number;
+  guestsCount?: number;
+  roomsCount?: number;
+  adultsCount?: number;
+  childrenCount?: number;
+  nightsCount?: number;
+  assignedRoomNumbers?: string[];
+  fulfillmentMode?: 'pickup' | 'delivery' | 'ride' | 'stay';
+  pickupOrDeliverySlot?: string;
+  deliveryAddress?: string;
+  scheduledAt: string;
+  checkOutAt?: string;
+  customerNotes?: string;
+  unitBasePriceMinor: number;
+  baseSubtotalMinor: number;
+  commissionPct: number;
+  platformFeeMinor: number;
+  taxMinor: number;
+  discountMinor: number;
+  totalPayableMinor: number;
+  providerEarningMinor: number;
+  currency: 'INR';
+  paymentStatus: BookingPaymentStatus;
+  bookingStatus: BookingStatus;
+  verificationStatus: BookingVerificationStatus;
+  settlementStatus: ProviderSettlementStatus;
   transactionId: string;
-  grantedAt: string;
-  revokedAt?: string;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+  verificationOtp: string;
+  verificationQrToken: string;
+  verificationExpiresAt: string;
+  verifiedAt?: string;
+  verifiedByProviderId?: string;
+  verifiedMethod?: 'otp' | 'qr';
+  verificationLogs: BookingVerificationLog[];
+  cancelledAt?: string;
+  cancelledBy?: 'customer' | 'provider' | 'admin';
+  cancellationReason?: string;
+  refundAmountMinor?: number;
+  refundedAt?: string;
+  settledAt?: string;
+  settlementTransactionId?: string;
+  timeline: BookingTimelineEvent[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProviderSettlement {
+  id: string;
+  bookingId: string;
+  bookingCode: string;
+  providerId: string;
+  category: ServiceCategory;
+  listingTitle: string;
+  customerPaidMinor: number;
+  commissionMinor: number;
+  netEarningMinor: number;
+  status: ProviderSettlementStatus;
+  createdAt: string;
+  settledAt?: string;
+  note?: string;
+}
+
+export interface ProviderWalletSummary {
+  providerId: string;
+  totalEarningsMinor: number;
+  pendingSettlementsMinor: number;
+  availableBalanceMinor: number;
+  completedSettlementsMinor: number;
+  completedSettlementsCount: number;
+  refundAdjustmentsMinor: number;
+  settlements: ProviderSettlement[];
 }
 
 export interface Conversation {
@@ -401,7 +725,11 @@ export type NotificationType =
   | 'new_message'
   | 'payment_success'
   | 'payment_failure'
-  | 'contact_unlocked'
+  | 'booking_confirmed'
+  | 'booking_verified'
+  | 'booking_status'
+  | 'booking_cancelled'
+  | 'settlement_credited'
   | 'wallet_credit'
   | 'verification_update'
   | 'listing_approved'
@@ -480,7 +808,8 @@ export interface ProviderReview {
 }
 
 export interface AppSettings {
-  contactUnlockFeeMinor: number;
+  commissionConfig: CommissionConfigMap;
+  platformTaxPercentage: number;
   listingPublishFeeMinor: number;
   listingPlansByCategory?: Record<ServiceCategory, ListingPlanConfig>;
   currency: 'INR';
@@ -508,19 +837,27 @@ export interface ListingFilterState {
   category?: ServiceCategory;
   query: string;
   maxDistanceKm: number;
-  sortBy: 'distance' | 'price_asc' | 'price_desc' | 'newest';
+  sortBy: 'distance' | 'price_asc' | 'price_desc' | 'newest' | 'earliest_departure' | 'top_rated';
   maxPriceMinor?: number;
   verifiedOnly: boolean;
   // Food filters
   cuisine?: string;
   dietary?: string;
   fulfillment?: 'pickup' | 'local_delivery';
+  foodSource?: FoodListing['foodSource'];
+  foodSourceTag?: 'homemade' | 'restaurant' | 'tiffin' | 'hotel_kitchen' | 'cloud_kitchen';
   // Ride filters
+  rideOrigin?: string;
   rideDestination?: string;
   rideDate?: string;
   minSeats?: number;
   // Stay filters
+  stayArea?: string;
+  stayCheckIn?: string;
+  stayCheckOut?: string;
+  stayGuests?: number;
   propertyType?: StayListing['propertyType'];
+  propertyTypes?: StayListing['propertyType'][];
   furnishing?: StayListing['furnishing'];
   amenity?: string;
 }

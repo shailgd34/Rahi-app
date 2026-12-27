@@ -132,6 +132,7 @@ function ThemedSwitchRow({
   checked,
   onCheckedChange,
   accentHex,
+  accentGradient,
 }: {
   id: string;
   label: string;
@@ -139,6 +140,7 @@ function ThemedSwitchRow({
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   accentHex: string;
+  accentGradient?: string;
 }) {
   return (
     <div className="flex min-h-[48px] items-center justify-between gap-4 py-1.5">
@@ -159,7 +161,14 @@ function ThemedSwitchRow({
         id={id}
         checked={checked}
         onCheckedChange={onCheckedChange}
-        style={{ backgroundColor: checked ? accentHex : undefined }}
+        style={
+          checked
+            ? {
+                backgroundColor: accentHex,
+                backgroundImage: accentGradient || 'var(--raahi-primary-gradient)',
+              }
+            : undefined
+        }
         className={cn(
           'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors',
           !checked && 'bg-[#CBD5E1] dark:bg-[#475569]',
@@ -185,6 +194,7 @@ function ThemedSlider({
   step,
   onChange,
   accentHex,
+  accentGradient,
   minLabel,
   maxLabel,
 }: {
@@ -196,6 +206,7 @@ function ThemedSlider({
   step: number;
   onChange: (next: number) => void;
   accentHex: string;
+  accentGradient?: string;
   minLabel: string;
   maxLabel: string;
 }) {
@@ -224,7 +235,10 @@ function ThemedSlider({
         <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-[#E5E7EB] dark:bg-[#334155]">
           <SliderPrimitive.Range
             className="absolute h-full rounded-full"
-            style={{ backgroundColor: accentHex }}
+            style={{
+              backgroundColor: accentHex,
+              backgroundImage: accentGradient || 'var(--raahi-primary-gradient)',
+            }}
           />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
@@ -262,6 +276,7 @@ export function FilterBottomSheet({
 
   const theme = SERVICE_THEMES[category];
   const accentHex = theme.primaryHex;
+  const accentGradient = theme.gradientCss;
   const maxDefaultPrice = MODULE_DEFAULT_MAX_PRICE[category];
 
   const matchingCount = useMemo(
@@ -369,7 +384,7 @@ export function FilterBottomSheet({
                 {activeDraftCount > 0 && (
                   <span
                     className="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[14px] font-semibold text-white"
-                    style={{ backgroundColor: accentHex }}
+                    style={{ backgroundColor: accentHex, backgroundImage: accentGradient }}
                   >
                     {activeDraftCount}
                   </span>
@@ -384,8 +399,8 @@ export function FilterBottomSheet({
             </div>
           </div>
 
-          {/* Scrollable Filter Sections (16px padding, 24px spacing) */}
-          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
+          {/* Scrollable Filter Sections (16px padding, 24px spacing, clean touch scroll) */}
+          <div className="no-scrollbar flex-1 overflow-y-auto px-4 py-5 space-y-6">
             {/* 1. Common Sort By (Radio Buttons) */}
             <section className="space-y-3">
               <h2 className="text-[16px] leading-[22px] font-bold text-[var(--rahi-fg)]">
@@ -414,7 +429,7 @@ export function FilterBottomSheet({
                       >
                         <RadioGroupPrimitive.Indicator
                           className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: accentHex }}
+                          style={{ backgroundColor: accentHex, backgroundImage: accentGradient }}
                         />
                       </RadioGroupPrimitive.Item>
                     </label>
@@ -504,7 +519,7 @@ export function FilterBottomSheet({
                     minLabel="1 km"
                     maxLabel="25 km"
                     onChange={(v) => setDraft((prev) => ({ ...prev, maxDistanceKm: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
 
@@ -523,7 +538,7 @@ export function FilterBottomSheet({
                     minLabel="₹50"
                     maxLabel={`₹${maxDefaultPrice}+`}
                     onChange={(v) => setDraft((prev) => ({ ...prev, maxPriceRupees: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
 
@@ -537,21 +552,21 @@ export function FilterBottomSheet({
                     description="Only show kitchens with servings left today"
                     checked={draft.foodAvailableNow}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, foodAvailableNow: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                   <ThemedSwitchRow
                     id="filter-food-delivery"
                     label="Delivery available"
                     checked={draft.foodDeliveryOnly}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, foodDeliveryOnly: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                   <ThemedSwitchRow
                     id="filter-food-verified"
                     label="Verified providers only"
                     checked={draft.verifiedOnly}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, verifiedOnly: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
               </>
@@ -582,7 +597,7 @@ export function FilterBottomSheet({
                             setDraft((prev) => ({ ...prev, ridePickupArea: e.target.value }))
                           }
                           placeholder="e.g. Vijay Nagar, Palasia, Bhawarkua"
-                          className="h-11 w-full rounded-[10px] bg-[#F5F6F8] pl-9 pr-3 text-[15px] text-[var(--rahi-fg)] placeholder:text-[#374151] focus:bg-[var(--rahi-surface-elevated)] focus:outline-none focus:ring-2 focus:ring-[#7209B7] dark:bg-[#1E293B]"
+                          className="h-11 w-full rounded-[10px] bg-[#F5F6F8] pl-9 pr-3 text-[15px] text-[var(--rahi-fg)] placeholder:text-[#374151] focus:bg-[var(--rahi-surface-elevated)] focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-[#1E293B]"
                         />
                       </div>
                     </label>
@@ -594,7 +609,7 @@ export function FilterBottomSheet({
                       <div className="relative">
                         <MapPin
                           size={18}
-                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7209B7]"
+                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#4C1D95] dark:text-[#A78BFA]"
                         />
                         <input
                           type="text"
@@ -603,7 +618,7 @@ export function FilterBottomSheet({
                             setDraft((prev) => ({ ...prev, rideDestinationArea: e.target.value }))
                           }
                           placeholder="e.g. Bhopal, Rajwada, Palasia"
-                          className="h-11 w-full rounded-[10px] bg-[#F5F6F8] pl-9 pr-3 text-[15px] text-[var(--rahi-fg)] placeholder:text-[#374151] focus:bg-[var(--rahi-surface-elevated)] focus:outline-none focus:ring-2 focus:ring-[#7209B7] dark:bg-[#1E293B]"
+                          className="h-11 w-full rounded-[10px] bg-[#F5F6F8] pl-9 pr-3 text-[15px] text-[var(--rahi-fg)] placeholder:text-[#374151] focus:bg-[var(--rahi-surface-elevated)] focus:outline-none focus:ring-2 focus:ring-[#7C3AED] dark:bg-[#1E293B]"
                         />
                       </div>
                     </label>
@@ -725,7 +740,7 @@ export function FilterBottomSheet({
                     minLabel="₹60"
                     maxLabel={`₹${maxDefaultPrice}+`}
                     onChange={(v) => setDraft((prev) => ({ ...prev, maxPriceRupees: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
 
@@ -766,7 +781,7 @@ export function FilterBottomSheet({
                     label="AC available"
                     checked={draft.rideAcOnly}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, rideAcOnly: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                   <ThemedSwitchRow
                     id="filter-ride-luggage"
@@ -774,14 +789,14 @@ export function FilterBottomSheet({
                     description="Includes rides allowing bags or suitcases"
                     checked={draft.rideLuggageOnly}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, rideLuggageOnly: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                   <ThemedSwitchRow
                     id="filter-ride-verified"
                     label="Verified drivers only"
                     checked={draft.verifiedOnly}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, verifiedOnly: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
               </>
@@ -805,7 +820,7 @@ export function FilterBottomSheet({
                       value={draft.stayArea}
                       onChange={(e) => setDraft((prev) => ({ ...prev, stayArea: e.target.value }))}
                       placeholder="e.g. Vijay Nagar, Palasia, Bhawarkua"
-                      className="h-11 w-full rounded-[10px] bg-[#F5F6F8] pl-9 pr-3 text-[15px] text-[var(--rahi-fg)] placeholder:text-[#374151] focus:bg-[var(--rahi-surface-elevated)] focus:outline-none focus:ring-2 focus:ring-[#DB2777] dark:bg-[#1E293B]"
+                      className="h-11 w-full rounded-[10px] bg-[#F5F6F8] pl-9 pr-3 text-[15px] text-[var(--rahi-fg)] placeholder:text-[#374151] focus:bg-[var(--rahi-surface-elevated)] focus:outline-none focus:ring-2 focus:ring-[#E11D48] dark:bg-[#1E293B]"
                     />
                   </div>
                 </section>
@@ -825,7 +840,7 @@ export function FilterBottomSheet({
                     minLabel="₹1,500"
                     maxLabel={`₹${maxDefaultPrice.toLocaleString('en-IN')}+`}
                     onChange={(v) => setDraft((prev) => ({ ...prev, maxPriceRupees: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
 
@@ -979,14 +994,14 @@ export function FilterBottomSheet({
                     onCheckedChange={(v) =>
                       setDraft((prev) => ({ ...prev, stayPetsAllowedOnly: v }))
                     }
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                   <ThemedSwitchRow
                     id="filter-stay-verified"
                     label="Verified providers only"
                     checked={draft.verifiedOnly}
                     onCheckedChange={(v) => setDraft((prev) => ({ ...prev, verifiedOnly: v }))}
-                    accentHex={accentHex}
+                    accentHex={accentHex} accentGradient={accentGradient}
                   />
                 </section>
               </>
@@ -1005,7 +1020,7 @@ export function FilterBottomSheet({
                   minLabel="1 km"
                   maxLabel="25 km"
                   onChange={(v) => setDraft((prev) => ({ ...prev, maxDistanceKm: v }))}
-                  accentHex={accentHex}
+                  accentHex={accentHex} accentGradient={accentGradient}
                 />
               </section>
             )}
@@ -1034,7 +1049,7 @@ export function FilterBottomSheet({
               <button
                 type="button"
                 onClick={handleShowResults}
-                style={{ backgroundColor: accentHex }}
+                style={{ backgroundColor: accentHex, backgroundImage: accentGradient }}
                 className="inline-flex min-h-[52px] flex-[1.5] items-center justify-center gap-1.5 rounded-[12px] px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-95 cursor-pointer"
               >
                 <Briefcase size={17} className="hidden" aria-hidden="true" />

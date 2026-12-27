@@ -12,27 +12,27 @@ export const PROVIDER_PLANS: Record<
   }
 > = {
   food: {
-    priceMinor: 5000, // ₹50
+    priceMinor: 0,
     validityDays: 30,
-    paidEditFeeMinor: 2500, // ₹25
-    headline: 'Standard Food Listing Plan',
-    freeEditsNote: 'Update portions left, availability window, or pause listing anytime for free.',
-    paidEditsNote: 'Changing dish title, price, cuisine, or neighbourhood triggers review.',
+    paidEditFeeMinor: 0,
+    headline: 'Free Food Publishing',
+    freeEditsNote: 'Publish free — Raahi deducts commission only when customers confirm a booking.',
+    paidEditsNote: 'Update dish availability, servings, prices, or pause anytime free of charge.',
   },
   ride: {
-    priceMinor: 4900, // ₹49
+    priceMinor: 0,
     validityDays: 14,
-    paidEditFeeMinor: 2500, // ₹25
-    headline: 'Standard Ride Listing Plan',
-    freeEditsNote: 'Update seats left, departure timing, or pause trip anytime for free.',
-    paidEditsNote: 'Changing pickup/destination cities, fare, or vehicle requires plan fee.',
+    paidEditFeeMinor: 0,
+    headline: 'Free Ride Publishing',
+    freeEditsNote: 'Publish free — Raahi deducts commission only on confirmed ride bookings.',
+    paidEditsNote: 'Update seats, departure timing, route stops, or fare anytime free of charge.',
   },
   stay: {
-    priceMinor: 9900, // ₹99
+    priceMinor: 0,
     validityDays: 30,
-    paidEditFeeMinor: 4900, // ₹49
-    headline: 'Standard Stay Listing Plan',
-    freeEditsNote: 'Update move-in date, rules, or pause occupancy anytime for free.',
-    paidEditsNote: 'Changing property title, rent, deposit, or location requires plan fee.',
+    paidEditFeeMinor: 0,
+    headline: 'Free Stay Publishing',
+    freeEditsNote: 'Publish free — Raahi deducts commission only on confirmed stay bookings.',
+    paidEditsNote: 'Update rooms, availability dates, rules, or tariff anytime free of charge.',
   },
 };

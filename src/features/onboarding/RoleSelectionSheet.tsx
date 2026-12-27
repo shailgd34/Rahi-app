@@ -19,47 +19,54 @@ interface RoleSelectionSheetProps {
  * Custom 80x80 duotone SVG icon: simple human profile silhouette in Raahi primary blue & lighter blue tints.
  */
 function UserDuotoneIcon({ selected }: { selected: boolean }) {
-  const fillLight = selected ? '#DBEAFE' : '#E2E8F0';
+  const fillLight = selected ? '#EFF6FF' : '#E2E8F0';
   const fillMid = selected ? '#93C5FD' : '#CBD5E1';
-  const fillDark = '#1E3A8A';
 
   return (
     <svg viewBox="0 0 80 80" fill="none" className="h-20 w-20 shrink-0" aria-hidden="true">
+      <defs>
+        <linearGradient id="sheet-user-grad" x1="12" y1="12" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#2563EB" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+      </defs>
       {/* Soft rounded backdrop glyph */}
       <rect x="8" y="10" width="64" height="60" rx="18" fill={fillLight} />
       {/* Shoulders / Bust */}
       <path
         d="M20 63C20 50.8497 28.9543 43 40 43C51.0457 43 60 50.8497 60 63V64C60 66.2091 58.2091 68 56 68H24C21.7909 68 20 66.2091 20 64V63Z"
-        fill={fillDark}
+        fill="url(#sheet-user-grad)"
       />
       {/* Head */}
       <circle cx="40" cy="28.5" r="11" fill={fillMid} />
-      <circle cx="40" cy="28.5" r="7.5" fill={fillDark} />
+      <circle cx="40" cy="28.5" r="7.5" fill="url(#sheet-user-grad)" />
     </svg>
   );
 }
 
-/**
- * Custom 80x80 duotone SVG icon: modern storefront symbol in consistent Raahi blue palette.
- */
 function StorefrontDuotoneIcon({ selected }: { selected: boolean }) {
-  const fillLight = selected ? '#DBEAFE' : '#E2E8F0';
+  const fillLight = selected ? '#EFF6FF' : '#E2E8F0';
   const fillMid = selected ? '#93C5FD' : '#CBD5E1';
-  const fillDark = '#1E3A8A';
 
   return (
     <svg viewBox="0 0 80 80" fill="none" className="h-20 w-20 shrink-0" aria-hidden="true">
+      <defs>
+        <linearGradient id="sheet-store-grad" x1="12" y1="12" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#2563EB" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+      </defs>
       {/* Soft rounded backdrop glyph */}
       <rect x="8" y="10" width="64" height="60" rx="18" fill={fillLight} />
       {/* Shop Body */}
       <rect x="19" y="34" width="42" height="30" rx="4" fill={fillMid} />
       {/* Modern Window & Door */}
       <rect x="24" y="40" width="15" height="12" rx="2.5" fill="#FFFFFF" />
-      <rect x="44" y="40" width="11" height="24" rx="2.5" fill={fillDark} />
+      <rect x="44" y="40" width="11" height="24" rx="2.5" fill="url(#sheet-store-grad)" />
       {/* Awning Roof */}
       <path
         d="M15 26C15 23.7909 16.7909 22 19 22H61C63.2091 22 65 23.7909 65 26L67 34C67 36.2091 65.2091 38 63 38H17C14.7909 38 13 36.2091 13 34L15 26Z"
-        fill={fillDark}
+        fill="url(#sheet-store-grad)"
       />
       {/* Subtle Awning Ribs */}
       <path d="M27 22V38M40 22V38M53 22V38" stroke={fillLight} strokeWidth="2" strokeOpacity="0.45" />
@@ -185,7 +192,8 @@ export function RoleSelectionSheet({ open, onOpenChange }: RoleSelectionSheetPro
                               exit={disableMotion ? undefined : { scale: 0.5, opacity: 0 }}
                               transition={{ duration: disableMotion ? 0 : 0.16, ease: 'easeOut' }}
                               aria-hidden="true"
-                              className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A8A] text-white"
+                              style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+                              className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full text-white"
                             >
                               <Check size={12} strokeWidth={3} />
                             </motion.span>
@@ -218,7 +226,8 @@ export function RoleSelectionSheet({ open, onOpenChange }: RoleSelectionSheetPro
                     whileTap={disableMotion ? undefined : { scale: 0.985 }}
                     transition={{ duration: 0.12 }}
                     onClick={handleContinue}
-                    className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-[#1E3A8A] px-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#172E6E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] cursor-pointer"
+                    style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+                    className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] px-5 text-[16px] font-semibold text-white transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] cursor-pointer"
                   >
                     Continue
                   </motion.button>

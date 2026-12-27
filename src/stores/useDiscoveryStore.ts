@@ -25,6 +25,13 @@ const DEFAULT_FILTERS: ListingFilterState = {
   maxDistanceKm: 10,
   sortBy: 'distance',
   verifiedOnly: false,
+  rideDestination: '',
+  rideDate: '',
+  minSeats: 1,
+  stayArea: '',
+  stayCheckIn: '',
+  stayCheckOut: '',
+  stayGuests: 1,
 };
 
 const createDiscoverySlice: StateCreator<DiscoveryState> = (set, get) => ({
@@ -33,14 +40,21 @@ const createDiscoverySlice: StateCreator<DiscoveryState> = (set, get) => ({
   filters: DEFAULT_FILTERS,
   savedListingIds: ['lst-food-1', 'lst-stay-1'],
   savedSearches: [],
-  setActiveCategory: (activeCategory) =>
+  setActiveCategory: (activeCategory) => {
+    const prevCategory = get().activeCategory;
+    const isCrossCategorySwitch =
+      prevCategory !== 'all' &&
+      activeCategory !== 'all' &&
+      prevCategory !== activeCategory;
     set({
       activeCategory,
       filters: {
         ...get().filters,
         category: activeCategory === 'all' ? undefined : activeCategory,
+        ...(isCrossCategorySwitch ? { query: '' } : {}),
       },
-    }),
+    });
+  },
   setViewMode: (viewMode) => set({ viewMode }),
   updateFilters: (patch) =>
     set({

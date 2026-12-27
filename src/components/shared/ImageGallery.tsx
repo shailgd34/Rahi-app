@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn';
 
 export function ImageGallery({ images, title }: { images: string[]; title: string }) {
   const [index, setIndex] = useState(0);
-  const safeImages = images.length > 0 ? images : ['/assets/stays/stay-studio.jpg'];
+  const safeImages = images.length > 0 ? images : ['/assets/stays/hotel-deluxe-king.webp'];
   const current = safeImages[index] ?? safeImages[0]!;
 
   return (

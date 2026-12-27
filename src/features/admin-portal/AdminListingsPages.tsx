@@ -231,7 +231,9 @@ export function AdminListingsPage() {
             >
               {l.title}
             </p>
-            <p className="truncate font-mono text-[12px] text-[#64748B]">{l.id}</p>
+            <p className="truncate font-mono text-[12px] text-[#64748B]">
+              {l.establishmentName ? `${l.establishmentName} · ${l.id}` : l.id}
+            </p>
           </div>
         </Link>
       ),
@@ -662,7 +664,7 @@ export function AdminListingDetailPage() {
 
   const detail = detailState.data;
   const { listing, provider } = detail;
-  const images = listing.images.length > 0 ? listing.images : ['/assets/2148821544.jpg'];
+  const images = listing.images.length > 0 ? listing.images : ['/assets/food/special-thali.webp'];
   const mainImage = images[Math.min(galleryIndex, images.length - 1)];
 
   const notify = (msg: string) => {
@@ -843,7 +845,7 @@ export function AdminListingDetailPage() {
                     )}
                   </p>
                   <p className="text-[12px] text-[#64748B]">
-                    Get Details fee: {formatInr(detail.metrics.getDetailsFeeMinor)}
+                    Est. platform fee: {formatInr(detail.metrics.getDetailsFeeMinor)}
                   </p>
                 </div>
               </div>
@@ -863,6 +865,15 @@ export function AdminListingDetailPage() {
                         : `From ${formatDateShort(listing.availableFrom)}`}
                   </p>
                 </div>
+                {listing.category === 'food' && (
+                  <div>
+                    <p className="text-[#64748B]">Kitchen &amp; Menu</p>
+                    <p className="mt-0.5 font-medium text-[#0F172A] dark:text-slate-100">
+                      {listing.establishmentName || 'Individual Home Cook'}
+                      {listing.menuCategory ? ` · ${listing.menuCategory}` : ''}
+                    </p>
+                  </div>
+                )}
                 <div>
                   <p className="text-[#64748B]">Published date</p>
                   <p className="mt-0.5 font-medium text-[#0F172A] dark:text-slate-100">
@@ -950,14 +961,14 @@ export function AdminListingDetailPage() {
             val: detail.metrics.paidDetailUnlocks,
             prefix: '',
             icon: KeyRound,
-            color: 'text-[#7C3AED] dark:text-violet-400',
+            color: 'text-[#4C1D95] dark:text-violet-400',
           },
           {
             label: 'Connections',
             val: detail.metrics.customerConnections,
             prefix: '',
             icon: Users,
-            color: 'text-[#DB2777] dark:text-pink-400',
+            color: 'text-[#BE185D] dark:text-rose-400',
           },
           {
             label: 'Platform earnings',
@@ -1707,7 +1718,11 @@ export function AdminListingDetailPage() {
                   </div>
                 </div>
                 <span className="rounded-[10px] bg-[#1E3A8A] px-3 py-1.5 text-[12px] font-medium text-white">
-                  Get Details · {formatInr(detail.metrics.getDetailsFeeMinor)}
+                  {listing.category === 'food'
+                    ? 'Order Now'
+                    : listing.category === 'ride'
+                      ? 'Book Ride'
+                      : 'Book Stay'}
                 </span>
               </div>
               <div className="mt-3 text-center">

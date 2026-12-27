@@ -257,8 +257,8 @@ const CATEGORY_VISUALS: Record<
   { label: string; Icon: LucideIcon; colorClass: string }
 > = {
   food: { label: 'Food', Icon: Utensils, colorClass: 'text-[#1E3A8A] dark:text-blue-400' },
-  ride: { label: 'Ride', Icon: Car, colorClass: 'text-[#7C3AED] dark:text-violet-400' },
-  stay: { label: 'Stay', Icon: BedDouble, colorClass: 'text-[#DB2777] dark:text-pink-400' },
+  ride: { label: 'Ride', Icon: Car, colorClass: 'text-[#4C1D95] dark:text-violet-400' },
+  stay: { label: 'Stay', Icon: BedDouble, colorClass: 'text-[#BE185D] dark:text-rose-400' },
 };
 
 export function AdminCategoryIndicator({ category }: { category: ServiceCategory }) {
@@ -838,8 +838,8 @@ const TAB_ICON_THEMES: Record<string, { iconColor: string; bgColor: string }> = 
     bgColor: 'bg-[#FFFBEB] dark:bg-amber-950/60',
   },
   referrals: {
-    iconColor: 'text-[#DB2777] dark:text-pink-300',
-    bgColor: 'bg-[#FDF2F8] dark:bg-pink-950/60',
+    iconColor: 'text-[#BE185D] dark:text-rose-300',
+    bgColor: 'bg-[#FFF1F2] dark:bg-rose-950/60',
   },
   support: {
     iconColor: 'text-[#E11D48] dark:text-rose-300',
@@ -962,17 +962,14 @@ export function AdminTabPanelContainer({
 
       {/* Tab Content directly beneath divider with 20px consistent padding */}
       <div className="adm-tab-body p-5">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={activeTab}
-            initial={reduced ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? undefined : { opacity: 0, y: -2 }}
-            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={activeTab}
+          initial={reduced ? false : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduced ? 0 : 0.14, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {children}
+        </motion.div>
       </div>
     </section>
   );

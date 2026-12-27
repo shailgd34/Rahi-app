@@ -117,7 +117,7 @@ export const BOARD_JOURNEYS: BoardJourneySection[] = [
   {
     id: 'journey-provider',
     title: '05 · Simplified Service Provider & 4-Step Publishing',
-    subtitle: 'Minimal dashboard, conversational Hindi/English AI, 4-step Food/Ride/Stay forms, ₹50 Food plan',
+    subtitle: 'Minimal dashboard, conversational Hindi/English AI, 4-step Food/Ride/Stay forms, commission-based free publishing',
     module: 'Provider',
     screens: [
       { id: 'SCR-19', name: 'Provider Dashboard', module: 'Provider', role: 'Provider', route: '/provider', status: 'Implemented', preset: 'provider_dashboard' },
@@ -126,7 +126,7 @@ export const BOARD_JOURNEYS: BoardJourneySection[] = [
       { id: 'SCR-22A', name: 'Add Food Service', module: 'Food', role: 'Provider', route: '/provider/services/new/food', status: 'Implemented', preset: 'create_food' },
       { id: 'SCR-22B', name: 'Add Ride Service', module: 'Ride', role: 'Provider', route: '/provider/services/new/ride', status: 'Implemented', preset: 'create_ride' },
       { id: 'SCR-22C', name: 'Add Stay Service', module: 'Stay', role: 'Provider', route: '/provider/services/new/stay', status: 'Implemented', preset: 'create_stay' },
-      { id: 'SCR-22D', name: '₹50 Listing Plan Checkout', module: 'Payments', role: 'Provider', route: '/provider/services/new', status: 'Implemented', preset: 'publish_payment' },
+      { id: 'SCR-22D', name: 'Service Published Confirmation', module: 'Listings', role: 'Provider', route: '/provider/services/lst-food-1/published', status: 'Implemented', preset: 'publish_payment' },
       { id: 'SCR-21', name: 'My Services', module: 'Services', role: 'Provider', route: '/provider/services', status: 'Implemented', preset: 'listing_management' },
     ],
   },

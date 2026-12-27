@@ -10,10 +10,24 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Input';
 import { ErrorState } from '@/components/ui/Feedback';
 import { LocationPickerModal } from '@/components/shared/LocationPickerModal';
+import { ProviderRegistrationPage } from './ProviderRegistrationPage';
 
 export function ProfileCompletionPage() {
+  const { currentUser, intendedRole } = useAuthStore();
+
+  const shouldUseProviderFlow =
+    currentUser?.activeRole === 'provider' || intendedRole === 'provider';
+
+  if (shouldUseProviderFlow) {
+    return <ProviderRegistrationPage />;
+  }
+
+  return <CustomerProfileCompletionView />;
+}
+
+function CustomerProfileCompletionView() {
   const navigate = useNavigate();
-  const { currentUser, updateUser, intendedDestination, setIntendedDestination, intendedRole } =
+  const { currentUser, updateUser, intendedDestination, setIntendedDestination } =
     useAuthStore();
   const { currentLocation } = useLocationStore();
   const addToast = useUIStore((s) => s.addToast);
@@ -74,9 +88,7 @@ export function ProfileCompletionPage() {
 
       const destination =
         intendedDestination ||
-        (intendedRole === 'provider' || updated.activeRole === 'provider'
-          ? '/provider'
-          : '/app');
+        (updated.activeRole === 'provider' ? '/provider' : '/app');
       setIntendedDestination(null);
       navigate(destination, { replace: true });
     } catch (err) {
@@ -96,11 +108,11 @@ export function ProfileCompletionPage() {
           <section className="mt-2">
             <h1
               style={{ fontFamily: 'var(--rahi-font-heading)' }}
-              className="text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-[var(--rahi-fg)]"
+              className="text-[24px] leading-[32px] font-bold tracking-[-0.015em] text-[var(--rahi-fg)]"
             >
               Complete your profile
             </h1>
-            <p className="mt-1.5 text-[14.5px] leading-[21px] text-[var(--rahi-fg-muted)]">
+            <p className="mt-1.5 text-[15px] leading-[22px] text-[var(--rahi-fg-muted)]">
               Add your required details once to unlock complete listings and actions.
             </p>
           </section>

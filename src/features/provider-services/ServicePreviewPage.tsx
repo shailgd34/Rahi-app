@@ -52,8 +52,10 @@ export function ServicePreviewPage() {
 
   const { listing, provider } = query.data;
   const theme = SERVICE_THEMES[listing.category];
-  const isCategoryVerified = provider.categoryVerification[listing.category] === 'approved';
-  const needsPayment = listing.status === 'draft' || listing.status === 'expired';
+  const isCategoryVerified =
+    provider.verificationStatus === 'approved' ||
+    provider.categoryVerification[listing.category] === 'approved';
+  const needsPublish = listing.status === 'draft' || listing.status === 'expired';
 
   return (
     <div className="min-h-full bg-white pb-28">
@@ -74,7 +76,7 @@ export function ServicePreviewPage() {
 
       <div className="mx-auto max-w-2xl">
         <div className="bg-[#F5F6F8] px-4 py-2.5 text-[14px] font-medium text-[#475569]">
-          Preview mode — showing how customers view your listing before unlocking contact.
+          Preview mode — showing how customers view your listing.
         </div>
 
         <ServicePreviewContent listing={listing} provider={provider} />
@@ -83,17 +85,17 @@ export function ServicePreviewPage() {
       {/* Bottom Publish / Manage Action Bar */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E5E7EB] bg-white px-4 py-3 safe-bottom">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
-          {!isCategoryVerified && needsPayment ? (
+          {!isCategoryVerified && needsPublish ? (
             <div className="flex w-full items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#B45309]">
                 <ShieldAlert size={16} />
-                Verify {listing.category} before publishing
+                Verify identity before publishing
               </span>
-              <Button size="md" onClick={() => navigate('/provider/verification')}>
+              <Button size="md" onClick={() => navigate('/provider/register?step=2')}>
                 Verify Now
               </Button>
             </div>
-          ) : needsPayment ? (
+          ) : needsPublish ? (
             <>
               <Button
                 variant="secondary"
@@ -106,9 +108,13 @@ export function ServicePreviewPage() {
                 fullWidth
                 size="lg"
                 style={{ backgroundColor: theme.primaryHex, color: '#FFFFFF' }}
-                onClick={() => navigate(`/provider/checkout/${listing.id}`)}
+                onClick={async () => {
+                  if (!currentUser) return;
+                  await rahiService.publishProviderListing(listing.id, currentUser.id);
+                  navigate(`/provider/services/${listing.id}/published`, { replace: true });
+                }}
               >
-                Proceed to Payment
+                Publish Service
               </Button>
             </>
           ) : (

@@ -1,6 +1,37 @@
 :root {
+  /* Canonical Raahi Global Gradient & Color Tokens */
+  /* Global Primary and Food */
+  --raahi-primary: #1E3A8A;
+  --raahi-primary-light: #2563EB;
+  --raahi-primary-pressed: #172554;
+  --raahi-primary-subtle: #EFF6FF;
+  --raahi-primary-border: #BFDBFE;
+  --raahi-primary-gradient: linear-gradient(135deg, #2563EB 0%, #1E3A8A 100%);
+
+  /* Ride — Cool Blue Violet */
+  --raahi-ride: #4C1D95;
+  --raahi-ride-light: #7C3AED;
+  --raahi-ride-pressed: #3B0764;
+  --raahi-ride-subtle: #F5F3FF;
+  --raahi-ride-border: #DDD6FE;
+  --raahi-ride-gradient: linear-gradient(135deg, #7C3AED 0%, #4C1D95 100%);
+
+  /* Stay — Warm Raspberry Pink */
+  --raahi-stay: #BE185D;
+  --raahi-stay-light: #E11D48;
+  --raahi-stay-pressed: #9D174D;
+  --raahi-stay-subtle: #FFF1F2;
+  --raahi-stay-border: #FECDD3;
+  --raahi-stay-gradient: linear-gradient(135deg, #E11D48 0%, #BE185D 100%);
+
+  /* Semantic Colours */
+  --raahi-success: #15803D;
+  --raahi-warning: #B45309;
+  --raahi-error: #DC2626;
+  --raahi-white: #FFFFFF;
+
   /* Brand Colors */
-  --rahi-royal-sapphire: #1E3A8A;
+  --rahi-royal-sapphire: var(--raahi-primary);
   --rahi-electric-cyan: #06B6D4;
   --rahi-amber-gold: #F59E0B;
 
@@ -8,8 +39,9 @@
   --rahi-bg-canvas: #F5F6F8;
   --rahi-bg-surface: #EBEEF3;
   --rahi-bg-surface-alt: #EFF6FF;
-  --rahi-text-primary: #111827;
-  --rahi-text-secondary: #374151;
+  --rahi-text-primary: #0F172A;
+  --rahi-text-body: #334155;
+  --rahi-text-secondary: #475569;
   --rahi-border-subtle: #E5E7EB;
 
   /* Dark Mode Surfaces & Text */
@@ -17,7 +49,8 @@
   --rahi-dark-surface: #1E293B;
   --rahi-dark-surface-alt: #172554;
   --rahi-dark-text-primary: #F8FAFC;
-  --rahi-dark-text-secondary: #94A3B8;
+  --rahi-dark-text-body: #E2E8F0;
+  --rahi-dark-text-secondary: #CBD5E1;
   --rahi-dark-border: #334155;
 
   /* Semantic Status */
@@ -26,10 +59,15 @@
   --rahi-error: #DC2626;
 
   /* Typography */
-  --rahi-font-heading: "Manrope", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
-  --rahi-font-body: "General Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
-  --rahi-font-latin: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --rahi-font-devanagari: "Noto Sans Devanagari", sans-serif;
+  --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --rahi-font-latin: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --rahi-font-devanagari: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", sans-serif;
+  --rahi-font-tamil: "Noto Sans Tamil Variable", "Noto Sans Tamil", sans-serif;
+  --rahi-font-telugu: "Noto Sans Telugu Variable", "Noto Sans Telugu", sans-serif;
+  --rahi-font-bengali: "Noto Sans Bengali Variable", "Noto Sans Bengali", sans-serif;
+  --rahi-font-kannada: "Noto Sans Kannada Variable", "Noto Sans Kannada", sans-serif;
+  --rahi-font-arabic: "Noto Sans Arabic Variable", "Noto Sans Arabic", sans-serif;
 
   /* Radii, Icon Sizes & Spacing */
   --rahi-radius-control: 8px;
@@ -67,17 +105,27 @@
   --rahi-surface-alt: var(--rahi-bg-surface-alt);
   --rahi-surface-elevated: #FFFFFF;
   --rahi-fg: var(--rahi-text-primary);
+  --rahi-fg-body: var(--rahi-text-body);
   --rahi-fg-muted: var(--rahi-text-secondary);
-  --rahi-fg-subtle: #4B5563;
+  --rahi-fg-subtle: #64748B;
   --rahi-border: #D1D5DB;
   --rahi-divider: var(--rahi-border-subtle);
   --rahi-border-strong: #9CA3AF;
 
   /* Interactive & Focus Aliases */
-  --rahi-action-primary: var(--rahi-royal-sapphire);
-  --rahi-action-primary-hover: #172E6E;
-  --rahi-action-primary-active: #122457;
-  --rahi-action-primary-fg: #FFFFFF;
+  --rahi-action-primary: var(--raahi-primary);
+  --rahi-action-primary-hover: #1E40AF;
+  --rahi-action-primary-active: var(--raahi-primary-pressed);
+  --rahi-action-primary-fg: var(--raahi-white);
+  --rahi-grad-primary: var(--raahi-primary-gradient);
+  --rahi-grad-primary-hover: linear-gradient(135deg, #1D4ED8 0%, #172554 100%);
+  --rahi-grad-primary-active: linear-gradient(135deg, #1E3A8A 0%, #172554 100%);
+  --rahi-grad-food: var(--raahi-primary-gradient);
+  --rahi-grad-food-hover: linear-gradient(135deg, #1D4ED8 0%, #172554 100%);
+  --rahi-grad-ride: var(--raahi-ride-gradient);
+  --rahi-grad-ride-hover: linear-gradient(135deg, #6D28D9 0%, #3B0764 100%);
+  --rahi-grad-stay: var(--raahi-stay-gradient);
+  --rahi-grad-stay-hover: linear-gradient(135deg, #BE123C 0%, #9D174D 100%);
 
   --rahi-action-secondary-bg: var(--rahi-bg-canvas);
   --rahi-action-secondary-hover: var(--rahi-bg-surface);
@@ -111,18 +159,18 @@
   --rahi-error-tint: #FEF2F2;
   --rahi-error-fg: #B91C1C;
 
-  /* Category Semantic Accents (Food: Royal Sapphire, Ride: Purple, Stay: Pink) */
-  --rahi-cat-food-bg: #EFF6FF;
-  --rahi-cat-food-fg: var(--rahi-royal-sapphire);
-  --rahi-cat-food-accent: var(--rahi-royal-sapphire);
+  /* Category Semantic Accents (Food: Royal Sapphire, Ride: Blue Violet, Stay: Raspberry Pink) */
+  --rahi-cat-food-bg: var(--raahi-primary-subtle);
+  --rahi-cat-food-fg: var(--raahi-primary);
+  --rahi-cat-food-accent: var(--raahi-primary);
 
-  --rahi-cat-ride-bg: #F5F3FF;
-  --rahi-cat-ride-fg: #7209B7;
-  --rahi-cat-ride-accent: #7209B7;
+  --rahi-cat-ride-bg: var(--raahi-ride-subtle);
+  --rahi-cat-ride-fg: var(--raahi-ride);
+  --rahi-cat-ride-accent: var(--raahi-ride);
 
-  --rahi-cat-stay-bg: #FDF2F8;
-  --rahi-cat-stay-fg: #BE185D;
-  --rahi-cat-stay-accent: #DB2777;
+  --rahi-cat-stay-bg: var(--raahi-stay-subtle);
+  --rahi-cat-stay-fg: var(--raahi-stay);
+  --rahi-cat-stay-accent: var(--raahi-stay);
 
   /* Elevation (soft layered neutral shadows) */
   --rahi-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -149,6 +197,7 @@
   --rahi-surface-alt: var(--rahi-dark-surface-alt);
   --rahi-surface-elevated: #253349;
   --rahi-fg: var(--rahi-dark-text-primary);
+  --rahi-fg-body: var(--rahi-dark-text-body);
   --rahi-fg-muted: var(--rahi-dark-text-secondary);
   --rahi-fg-subtle: #94A3B8;
   --rahi-border: var(--rahi-dark-border);
@@ -188,12 +237,12 @@
   --rahi-error-tint: rgba(220, 38, 38, 0.18);
   --rahi-error-fg: #FCA5A5;
 
-  --rahi-cat-food-bg: rgba(59, 130, 246, 0.18);
+  --rahi-cat-food-bg: rgba(37, 99, 235, 0.2);
   --rahi-cat-food-fg: #93C5FD;
-  --rahi-cat-ride-bg: rgba(168, 85, 247, 0.2);
-  --rahi-cat-ride-fg: #D8B4FE;
-  --rahi-cat-stay-bg: rgba(236, 72, 153, 0.2);
-  --rahi-cat-stay-fg: #F9A8D4;
+  --rahi-cat-ride-bg: rgba(124, 58, 237, 0.22);
+  --rahi-cat-ride-fg: #DDD6FE;
+  --rahi-cat-stay-bg: rgba(225, 29, 72, 0.22);
+  --rahi-cat-stay-fg: #FECDD3;
 
   --rahi-shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
   --rahi-shadow-sm: 0 2px 8px rgba(2, 6, 23, 0.4);

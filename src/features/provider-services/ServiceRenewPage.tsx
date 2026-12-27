@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { PRESET_INDIAN_LOCATIONS } from '@/utils/geo';
 import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { formatDateTime } from '@/utils/format';
@@ -15,8 +17,11 @@ import { ListingPlanCard } from './ListingPlanCard';
 export function ServiceRenewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const currentUser = useAuthStore((s) => s.currentUser);
   const language = usePreferencesStore((s) => s.language);
+  const addToast = useUIStore((s) => s.addToast);
+  const [renewing, setRenewing] = useState(false);
 
   const query = useQuery({
     queryKey: ['provider-renew-service', id, currentUser?.id],
@@ -30,7 +35,7 @@ export function ServiceRenewPage() {
   if (query.isLoading) {
     return (
       <div className="min-h-full bg-[#F5F6F8]">
-        <AppHeader variant="internal" title="Renew Plan" backTo={`/provider/services/${id}`} />
+        <AppHeader variant="internal" title="Renew Schedule" backTo={`/provider/services/${id}`} />
         <div className="mx-auto max-w-2xl px-4 pt-5">
           <SkeletonLoader className="h-52 rounded-[16px]" />
         </div>
@@ -41,7 +46,7 @@ export function ServiceRenewPage() {
   if (query.isError || !query.data) {
     return (
       <div className="min-h-full bg-[#F5F6F8]">
-        <AppHeader variant="internal" title="Renew Plan" backTo="/provider/services" />
+        <AppHeader variant="internal" title="Renew Schedule" backTo="/provider/services" />
         <div className="mx-auto max-w-2xl px-4 pt-6">
           <ErrorState description="Unable to load renewal details." onRetry={() => void query.refetch()} />
         </div>
@@ -52,9 +57,22 @@ export function ServiceRenewPage() {
   const { listing } = query.data;
   const theme = SERVICE_THEMES[listing.category];
 
+  const handleRenewFree = async () => {
+    if (!currentUser) return;
+    setRenewing(true);
+    try {
+      await rahiService.renewProviderListing(listing.id, currentUser.id);
+      await queryClient.invalidateQueries();
+      addToast({ title: 'Service schedule renewed free of charge', variant: 'success' });
+      navigate(`/provider/services/${listing.id}`, { replace: true });
+    } finally {
+      setRenewing(false);
+    }
+  };
+
   return (
     <div className="min-h-full bg-[#F5F6F8] pb-28">
-      <AppHeader variant="internal" title="Renew Listing" backTo={`/provider/services/${listing.id}`} />
+      <AppHeader variant="internal" title="Renew Schedule" backTo={`/provider/services/${listing.id}`} />
 
       <div className="mx-auto max-w-2xl space-y-5 px-4 pt-5">
         <div className="flex items-center gap-3.5 rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)]">
@@ -79,11 +97,12 @@ export function ServiceRenewPage() {
           <Button
             fullWidth
             size="lg"
-            onClick={() => navigate(`/provider/checkout/${listing.id}?action=renew`)}
+            loading={renewing}
+            onClick={() => void handleRenewFree()}
             style={{ backgroundColor: theme.primaryHex, color: '#FFFFFF' }}
           >
             <RefreshCw size={18} className="mr-2" />
-            Continue to Renewal Payment
+            Renew Schedule Free
           </Button>
         </div>
       </div>

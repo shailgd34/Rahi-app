@@ -104,7 +104,16 @@ export function WizardShell({
                         ? { duration: 0 }
                         : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
                     }
-                    style={{ backgroundColor: accentHex, transformOrigin: 'left' }}
+                    style={{
+                      backgroundColor: accentHex,
+                      backgroundImage:
+                        accentHex === '#4C1D95' || accentHex === '#7C3AED'
+                          ? 'var(--raahi-ride-gradient)'
+                          : accentHex === '#BE185D' || accentHex === '#E11D48'
+                            ? 'var(--raahi-stay-gradient)'
+                            : 'var(--raahi-primary-gradient)',
+                      transformOrigin: 'left',
+                    }}
                     className="h-full w-full rounded-full"
                   />
                 </div>
@@ -150,7 +159,18 @@ export function WizardShell({
             loading={nextLoading}
             onClick={onNextStep}
             className="min-h-[52px]"
-            style={{ backgroundColor: accentHex, color: '#FFFFFF' }}
+            style={{
+              backgroundColor: accentHex,
+              backgroundImage:
+                accentHex === '#1E3A8A'
+                  ? 'var(--raahi-primary-gradient)'
+                  : accentHex === '#4C1D95' || accentHex === '#7C3AED'
+                    ? 'var(--raahi-ride-gradient)'
+                    : accentHex === '#BE185D' || accentHex === '#E11D48'
+                      ? 'var(--raahi-stay-gradient)'
+                      : 'var(--raahi-primary-gradient)',
+              color: '#FFFFFF',
+            }}
           >
             {nextLabel}
           </Button>

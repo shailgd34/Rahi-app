@@ -73,9 +73,10 @@ export interface AdminPayoutItem {
 }
 
 export const RAAHI_SUPPORT_CATEGORIES = [
-  'Get Details payment',
-  'Provider contact unavailable',
+  'Booking & payment',
+  'Provider unreachable',
   'Incorrect service information',
+  'OTP or QR verification',
   'Wallet recharge',
   'Failed payment',
   'Refund request',
@@ -83,7 +84,6 @@ export const RAAHI_SUPPORT_CATEGORIES = [
   'Listing approval',
   'Identity verification',
   'Account access',
-  'Customer-provider communication',
   'Safety concern',
 ] as const;
 
@@ -725,7 +725,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           fileName: 'rohan_dl_mp09.jpg',
           fileSizeBytes: 318000,
           mimeType: 'image/jpeg',
-          previewUrl: '/assets/rides/ride-sedan.jpg',
+          previewUrl: '/assets/rides/indore-bhopal-sedan.webp',
           status: 'verified',
           uploadedAt: hrsAgo(168),
         },
@@ -736,7 +736,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           fileName: 'ciaz_rc_4821.pdf',
           fileSizeBytes: 215000,
           mimeType: 'application/pdf',
-          previewUrl: '/assets/rides/ride-sedan.jpg',
+          previewUrl: '/assets/rides/car-interior.webp',
           status: 'verified',
           uploadedAt: hrsAgo(168),
         },
@@ -784,7 +784,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           fileName: 'vishnupuri_tax_receipt.pdf',
           fileSizeBytes: 310000,
           mimeType: 'application/pdf',
-          previewUrl: '/assets/stays/stay-studio.jpg',
+          previewUrl: '/assets/stays/flat-1bhk.webp',
           status: 'verified',
           uploadedAt: hrsAgo(325),
         },
@@ -795,7 +795,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           fileName: 'stay_authorisation_signed.pdf',
           fileSizeBytes: 185000,
           mimeType: 'application/pdf',
-          previewUrl: '/assets/stays/stay-hall.jpg',
+          previewUrl: '/assets/stays/hotel-lobby.webp',
           status: 'verified',
           uploadedAt: hrsAgo(325),
         },
@@ -879,7 +879,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           fileName: 'gulmohar_society_noc_scan.jpg',
           fileSizeBytes: 274000,
           mimeType: 'image/jpeg',
-          previewUrl: '/assets/stays/stay-studio.jpg',
+          previewUrl: '/assets/stays/pg-room.webp',
           status: 'rejected',
           rejectionReason: 'Stamp date is blurry in uploaded scan; please upload a clear page.',
           uploadedAt: hrsAgo(50),
@@ -921,7 +921,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           reviewedAt: hrsAgo(200),
           expiresAt: hrsAgo(-24 * 180),
           extractedSummary: 'Type: Basic Registration · Kitchen: New Palasia, Indore',
-          previewImageUrl: '/assets/2148821544.jpg',
+          previewImageUrl: '/assets/food/rajma-chawal.webp',
         },
       },
       internalNotes: [
@@ -972,7 +972,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           maskedDocNumber: 'MPWCL •••• 7732',
           verificationMethod: 'Address proof inspection (Prototype)',
           extractedSummary: 'Address: Scheme 54, Vijay Nagar, Indore',
-          previewImageUrl: '/assets/2148821546.jpg',
+          previewImageUrl: '/assets/food/poha-jalebi.webp',
         },
       },
       internalNotes: [],
@@ -1014,7 +1014,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           reviewedAt: hrsAgo(18),
           rejectionReason: 'Stamp date is blurry in uploaded scan; please upload a clear page.',
           extractedSummary: 'Gulmohar Residency Society NOC · Flat 302',
-          previewImageUrl: '/assets/stays/stay-studio.jpg',
+          previewImageUrl: '/assets/stays/pg-room.webp',
         },
       },
       internalNotes: [
@@ -1236,7 +1236,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           id: 'ev-1',
           label: 'Listing preview snapshot',
           kind: 'image',
-          previewUrl: '/assets/stays/stay-hall.jpg',
+          previewUrl: '/assets/stays/hotel-lobby.webp',
           excerpt: 'Stay listing shows ₹4,500 rent; security deposit clause lacks 15-day refund notice.',
         },
         {
@@ -1363,19 +1363,19 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
       userId: 'usr-customer-1',
       userName: 'Aarav Sharma',
       userRole: 'customer',
-      subject: 'Provider contact unreachable after ₹9 Get Details unlock',
-      issueCategory: 'Provider contact unavailable',
+      subject: 'Provider unreachable for confirmed ride pickup',
+      issueCategory: 'Provider unreachable',
       message:
-        'Preview ticket: I paid ₹9 to unlock Rohan Verma’s ride contact for Indore to Bhopal, but calls went unanswered twice.',
+        'Preview ticket: My ride RHI-BK-2042 is confirmed but driver pickup landmark needed quick confirmation.',
       status: 'in_progress',
       priority: 'high',
       assignedTo: 'Kavita Deshmukh',
       unread: true,
       linkedListingId: 'lst-ride-1',
       linkedProviderId: 'prv-2',
-      linkedUnlockId: 'ent-2',
+      linkedUnlockId: 'bkg-ride-1',
       linkedReportId: 'rep-2',
-      attachments: [{ id: 'att-1', name: 'UPI_Unlock_Receipt_9INR.png', kind: 'receipt' }],
+      attachments: [{ id: 'att-1', name: 'Booking_Receipt_RHI_BK_2042.png', kind: 'receipt' }],
       createdAt: hrsAgo(8),
       updatedAt: hrsAgo(4),
       isPrototypeSample: true,
@@ -1404,17 +1404,17 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
       userId: 'usr-customer-1',
       userName: 'Aarav Sharma',
       userRole: 'customer',
-      subject: 'Clarification on Shared Twin Room deposit & ₹9 unlock',
+      subject: 'Clarification on Shared Twin Room deposit & booking check-in',
       issueCategory: 'Incorrect service information',
       message:
-        'Preview ticket: Property deposit terms looked incomplete in listing details after unlocking host number.',
+        'Preview ticket: Property deposit terms looked incomplete in listing details before completing check-in.',
       status: 'open',
       priority: 'medium',
       assignedTo: 'Siddharth Rao',
       unread: false,
       linkedListingId: 'lst-stay-pending',
       linkedProviderId: 'prv-3',
-      linkedUnlockId: 'ent-3',
+      linkedUnlockId: 'bkg-stay-2',
       linkedReportId: 'rep-1',
       createdAt: hrsAgo(16),
       updatedAt: hrsAgo(16),
@@ -1426,15 +1426,15 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
       priority: 'medium',
       assignedTo: 'Kavita Deshmukh',
       status: 'resolved',
-      issueCategory: 'Get Details payment',
+      issueCategory: 'OTP or QR verification',
       unread: false,
       linkedListingId: 'lst-food-1',
-      linkedUnlockId: 'ent-1',
+      linkedUnlockId: 'bkg-food-1',
       internalNotes: [
         {
           id: 'note-1',
           author: 'Kavita Deshmukh',
-          text: 'Confirmed contact entitlement stays active permanently once unlocked.',
+          text: 'Explained single-use OTP and scannable QR verification flow on Booking Details.',
           at: hrsAgo(26),
         },
       ],
@@ -1443,7 +1443,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
           id: 'sa-1',
           action: 'TICKET_RESOLVED',
           actor: 'Kavita Deshmukh',
-          note: 'Explained permanent ₹9 entitlement behavior.',
+          note: 'Explained OTP/QR pickup verification flow.',
           at: hrsAgo(26),
         },
       ],
@@ -1452,7 +1452,7 @@ const INITIAL_ADMIN_DB: AdminDatabaseSnapshot = {
       priority: 'high',
       assignedTo: 'Kavita Deshmukh',
       status: 'in_progress',
-      issueCategory: 'Provider contact unavailable',
+      issueCategory: 'Provider unreachable',
       escalated: true,
       unread: true,
       linkedListingId: 'lst-ride-1',
@@ -1904,15 +1904,28 @@ export const adminPortalService = {
     const totalProviders = customInvalid ? 0 : rahi.providers.length + 409;
     const activeListingsCount = customInvalid ? 0 : activeListings.length + 628;
 
-    // Platform revenue strictly from succeeded Get Details contact unlock payments (refunds/top-ups/commissions excluded)
-    const unlockSucceededTx = rahi.transactions.filter(
-      (t) => t.status === 'succeeded' && t.purpose === 'contact_unlock',
-    );
-    const baseTxRupees = unlockSucceededTx.reduce((s, t) => s + t.amountMinor, 0) / 100;
+    // Commission-based marketplace revenue metrics
+    const allBookings = rahi.bookings ?? [];
+    const commissionConfig = rahi.appSettings.commissionConfig;
+    const foodPct = commissionConfig?.food?.percentage ?? 10;
+    const ridePct = commissionConfig?.ride?.percentage ?? 12;
+    const stayPct = commissionConfig?.stay?.percentage ?? 8;
+
+    const realCommissionRupees =
+      allBookings
+        .filter((b) => b.paymentStatus === 'paid' && b.bookingStatus !== 'cancelled')
+        .reduce((s, b) => s + b.platformFeeMinor, 0) / 100;
+    const realGrossRupees =
+      allBookings
+        .filter((b) => b.paymentStatus === 'paid' && b.bookingStatus !== 'cancelled')
+        .reduce((s, b) => s + b.totalPayableMinor, 0) / 100;
+    const realCompletedCount = allBookings.filter((b) => b.bookingStatus === 'completed').length;
+    const realCancelledCount = allBookings.filter((b) => b.bookingStatus === 'cancelled').length;
+    const realPendingSettlementCount = (rahi.settlements ?? []).filter((s) => s.status === 'pending').length;
 
     const paidDetailUnlocks = customInvalid
       ? 0
-      : Math.round((rahi.entitlements.length + 1420) * rangeMultiplier);
+      : Math.round((allBookings.length + 1420) * rangeMultiplier);
 
     const buildPoint = (
       label: string,
@@ -1929,10 +1942,10 @@ export const adminPortalService = {
       const rideUnlocks = Math.round(unlocks * rideShare);
       const stayUnlocks = Math.max(1, unlocks - foodUnlocks - rideUnlocks);
 
-      // ₹9 Get Details fee per successful contact unlock (strictly Get Details revenue)
-      const foodEarnings = foodUnlocks * 9;
-      const rideEarnings = rideUnlocks * 9;
-      const stayEarnings = stayUnlocks * 9;
+      // Commission revenue calculated per category booking share
+      const foodEarnings = Math.round(foodUnlocks * 140 * (foodPct / 100));
+      const rideEarnings = Math.round(rideUnlocks * 380 * (ridePct / 100));
+      const stayEarnings = Math.round(stayUnlocks * 950 * (stayPct / 100));
       const totalEarnings = foodEarnings + rideEarnings + stayEarnings;
 
       const foodListings = Math.max(1, Math.round(12 * mult * foodShare));
@@ -2014,9 +2027,9 @@ export const adminPortalService = {
     const seriesRevenueRupees = activeSeries.reduce((s, p) => s + p.revenueRupees, 0);
     const platformRevenueRupees = customInvalid
       ? 0
-      : Math.round(seriesRevenueRupees + baseTxRupees);
+      : Math.round(seriesRevenueRupees + realCommissionRupees);
 
-    // Calculate unlock conversion funnel strictly from activeSeries totals
+    // Calculate booking conversion funnel strictly from activeSeries totals
     const totalViews = activeSeries.reduce((s, p) => s + p.views, 0);
     const totalClicks = activeSeries.reduce((s, p) => s + p.detailsClicks, 0);
     const totalUnlocks = activeSeries.reduce((s, p) => s + p.paidUnlocks, 0);
@@ -2036,7 +2049,7 @@ export const adminPortalService = {
             color: '#1E3A8A',
           },
           {
-            stage: 'Get Details clicks',
+            stage: 'Checkout started',
             count: totalClicks,
             rateFromPrevPct: safePct(totalClicks, totalViews),
             overallPct: safePct(totalClicks, totalViews),
@@ -2050,7 +2063,7 @@ export const adminPortalService = {
             color: '#7C3AED',
           },
           {
-            stage: 'Successful paid unlocks',
+            stage: 'Confirmed bookings',
             count: totalUnlocks,
             rateFromPrevPct: safePct(totalUnlocks, paymentInitiated),
             overallPct: safePct(totalUnlocks, totalViews),
@@ -2144,8 +2157,12 @@ export const adminPortalService = {
       operational: {
         pendingVerifications: pendingVerifications.length,
         pendingListings: pendingListings.length,
-        pendingPayouts: pendingPayouts.length,
+        pendingPayouts: pendingPayouts.length + realPendingSettlementCount,
         openSupportTickets: openTickets.length,
+        grossBookingRupees: Math.round(seriesRevenueRupees * 8.5 + realGrossRupees),
+        completedBookingsCount: realCompletedCount,
+        cancelledBookingsCount: realCancelledCount,
+        pendingSettlementsCount: realPendingSettlementCount,
       },
       recentTransactions: customInvalid ? [] : rahi.transactions.slice(0, 5),
       recentRegistrations: customInvalid
@@ -2330,20 +2347,21 @@ export const adminPortalService = {
     const adm = adminDb.read();
 
     return rahi.users.map((u: User, idx: number) => {
-      const bookings = adm.bookings.filter((b) => b.customerId === u.id);
-      const entitlements = rahi.entitlements.filter((e) => e.userId === u.id);
+      const bookings = (rahi.bookings ?? []).filter((b) => b.customerId === u.id);
       const tx = rahi.transactions.filter((t) => t.userId === u.id);
-      const unlockTx = tx.filter((t) => t.purpose === 'contact_unlock' && t.status === 'succeeded');
+      const paidBookingTx = tx.filter(
+        (t) => t.purpose === 'booking_payment' && t.status === 'succeeded',
+      );
       const referrals = (rahi.referrals ?? []).filter((r) => r.referrerUserId === u.id);
       const support = rahi.supportRequests.filter((s) => s.userId === u.id);
       const conversations = rahi.conversations.filter((c) => c.customerId === u.id);
       const status = (adm.userAccountStatus[u.id] ?? 'active') as CustomerAccountStatus;
 
       const paidDetailUnlocksCount =
-        entitlements.length || unlockTx.length || (idx === 0 ? 3 : 1);
+        bookings.length || paidBookingTx.length || (idx === 0 ? 4 : 1);
       const connectionsCount =
         new Set([
-          ...entitlements.map((e) => e.providerId),
+          ...bookings.map((b) => b.providerId),
           ...conversations.map((c) => c.providerId),
         ]).size || (idx === 0 ? 3 : 1);
       const walletBalanceMinor =
@@ -2398,50 +2416,34 @@ export const adminPortalService = {
     const adm = adminDb.read();
     const canRevealContact = customer.canRevealContact;
 
-    // 1. Paid detail unlocks (separately tracked from confirmed connections)
-    const entitlements = rahi.entitlements.filter((e) => e.userId === customerId);
-    const unlockTransactions = rahi.transactions.filter(
-      (t) => t.userId === customerId && t.purpose === 'contact_unlock',
-    );
+    // 1. Customer bookings & transactions
+    const customerBookings = (rahi.bookings ?? []).filter((b) => b.customerId === customerId);
 
-    const unlockHistory = entitlements.map((ent) => {
-      const listing = rahi.listings.find((l) => l.id === ent.listingId);
-      const provider = rahi.providers.find((p) => p.id === ent.providerId);
-      const tx = rahi.transactions.find((t) => t.id === ent.transactionId);
+    const unlockHistory = customerBookings.map((b) => {
+      const provider = rahi.providers.find((p) => p.id === b.providerId);
+      const tx = rahi.transactions.find((t) => t.id === b.transactionId);
       return {
-        id: ent.id,
-        listingId: ent.listingId,
-        serviceName: listing?.title ?? tx?.listingTitle ?? 'Local Service',
-        category: listing?.category ?? tx?.category ?? ('food' as ServiceCategory),
-        providerId: ent.providerId,
+        id: b.id,
+        listingId: b.listingId,
+        serviceName: b.listingTitle,
+        category: b.category,
+        providerId: b.providerId,
         providerName: provider?.displayName ?? 'Rahi Partner',
-        unlockFeeMinor: tx?.amountMinor ?? rahi.appSettings.contactUnlockFeeMinor,
-        transactionId: tx?.receiptNumber ?? ent.transactionId,
-        paymentStatus: tx?.status ?? ('succeeded' as const),
-        unlockDate: ent.grantedAt,
+        unlockFeeMinor: b.totalPayableMinor,
+        transactionId: tx?.receiptNumber ?? b.bookingCode,
+        paymentStatus:
+          b.paymentStatus === 'paid'
+            ? ('succeeded' as const)
+            : b.paymentStatus === 'refunded'
+              ? ('refunded' as const)
+              : b.paymentStatus === 'failed'
+                ? ('failed' as const)
+                : ('pending' as const),
+        unlockDate: b.createdAt,
       };
     });
 
-    for (const utx of unlockTransactions) {
-      if (!unlockHistory.some((u) => u.transactionId === utx.receiptNumber || u.transactionId === utx.id)) {
-        const listing = rahi.listings.find((l) => l.id === utx.listingId);
-        const provider = rahi.providers.find((p) => p.id === listing?.providerId);
-        unlockHistory.push({
-          id: utx.id,
-          listingId: utx.listingId,
-          serviceName: utx.listingTitle,
-          category: utx.category,
-          providerId: provider?.id ?? '',
-          providerName: provider?.displayName ?? 'Rahi Partner',
-          unlockFeeMinor: utx.amountMinor,
-          transactionId: utx.receiptNumber,
-          paymentStatus: utx.status,
-          unlockDate: utx.createdAt,
-        });
-      }
-    }
-
-    // 2. Unique provider connections (coordination messages / inquiries, distinct from unlocks)
+    // 2. Unique provider connections (coordination messages / inquiries, distinct from bookings)
     const convos = rahi.conversations.filter((c) => c.customerId === customerId);
     const connections = convos.map((c) => {
       const provider = rahi.providers.find((p) => p.id === c.providerId);
@@ -2464,7 +2466,7 @@ export const adminPortalService = {
       .filter((t) => (t.status === 'succeeded' && t.purpose === 'referral_reward') || t.status === 'refunded')
       .reduce((sum, t) => sum + t.amountMinor, 0);
     const debitsMinor = customerTx
-      .filter((t) => t.status === 'succeeded' && (t.purpose === 'contact_unlock' || t.purpose === 'listing_publish'))
+      .filter((t) => t.status === 'succeeded' && t.purpose === 'booking_payment')
       .reduce((sum, t) => sum + t.amountMinor, 0);
 
     // 4. Referrals
@@ -2539,7 +2541,7 @@ export const adminPortalService = {
     ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
     const totalSpentMinor = customerTx
-      .filter((t) => t.status === 'succeeded' && t.purpose === 'contact_unlock')
+      .filter((t) => t.status === 'succeeded' && t.purpose === 'booking_payment')
       .reduce((s, t) => s + t.amountMinor, 0);
 
     return {
@@ -2731,15 +2733,13 @@ export const adminPortalService = {
     return rahi.providers.map((p: ProviderProfile) => {
       const listings = rahi.listings.filter((l) => l.providerId === p.id);
       const listingIds = new Set(listings.map((l) => l.id));
-      const bookings = adm.bookings.filter((b) => b.providerId === p.id);
+      const bookings = (rahi.bookings ?? []).filter((b) => b.providerId === p.id);
       const reviews = rahi.providerReviews.filter((r) => r.providerId === p.id);
       const docs = rahi.verificationRequests.filter((v) => v.providerId === p.id);
-      const entitlements = rahi.entitlements.filter((e) => e.providerId === p.id);
       const conversations = rahi.conversations.filter((c) => c.providerId === p.id);
 
       const paidDetailUnlocksCount =
-        entitlements.length +
-        listings.reduce((sum, l) => sum + (l.unlockCount ?? 0), 0);
+        bookings.length || listings.reduce((sum, l) => sum + (l.unlockCount ?? 0), 0);
       const customerConnectionsCount =
         Math.max(p.completedConnections, conversations.length);
 
@@ -2782,6 +2782,8 @@ export const adminPortalService = {
         activeListingsCount: listings.filter(
           (l) => (adm.listingStatusOverride[l.id] ?? l.status) === 'active',
         ).length,
+        foodEstablishments: (rahi.foodEstablishments ?? []).filter((e) => e.providerId === p.id),
+        stayProperties: (rahi.stayProperties ?? []).filter((sp) => sp.providerId === p.id),
         paidDetailUnlocksCount,
         customerConnectionsCount,
         totalBookings: bookings.length || customerConnectionsCount,
@@ -2812,27 +2814,30 @@ export const adminPortalService = {
     const providerVerifications = allVerifications.filter((v) => v.providerId === providerId);
     const linkedUser = rahi.users.find((u) => u.id === provider.userId);
 
-    // Paid detail unlocks for this provider's listings
-    const providerListingIds = new Set(provider.listings.map((l) => l.id));
-    const directEntitlements = rahi.entitlements.filter(
-      (e) => e.providerId === providerId || providerListingIds.has(e.listingId),
-    );
-    const unlockHistory = directEntitlements.map((ent) => {
-      const cust = rahi.users.find((u) => u.id === ent.userId);
-      const listing = rahi.listings.find((l) => l.id === ent.listingId);
-      const tx = rahi.transactions.find((t) => t.id === ent.transactionId);
+    // Bookings for this provider's listings
+    const providerBookings = (rahi.bookings ?? []).filter((b) => b.providerId === providerId);
+    const unlockHistory = providerBookings.map((b) => {
+      const cust = rahi.users.find((u) => u.id === b.customerId);
+      const tx = rahi.transactions.find((t) => t.id === b.transactionId);
       return {
-        id: ent.id,
-        customerId: ent.userId,
+        id: b.id,
+        customerId: b.customerId,
         customerName: cust?.name ?? 'Rahi Customer',
         customerAvatar: cust?.avatarUrl,
-        serviceName: listing?.title ?? tx?.listingTitle ?? 'Listed Service',
-        listingId: ent.listingId,
-        category: listing?.category ?? tx?.category ?? ('food' as ServiceCategory),
-        unlockDate: ent.grantedAt,
-        unlockFeeMinor: tx?.amountMinor ?? rahi.appSettings.contactUnlockFeeMinor,
-        transactionId: tx?.receiptNumber ?? ent.transactionId,
-        paymentStatus: tx?.status ?? ('succeeded' as const),
+        serviceName: b.listingTitle,
+        listingId: b.listingId,
+        category: b.category,
+        unlockDate: b.createdAt,
+        unlockFeeMinor: b.platformFeeMinor,
+        transactionId: tx?.receiptNumber ?? b.bookingCode,
+        paymentStatus:
+          b.paymentStatus === 'paid'
+            ? ('succeeded' as const)
+            : b.paymentStatus === 'refunded'
+              ? ('refunded' as const)
+              : b.paymentStatus === 'failed'
+                ? ('failed' as const)
+                : ('pending' as const),
       };
     });
 
@@ -2855,9 +2860,7 @@ export const adminPortalService = {
 
     // Wallet & financial separation: Raahi earnings vs Provider payouts & fees
     const providerUserTx = rahi.transactions.filter((t) => t.userId === provider.userId);
-    const listingFeePaymentsMinor = providerUserTx
-      .filter((t) => t.purpose === 'listing_publish' && t.status === 'succeeded')
-      .reduce((s, t) => s + t.amountMinor, 0);
+    const listingFeePaymentsMinor = 0;
     const platformUnlockRevenueFromProviderListingsMinor = unlockHistory
       .filter((u) => u.paymentStatus === 'succeeded')
       .reduce((s, u) => s + u.unlockFeeMinor, 0);
@@ -3225,16 +3228,22 @@ export const adminPortalService = {
           expiresAt: dMeta?.expiresAt ?? req.expiresAt,
           rejectionReason: dMeta?.rejectionReason ?? doc.rejectionReason,
           extractedSummary: dMeta?.extractedSummary ?? `Submitted by ${req.applicantName}`,
-          previewImageUrl:
-            dMeta?.previewImageUrl ??
-            (doc.previewUrl &&
-            doc.previewUrl !== req.profilePhotoUrl &&
-            doc.previewUrl !== provider?.avatarUrl &&
-            !/\/(?:avatar|avatars|profile|provider|providers|food|foods|stay|stays|ride|rides|listing|listings)\b/i.test(
-              doc.previewUrl,
-            )
-              ? doc.previewUrl
-              : undefined),
+          previewImageUrl: (() => {
+            const candidate = dMeta?.previewImageUrl ?? doc.previewUrl;
+            if (!candidate) return undefined;
+            if (candidate === req.profilePhotoUrl || candidate === provider?.avatarUrl) {
+              return undefined;
+            }
+            if (
+              /\/assets\/(?:avatars|providers|food|foods|stays|rides|onboarding)\//i.test(
+                candidate,
+              ) ||
+              /\/assets\/\d+\.(?:jpg|jpeg|png|webp)$/i.test(candidate)
+            ) {
+              return undefined;
+            }
+            return candidate;
+          })(),
         };
       });
 
@@ -3637,9 +3646,19 @@ export const adminPortalService = {
     const adm = adminDb.read();
     return rahi.listings.map((l: Listing) => {
       const provider = rahi.providers.find((p) => p.id === l.providerId);
+      const establishment =
+        l.category === 'food' && l.establishmentId
+          ? (rahi.foodEstablishments ?? []).find((e) => e.id === l.establishmentId)
+          : undefined;
+      const stayProperty =
+        l.category === 'stay' && l.propertyId
+          ? (rahi.stayProperties ?? []).find((sp) => sp.id === l.propertyId)
+          : undefined;
       const rawStatus = adm.listingStatusOverride[l.id] ?? l.status;
       const effectiveStatus = rawStatus === 'suspended' ? 'paused' : rawStatus;
-      const entitlements = rahi.entitlements.filter((e) => e.listingId === l.id);
+      const bookingsForListing = (rahi.bookings ?? []).filter(
+        (b) => b.listingId === l.id || Boolean(b.items?.some((it) => it.listingId === l.id)),
+      );
       const convos = rahi.conversations.filter((c) => c.listingId === l.id);
       return {
         ...l,
@@ -3648,8 +3667,10 @@ export const adminPortalService = {
         providerName: provider?.displayName ?? 'Rahi Partner',
         providerAvatar: provider?.avatarUrl,
         providerVerificationStatus: provider?.verificationStatus ?? 'pending',
+        establishmentName: establishment?.name ?? (l.category === 'food' ? l.kitchenOrBusinessName : undefined),
+        propertyName: stayProperty?.name ?? (l.category === 'stay' ? l.propertyBusinessName : undefined),
         locationLabel: `${l.publicLocation.area}, ${l.publicLocation.city}`,
-        paidDetailUnlocksCount: Math.max(l.unlockCount ?? 0, entitlements.length),
+        paidDetailUnlocksCount: Math.max(l.unlockCount ?? 0, bookingsForListing.length),
         customerConnectionsCount: convos.length,
       };
     });
@@ -3667,43 +3688,32 @@ export const adminPortalService = {
       hasAdminPermission(caller.role, 'providers', 'edit') ||
       hasAdminPermission(caller.role, 'listings', 'edit');
 
-    const entitlements = rahi.entitlements.filter((e) => e.listingId === listingId);
-    const unlockTransactions = rahi.transactions.filter(
-      (t) => t.listingId === listingId && t.purpose === 'contact_unlock',
-    );
-    const publishTransactions = rahi.transactions.filter(
-      (t) => t.listingId === listingId && t.purpose === 'listing_publish',
+    const listingBookings = (rahi.bookings ?? []).filter((b) => b.listingId === listingId);
+    const bookingTransactions = rahi.transactions.filter(
+      (t) => t.listingId === listingId && t.purpose === 'booking_payment',
     );
 
-    const unlockHistory = entitlements.map((ent) => {
-      const cust = rahi.users.find((u) => u.id === ent.userId);
-      const tx = rahi.transactions.find((t) => t.id === ent.transactionId);
+    const unlockHistory = listingBookings.map((b) => {
+      const cust = rahi.users.find((u) => u.id === b.customerId);
+      const tx = rahi.transactions.find((t) => t.id === b.transactionId);
       return {
-        id: ent.id,
-        customerId: ent.userId,
+        id: b.id,
+        customerId: b.customerId,
         customerName: cust?.name ?? 'Rahi Customer',
         customerAvatar: cust?.avatarUrl,
-        unlockDate: ent.grantedAt,
-        unlockFeeMinor: tx?.amountMinor ?? rahi.appSettings.contactUnlockFeeMinor,
-        transactionId: tx?.receiptNumber ?? ent.transactionId,
-        paymentStatus: tx?.status ?? ('succeeded' as const),
+        unlockDate: b.createdAt,
+        unlockFeeMinor: b.platformFeeMinor,
+        transactionId: tx?.receiptNumber ?? b.bookingCode,
+        paymentStatus:
+          b.paymentStatus === 'paid'
+            ? ('succeeded' as const)
+            : b.paymentStatus === 'refunded'
+              ? ('refunded' as const)
+              : b.paymentStatus === 'failed'
+                ? ('failed' as const)
+                : ('pending' as const),
       };
     });
-    for (const utx of unlockTransactions) {
-      if (!unlockHistory.some((u) => u.transactionId === utx.receiptNumber)) {
-        const cust = rahi.users.find((u) => u.id === utx.userId);
-        unlockHistory.push({
-          id: utx.id,
-          customerId: utx.userId,
-          customerName: cust?.name ?? 'Rahi Customer',
-          customerAvatar: cust?.avatarUrl,
-          unlockDate: utx.createdAt,
-          unlockFeeMinor: utx.amountMinor,
-          transactionId: utx.receiptNumber,
-          paymentStatus: utx.status,
-        });
-      }
-    }
 
     const connections = rahi.conversations
       .filter((c) => c.listingId === listingId)
@@ -3729,38 +3739,19 @@ export const adminPortalService = {
       (rep) => rep.targetId === listingId || rep.targetType === 'listing',
     );
 
-    // Strictly calculate Raahi platform earnings from actual succeeded payments minus refunds
-    // (never assume free, discounted, pending, failed, or refunded unlocks generate revenue).
-    const succeededUnlockTxIds = new Set<string>();
-    let successfulUnlockRevenueMinor = 0;
-    for (const t of unlockTransactions) {
-      if (t.status === 'succeeded') {
-        succeededUnlockTxIds.add(t.id);
-        successfulUnlockRevenueMinor += Math.max(0, t.amountMinor);
+    // Strictly calculate Raahi commission earnings from customer bookings minus refunds (zero listing fees)
+    let successfulCommissionRevenueMinor = 0;
+    for (const b of listingBookings) {
+      if (b.paymentStatus === 'paid' && b.bookingStatus !== 'cancelled') {
+        successfulCommissionRevenueMinor += Math.max(0, b.platformFeeMinor);
       }
     }
-    for (const ent of entitlements) {
-      const tx = rahi.transactions.find((t) => t.id === ent.transactionId);
-      if (tx && tx.status === 'succeeded' && !succeededUnlockTxIds.has(tx.id)) {
-        succeededUnlockTxIds.add(tx.id);
-        successfulUnlockRevenueMinor += Math.max(0, tx.amountMinor);
-      }
-    }
-    const refundedUnlockMinor = unlockTransactions
+    const refundedBookingCommissionMinor = bookingTransactions
       .filter((t) => t.status === 'refunded')
-      .reduce((s, t) => s + Math.max(0, t.amountMinor), 0);
-    const successfulPublishFeeMinor = publishTransactions
-      .filter((t) => t.status === 'succeeded')
-      .reduce((s, t) => s + Math.max(0, t.amountMinor), 0);
-    const refundedPublishFeeMinor = publishTransactions
-      .filter((t) => t.status === 'refunded')
-      .reduce((s, t) => s + Math.max(0, t.amountMinor), 0);
+      .reduce((s, t) => s + Math.max(0, t.commissionAmountMinor ?? 0), 0);
     const platformEarningsMinor = Math.max(
       0,
-      successfulUnlockRevenueMinor +
-        successfulPublishFeeMinor -
-        refundedUnlockMinor -
-        refundedPublishFeeMinor,
+      successfulCommissionRevenueMinor - refundedBookingCommissionMinor,
     );
 
     const auditForListing: AccountTimelineEvent[] = adm.auditLogs
@@ -3819,7 +3810,10 @@ export const adminPortalService = {
         paidDetailUnlocks: listing.paidDetailUnlocksCount,
         customerConnections: listing.customerConnectionsCount,
         platformEarningsMinor,
-        getDetailsFeeMinor: rahi.appSettings.contactUnlockFeeMinor,
+        getDetailsFeeMinor: Math.round(
+          (listing.priceMinor * (rahi.appSettings.commissionConfig?.[listing.category]?.percentage ?? 10)) /
+            100,
+        ),
       },
       unlockHistory,
       connections,
@@ -3909,46 +3903,49 @@ export const adminPortalService = {
       }
     >();
 
-    for (const ent of rahi.entitlements) {
-      const listing = rahi.listings.find((l) => l.id === ent.listingId);
-      const provider = rahi.providers.find((p) => p.id === ent.providerId);
-      const customer = rahi.users.find((u) => u.id === ent.userId);
-      const tx = rahi.transactions.find((t) => t.id === ent.transactionId);
-      const refundOverride = adm.unlockRefundOverrides[ent.id];
+    for (const b of rahi.bookings ?? []) {
+      const listing = rahi.listings.find((l) => l.id === b.listingId);
+      const provider = rahi.providers.find((p) => p.id === b.providerId);
+      const customer = rahi.users.find((u) => u.id === b.customerId);
+      const tx = rahi.transactions.find((t) => t.id === b.transactionId);
+      const refundOverride = adm.unlockRefundOverrides[b.id];
       const rawStatus = refundOverride
         ? 'refunded'
-        : tx?.status === 'refunded'
+        : b.paymentStatus === 'refunded' || b.bookingStatus === 'cancelled'
           ? 'refunded'
-          : tx?.status === 'failed'
+          : b.paymentStatus === 'failed'
             ? 'failed'
-            : tx?.status === 'pending' || tx?.status === 'processing' || tx?.status === 'initiated'
+            : b.paymentStatus === 'pending'
               ? 'pending'
               : 'succeeded';
 
-      const feeMinor = tx?.amountMinor ?? rahi.appSettings.contactUnlockFeeMinor;
+      const feeMinor = b.platformFeeMinor;
       const hasConvo = rahi.conversations.some(
         (c) =>
-          c.customerId === ent.userId &&
-          (c.listingId === ent.listingId || c.providerId === ent.providerId),
+          c.customerId === b.customerId &&
+          (c.listingId === b.listingId || c.providerId === b.providerId),
       );
 
-      unlockMap.set(ent.id, {
-        id: ent.id,
-        transactionId: tx?.id ?? ent.transactionId,
-        receiptNumber: tx?.receiptNumber ?? ent.transactionId,
-        listingId: ent.listingId,
-        serviceName: listing?.title ?? tx?.listingTitle ?? 'Listed Service',
-        serviceImage: listing?.images[0],
-        servicePriceMinor: listing?.priceMinor ?? 0,
-        category: listing?.category ?? tx?.category ?? ('food' as ServiceCategory),
-        providerId: ent.providerId,
+      unlockMap.set(b.id, {
+        id: b.id,
+        transactionId: tx?.id ?? b.transactionId,
+        receiptNumber: tx?.receiptNumber ?? b.bookingCode,
+        listingId: b.listingId,
+        serviceName:
+          b.items && b.items.length > 1
+            ? `${b.establishmentName || b.listingTitle} (${b.items.map((it) => `${it.quantity}× ${it.title}`).join(', ')})`
+            : listing?.title ?? b.listingTitle,
+        serviceImage: listing?.images[0] ?? b.listingImage,
+        servicePriceMinor: b.totalPayableMinor,
+        category: b.category,
+        providerId: b.providerId,
         providerName: provider?.displayName ?? 'Rahi Partner',
         providerAvatar: provider?.avatarUrl,
-        customerId: ent.userId,
+        customerId: b.customerId,
         customerName: customer?.name ?? 'Rahi Customer',
         customerAvatar: customer?.avatarUrl,
         unlockFeeMinor: feeMinor,
-        paymentMethod: tx?.method ?? 'upi_mock',
+        paymentMethod: b.paymentMethod,
         paymentStatus: rawStatus,
         refundInfo: refundOverride
           ? {
@@ -3958,19 +3955,18 @@ export const adminPortalService = {
             }
           : rawStatus === 'refunded'
             ? {
-                refundedAt: tx?.updatedAt ?? ent.grantedAt,
-                reason: 'Processed refund',
+                refundedAt: b.refundedAt ?? b.updatedAt,
+                reason: b.cancellationReason ?? 'Processed refund',
                 refundedBy: 'Finance Admin',
               }
             : undefined,
         netUnlockRevenueMinor: rawStatus === 'succeeded' ? feeMinor : 0,
         connectionStatus: hasConvo ? 'connected' : 'not_connected',
-        createdAt: ent.grantedAt,
+        createdAt: b.createdAt,
       });
     }
 
-    // Also include non-entitlement failed/pending contact unlock attempts from transactions
-    for (const tx of rahi.transactions.filter((t) => t.purpose === 'contact_unlock')) {
+    for (const tx of rahi.transactions.filter((t) => t.purpose === 'booking_payment')) {
       const alreadyTracked = Array.from(unlockMap.values()).some(
         (u) => u.transactionId === tx.id || u.receiptNumber === tx.receiptNumber,
       );
@@ -3995,7 +3991,7 @@ export const adminPortalService = {
         listingId: tx.listingId,
         serviceName: listing?.title ?? tx.listingTitle,
         serviceImage: listing?.images[0],
-        servicePriceMinor: listing?.priceMinor ?? 0,
+        servicePriceMinor: tx.amountMinor,
         category: listing?.category ?? tx.category,
         providerId: provider?.id ?? '',
         providerName: provider?.displayName ?? 'Rahi Partner',
@@ -4003,11 +3999,11 @@ export const adminPortalService = {
         customerId: tx.userId,
         customerName: customer?.name ?? 'Rahi Customer',
         customerAvatar: customer?.avatarUrl,
-        unlockFeeMinor: tx.amountMinor,
+        unlockFeeMinor: tx.commissionAmountMinor ?? 0,
         paymentMethod: tx.method,
         paymentStatus: status,
         refundInfo: refundOverride,
-        netUnlockRevenueMinor: status === 'succeeded' ? tx.amountMinor : 0,
+        netUnlockRevenueMinor: status === 'succeeded' ? (tx.commissionAmountMinor ?? 0) : 0,
         connectionStatus: 'not_connected',
         createdAt: tx.createdAt,
       });
@@ -4431,22 +4427,24 @@ export const adminPortalService = {
     if (!tx) throw new Error('Transaction not found.');
     const user = rahi.users.find((u) => u.id === tx.userId);
     const listing = rahi.listings.find((l) => l.id === tx.listingId);
-    const ent = rahi.entitlements.find((e) => e.transactionId === tx.id);
-    const refundOverride = ent ? adm.unlockRefundOverrides[ent.id] : undefined;
+    const linkedBooking = (rahi.bookings ?? []).find((b) => b.transactionId === tx.id || b.id === tx.bookingId);
+    const refundOverride = linkedBooking ? adm.unlockRefundOverrides[linkedBooking.id] : undefined;
     return {
       transaction: tx,
       effectiveStatus: refundOverride ? 'refunded' : tx.status,
       customerName: user?.name ?? 'Rahi Member',
       customerId: tx.userId,
       listingTitle: listing?.title ?? tx.listingTitle,
-      linkedUnlockId: ent?.id,
+      linkedUnlockId: linkedBooking?.id,
       refundInfo: refundOverride,
       revenueClassification:
-        tx.purpose === 'contact_unlock'
-          ? 'Raahi Get Details Unlock Revenue'
-          : tx.purpose === 'listing_publish'
-            ? 'Raahi Listing Plan Revenue'
-            : 'Promotional / Referral Credit (Non-Platform Revenue)',
+        tx.purpose === 'booking_payment'
+          ? 'Customer Booking Payment (Split: Provider + Commission)'
+          : tx.purpose === 'provider_settlement'
+            ? 'Provider Settlement Payout'
+            : tx.purpose === 'listing_publish' || tx.purpose === 'listing_edit'
+              ? 'Raahi Listing Plan Revenue'
+              : 'Promotional / Referral Credit (Non-Platform Revenue)',
     };
   },
 
@@ -4640,14 +4638,16 @@ export const adminPortalService = {
     const canRevealProvider = hasAdminPermission(caller.role, 'providers', 'edit');
 
     const mapCategory = (cat: string, subject: string): RaahiSupportCategory => {
-      if (subject.toLowerCase().includes('unlock') || cat === 'payment') {
+      if (subject.toLowerCase().includes('otp') || subject.toLowerCase().includes('qr')) {
+        return 'OTP or QR verification';
+      }
+      if (cat === 'payment') {
         return subject.toLowerCase().includes('unreachable')
-          ? 'Provider contact unavailable'
-          : 'Get Details payment';
+          ? 'Provider unreachable'
+          : 'Booking & payment';
       }
       if (cat === 'verification') return 'Identity verification';
       if (cat === 'safety') return 'Safety concern';
-      if (cat === 'technical') return 'Account access';
       return 'Account access';
     };
 
@@ -4673,7 +4673,7 @@ export const adminPortalService = {
     const unified = [...adm.extraSupportTickets, ...baseTickets];
     const allTransactions = rahi.transactions;
     const allListings = rahi.listings;
-    const allEnts = rahi.entitlements;
+    const allBookings = rahi.bookings ?? [];
     const allReports = [...adm.extraReports, ...rahi.reports];
 
     return unified
@@ -4703,20 +4703,20 @@ export const adminPortalService = {
         const rawPhone = userRecord?.phone ?? providerRecord?.contactPhone ?? '+91 98260 11234';
         const rawEmail = userRecord?.email ?? providerRecord?.contactEmail ?? 'member@rahi.in';
 
-        const recentUnlocks = allEnts.filter(
-          (e) => e.userId === accountId || e.providerId === providerRecord?.id,
+        const recentUnlocks = allBookings.filter(
+          (b) => b.customerId === accountId || b.providerId === providerRecord?.id,
         );
         const relatedTransactions = allTransactions.filter(
           (t) =>
             t.userId === accountId ||
             t.id === meta.linkedTransactionId ||
-            recentUnlocks.some((e) => e.transactionId === t.id),
+            recentUnlocks.some((b) => b.transactionId === t.id),
         );
         const relatedListings = allListings.filter(
           (l) =>
             l.id === meta.linkedListingId ||
             l.providerId === providerRecord?.id ||
-            recentUnlocks.some((e) => e.listingId === l.id),
+            recentUnlocks.some((b) => b.listingId === l.id),
         );
         const previousTickets = unified
           .filter((other) => other.id !== s.id && other.userId === s.userId)
@@ -4783,10 +4783,10 @@ export const adminPortalService = {
                 ? `/admin/providers/${providerRecord.id}`
                 : `/admin/customers/${accountId}`,
           },
-          recentUnlocks: recentUnlocks.slice(0, 4).map((e) => ({
-            id: e.id,
-            listingTitle: allListings.find((l) => l.id === e.listingId)?.title ?? e.listingId,
-            grantedAt: e.grantedAt,
+          recentUnlocks: recentUnlocks.slice(0, 4).map((b) => ({
+            id: b.id,
+            listingTitle: allListings.find((l) => l.id === b.listingId)?.title ?? b.listingTitle,
+            grantedAt: b.createdAt,
           })),
           relatedTransactions: relatedTransactions.slice(0, 5),
           relatedListings: relatedListings.slice(0, 4),
@@ -5089,7 +5089,7 @@ export const adminPortalService = {
         defaultAudience: 'all_providers',
         defaultChannel: 'in_app',
         title: 'Your Raahi listing is live',
-        body: 'Customers nearby can now discover your listing and unlock contact details.',
+        body: 'Customers nearby can now discover and book your service directly.',
         destination: '/provider/services',
       },
       {
@@ -5126,21 +5126,21 @@ export const adminPortalService = {
         destination: '/provider/account/documents',
       },
       {
-        id: 'tpl-unlock-success',
-        name: 'Paid detail unlock successful',
+        id: 'tpl-booking-confirmed',
+        name: 'Booking confirmed',
         sourceKind: 'automated',
-        eventTrigger: 'Customer completes ₹9 Get Details unlock payment',
+        eventTrigger: 'Customer completes booking payment',
         defaultAudience: 'all_customers',
         defaultChannel: 'in_app',
-        title: 'Provider contact unlocked',
-        body: 'Your ₹9 unlock succeeded. Address and direct call details are saved permanently.',
-        destination: '/app/wallet',
+        title: 'Booking confirmed with OTP & QR',
+        body: 'Your service booking is confirmed. View your verification OTP, QR code, and directions.',
+        destination: '/app/bookings',
       },
       {
         id: 'tpl-wallet-credited',
         name: 'Wallet credited',
         sourceKind: 'automated',
-        eventTrigger: 'Refund or admin adjustment credited to wallet',
+        eventTrigger: 'Provider settlement or refund credited to wallet',
         defaultAudience: 'specific_customers',
         defaultChannel: 'in_app',
         title: 'Wallet balance updated',
@@ -5151,11 +5151,11 @@ export const adminPortalService = {
         id: 'tpl-referral-reward',
         name: 'Referral reward received',
         sourceKind: 'automated',
-        eventTrigger: 'Referred friend completes first eligible ₹9 unlock',
+        eventTrigger: 'Referred friend completes first eligible booking',
         defaultAudience: 'all_customers',
         defaultChannel: 'in_app',
         title: '₹100 referral reward credited',
-        body: 'Your friend completed their first eligible Raahi unlock. Enjoy ₹100 in wallet credits.',
+        body: 'Your friend completed their first eligible booking on Raahi. Enjoy ₹100 in wallet credits.',
         destination: '/app/account/refer',
       },
       {
@@ -5177,7 +5177,7 @@ export const adminPortalService = {
         defaultAudience: 'all',
         defaultChannel: 'in_app',
         title: 'Important account & safety reminder',
-        body: 'Only pay official ₹9 Get Details unlock fees inside the Raahi app.',
+        body: 'Only complete bookings and OTP/QR service verification inside the official Raahi app.',
         destination: '/app/notifications',
       },
     ];
@@ -5710,20 +5710,144 @@ export const adminPortalService = {
     return adminDb.read().auditLogs;
   },
 
+  listAllBookingsAndSettlements(session: AdminSession | null) {
+    assertSessionAndPermission(session, 'bookings', 'view');
+    const rahi = mockDb.read();
+    const bookings = (rahi.bookings ?? []).map((b) => {
+      const cust = rahi.users.find((u) => u.id === b.customerId);
+      const prov = rahi.providers.find((p) => p.id === b.providerId);
+      return {
+        ...b,
+        customerName: cust?.name ?? 'Rahi Customer',
+        customerAvatar: cust?.avatarUrl,
+        providerName: prov?.displayName ?? 'Rahi Provider',
+        providerAvatar: prov?.avatarUrl,
+      };
+    });
+    const settlements = (rahi.settlements ?? []).map((s) => {
+      const prov = rahi.providers.find((p) => p.id === s.providerId);
+      return {
+        ...s,
+        providerName: prov?.displayName ?? 'Rahi Provider',
+      };
+    });
+    return {
+      bookings,
+      settlements,
+      summary: {
+        totalBookings: bookings.length,
+        grossBookingValueMinor: bookings
+          .filter((b) => b.paymentStatus === 'paid' && b.bookingStatus !== 'cancelled')
+          .reduce((sum, b) => sum + b.totalPayableMinor, 0),
+        commissionRevenueMinor: bookings
+          .filter((b) => b.paymentStatus === 'paid' && b.bookingStatus !== 'cancelled')
+          .reduce((sum, b) => sum + b.platformFeeMinor, 0),
+        pendingSettlementsMinor: settlements
+          .filter((s) => s.status === 'pending')
+          .reduce((sum, s) => sum + s.netEarningMinor, 0),
+        completedBookings: bookings.filter((b) => b.bookingStatus === 'completed').length,
+        cancelledBookings: bookings.filter((b) => b.bookingStatus === 'cancelled').length,
+      },
+    };
+  },
+
+  releaseSettlementAdmin(session: AdminSession | null, bookingId: string) {
+    const actor = assertSessionAndPermission(session, 'bookings', 'edit');
+    const rahi = mockDb.read();
+    const target = (rahi.bookings ?? []).find((b) => b.id === bookingId);
+    if (!target) throw new Error('Booking not found.');
+    if (target.settlementStatus === 'settled') {
+      throw new Error('ALREADY_SETTLED: Settlement has already been released.');
+    }
+    if (target.bookingStatus === 'cancelled' || target.paymentStatus === 'refunded') {
+      throw new Error('Cancelled or refunded bookings cannot be settled.');
+    }
+    const now = new Date().toISOString();
+    mockDb.update((draft) => {
+      const booking = draft.bookings.find((b) => b.id === bookingId);
+      if (!booking) return;
+      booking.settlementStatus = 'settled';
+      booking.settledAt = now;
+      booking.updatedAt = now;
+      const stl = draft.settlements.find((s) => s.bookingId === bookingId);
+      if (stl) {
+        stl.status = 'settled';
+        stl.settledAt = now;
+        stl.note = `Settled by ${actor.admin.name}`;
+      }
+      booking.timeline.push({
+        status: 'settled',
+        label: 'Settlement released by Admin',
+        at: now,
+        actor: actor.admin.name,
+      });
+    });
+    adminDb.update((draft) => {
+      recordAudit(draft, actor, {
+        moduleId: 'bookings',
+        action: 'RELEASED_SETTLEMENT',
+        resourceLabel: `${target.bookingCode} (${target.id})`,
+        updatedValue: `₹${Math.round(target.providerEarningMinor / 100)}`,
+        result: 'success',
+      });
+    });
+  },
+
   getSettings(session: AdminSession | null) {
     assertSessionAndPermission(session, 'settings', 'view');
+    const appSettings = mockDb.read().appSettings;
     return {
-      appSettings: mockDb.read().appSettings,
+      appSettings,
+      commissionConfig: appSettings.commissionConfig,
       commissions: adminDb.read().platformCommissionPercent,
       cancellationPolicy: adminDb.read().cancellationPolicyText,
       maintenanceMode: adminDb.read().maintenanceMode,
     };
   },
 
+  updateCommissionRuleAdmin(
+    session: AdminSession | null,
+    category: ServiceCategory,
+    patch: { percentage: number; activationDate: string; status: 'active' | 'paused' },
+  ) {
+    const actor = assertSessionAndPermission(session, 'settings', 'edit');
+    const pct = Number(patch.percentage);
+    if (Number.isNaN(pct) || pct < 0 || pct > 50) {
+      throw new Error('Commission percentage must be between 0% and 50%.');
+    }
+    const now = new Date().toISOString();
+    mockDb.update((draft) => {
+      const cfg = draft.appSettings.commissionConfig ?? {
+        food: { category: 'food', percentage: 10, activationDate: now, status: 'active', updatedAt: now },
+        ride: { category: 'ride', percentage: 12, activationDate: now, status: 'active', updatedAt: now },
+        stay: { category: 'stay', percentage: 8, activationDate: now, status: 'active', updatedAt: now },
+      };
+      cfg[category] = {
+        category,
+        percentage: Math.round(pct * 100) / 100,
+        activationDate: patch.activationDate || now,
+        status: patch.status,
+        updatedAt: now,
+        updatedBy: actor.admin.name,
+      };
+      draft.appSettings.commissionConfig = cfg;
+    });
+    adminDb.update((draft) => {
+      draft.platformCommissionPercent[category] = pct;
+      recordAudit(draft, actor, {
+        moduleId: 'settings',
+        action: `UPDATED_${category.toUpperCase()}_COMMISSION`,
+        resourceLabel: `${category} commission`,
+        updatedValue: `${pct}% (${patch.status})`,
+        result: 'success',
+      });
+    });
+  },
+
   updateSettings(
     session: AdminSession | null,
     patch: {
-      contactUnlockFeeRupees?: number;
+      platformTaxPercentage?: number;
       foodCommissionPct?: number;
       rideCommissionPct?: number;
       stayCommissionPct?: number;
@@ -5732,9 +5856,31 @@ export const adminPortalService = {
     },
   ) {
     const actor = assertSessionAndPermission(session, 'settings', 'edit');
-    if (patch.contactUnlockFeeRupees !== undefined) {
+    if (
+      patch.platformTaxPercentage !== undefined ||
+      patch.foodCommissionPct !== undefined ||
+      patch.rideCommissionPct !== undefined ||
+      patch.stayCommissionPct !== undefined
+    ) {
+      const now = new Date().toISOString();
       mockDb.update((draft) => {
-        draft.appSettings.contactUnlockFeeMinor = Math.round(patch.contactUnlockFeeRupees! * 100);
+        if (patch.platformTaxPercentage !== undefined) {
+          draft.appSettings.platformTaxPercentage = Math.max(0, Math.min(30, patch.platformTaxPercentage));
+        }
+        if (draft.appSettings.commissionConfig) {
+          if (patch.foodCommissionPct !== undefined) {
+            draft.appSettings.commissionConfig.food.percentage = patch.foodCommissionPct;
+            draft.appSettings.commissionConfig.food.updatedAt = now;
+          }
+          if (patch.rideCommissionPct !== undefined) {
+            draft.appSettings.commissionConfig.ride.percentage = patch.rideCommissionPct;
+            draft.appSettings.commissionConfig.ride.updatedAt = now;
+          }
+          if (patch.stayCommissionPct !== undefined) {
+            draft.appSettings.commissionConfig.stay.percentage = patch.stayCommissionPct;
+            draft.appSettings.commissionConfig.stay.updatedAt = now;
+          }
+        }
       });
     }
     adminDb.update((draft) => {
@@ -5746,7 +5892,7 @@ export const adminPortalService = {
       recordAudit(draft, actor, {
         moduleId: 'settings',
         action: 'UPDATED_PLATFORM_SETTINGS',
-        resourceLabel: 'General & Finance Config',
+        resourceLabel: 'General & Commission Config',
         result: 'success',
       });
     });

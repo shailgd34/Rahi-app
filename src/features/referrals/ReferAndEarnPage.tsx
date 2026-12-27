@@ -32,9 +32,9 @@ import { cn } from '@/utils/cn';
 
 const REFERRAL_TERMS = [
   'Earn ₹100 when a referred friend joins Raahi for the first time using your code or invite link.',
-  'Reward is credited automatically to your Rahi Wallet after their first eligible paid booking or contact unlock.',
+  'Reward is credited automatically to your Raahi Wallet after their first eligible paid booking or contact unlock.',
   'Self-referrals using your own mobile number or account and duplicate referrals are not permitted.',
-  'Wallet rewards can be spent on contact unlocks and service listing fees across Raahi.',
+  'Wallet rewards can be applied toward eligible bookings across Raahi.',
 ];
 
 const CONFETTI_PIECES = [
@@ -281,7 +281,7 @@ export function ReferAndEarnPage({
                 backgroundImage:
                   'radial-gradient(circle at 50% 34%, rgba(37, 99, 235, 0.55) 0%, rgba(30, 58, 138, 0.96) 56%, #172554 100%)',
               }}
-              className="relative overflow-hidden rounded-[24px] px-5 pb-6 pt-5 text-center text-white shadow-[0_14px_34px_rgba(30,58,138,0.28)]"
+              className="relative overflow-hidden rounded-[24px] px-5 pb-6 pt-5 text-center text-white shadow-[0_14px_34px_rgba(30, 58, 138,0.28)]"
             >
               {/* Short Confetti Celebration When New Reward Credited */}
               <AnimatePresence>
@@ -324,7 +324,7 @@ export function ReferAndEarnPage({
                   Invite friends. Earn
                 </h2>
 
-                <p className="font-heading text-[50px] leading-[54px] font-extrabold tracking-[-0.03em] text-[#FBBF24] tabular-nums">
+                <p className="font-heading text-[48px] leading-[52px] font-bold tracking-[-0.015em] text-[#FBBF24] tabular-nums">
                   ₹100
                 </p>
 

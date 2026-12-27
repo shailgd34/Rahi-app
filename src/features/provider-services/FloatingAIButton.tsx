@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react';
+import { LottieSvg } from 'lottie-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import tataNeuAiAssistAnimation from '@/assets/animations/tata-neu-ai-assist.json';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { isFigmaExportActive } from '@/stores/exportSupport';
 import { cn } from '@/utils/cn';
@@ -381,10 +383,9 @@ export const AnimatedAIIcon = AuroraOrbIcon;
 
 export function FloatingAIButton({
   onClick,
-  listening = false,
   ariaLabel = 'Add with AI',
-  bottomOffsetPx = 88,
-  showBubbleOnMount = true,
+  bottomOffsetPx = 82,
+  showBubbleOnMount = false,
 }: FloatingAIButtonProps) {
   const reducedMotion = usePreferencesStore((s) => s.accessibility.reducedMotion);
   const sysReduced = useReducedMotion();
@@ -392,14 +393,12 @@ export function FloatingAIButton({
 
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const [introVisible, setIntroVisible] = useState(showBubbleOnMount);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     if (!showBubbleOnMount || isFigmaExportActive()) return;
     const timer = window.setTimeout(() => {
       setIntroVisible(false);
-    }, 4200);
+    }, 3000);
     return () => window.clearTimeout(timer);
   }, [showBubbleOnMount]);
 
@@ -420,8 +419,6 @@ export function FloatingAIButton({
     };
   }, []);
 
-  const showBubble = introVisible || hovered || focused;
-
   return (
     <div
       style={{
@@ -430,27 +427,23 @@ export function FloatingAIButton({
       className="pointer-events-none fixed inset-x-0 z-20 px-4 transition-[bottom] duration-150"
     >
       <div className="mx-auto flex max-w-2xl justify-end">
-        <div
-          className="pointer-events-auto relative inline-flex flex-col items-end"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-        >
+        <div className="pointer-events-auto relative inline-flex flex-col items-end">
           <AnimatePresence>
-            {showBubble && (
+            {introVisible && (
               <motion.div
-                role="tooltip"
+                role="status"
                 initial={disableMotion ? false : { opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={disableMotion ? undefined : { opacity: 0, y: 4 }}
-                transition={{ duration: disableMotion ? 0 : 0.22, ease: 'easeOut' }}
-                className="pointer-events-none absolute right-0 bottom-full mb-2.5 flex items-center rounded-full border border-[#E2E8F0] bg-white px-3.5 py-2 shadow-[0_6px_18px_rgba(15,23,42,0.10)]"
+                transition={{ duration: disableMotion ? 0 : 0.18, ease: 'easeOut' }}
+                className="pointer-events-none absolute right-0 bottom-full mb-2 flex items-center rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 dark:border-[#334155] dark:bg-[#1E293B]"
               >
-                <span className="whitespace-nowrap text-[13.5px] leading-[18px] font-medium text-[#111827]">
-                  Hi! May I help you?
+                <span className="whitespace-nowrap text-[12.5px] leading-[16px] font-medium text-[#111827] dark:text-[#F8FAFC]">
+                  Hi! Ask Raahi
                 </span>
                 <span
                   aria-hidden="true"
-                  className="absolute -bottom-[5px] right-[23px] h-2.5 w-2.5 rotate-45 border-r border-b border-[#E2E8F0] bg-white"
+                  className="absolute -bottom-[4px] right-[20px] h-2 w-2 rotate-45 border-r border-b border-[#E2E8F0] bg-white dark:border-[#334155] dark:bg-[#1E293B]"
                 />
               </motion.div>
             )}
@@ -458,15 +451,23 @@ export function FloatingAIButton({
 
           <motion.button
             type="button"
-            onClick={onClick}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onClick={() => {
+              if (introVisible) setIntroVisible(false);
+              onClick();
+            }}
             aria-label={ariaLabel}
-            title="Hi! May I help you?"
-            whileTap={disableMotion ? undefined : { scale: 0.94 }}
-            className="relative flex h-[56px] w-[56px] items-center justify-center rounded-full border border-[#E2E8F0]/80 bg-white shadow-[0_6px_20px_rgba(15,23,42,0.11),0_2px_6px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_10px_24px_rgba(15,23,42,0.14)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+            whileTap={disableMotion ? undefined : { scale: 0.92 }}
+            transition={{ duration: 0.12 }}
+            className="relative flex h-[48px] w-[48px] items-center justify-center overflow-hidden rounded-full border border-[#E2E8F0] bg-white shadow-[0_6px_18px_rgba(15,23,42,0.10)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:border-white/80 dark:bg-white"
           >
-            <AuroraOrbIcon disableMotion={disableMotion} listening={listening} />
+            <div aria-hidden="true" className="pointer-events-none flex h-[46px] w-[46px] items-center justify-center">
+              <LottieSvg
+                src={tataNeuAiAssistAnimation}
+                autoplay={!disableMotion}
+                speed={1}
+                className="h-full w-full"
+              />
+            </div>
           </motion.button>
         </div>
       </div>

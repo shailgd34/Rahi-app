@@ -60,11 +60,11 @@ export function CategorySelectionPage() {
         <section className="mt-4">
           <h1
             style={{ fontFamily: 'var(--rahi-font-heading)' }}
-            className="text-[26px] leading-[32px] font-bold tracking-[-0.02em] text-[var(--rahi-fg)]"
+            className="text-[24px] leading-[32px] font-bold tracking-[-0.015em] text-[var(--rahi-fg)]"
           >
             {isProvider ? 'What would you like to offer?' : 'What are you looking for?'}
           </h1>
-          <p className="mt-1.5 text-[14.5px] leading-[21px] text-[var(--rahi-fg-muted)]">
+          <p className="mt-1.5 text-[15px] leading-[22px] text-[var(--rahi-fg-muted)]">
             {isProvider
               ? 'Select one or more services you want to share.'
               : 'Select one or more services to explore nearby.'}

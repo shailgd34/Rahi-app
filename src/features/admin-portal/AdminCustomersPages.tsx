@@ -970,8 +970,8 @@ export function AdminCustomerDetailPage() {
 
       {tab === 'unlocks' && (
         <AdminSectionCard
-          title="Paid detail unlock history"
-          subtitle="Tracks ₹9 Get Details transactions separately from downstream provider connections."
+          title="Customer booking history"
+          subtitle="Tracks paid bookings, commission fees, and coordination status."
         >
           {detail.unlockHistory.length === 0 ? (
             <AdminEmptyState
@@ -1160,7 +1160,7 @@ export function AdminCustomerDetailPage() {
             </div>
 
             <div className="rounded-[8px] bg-[#EFF6FF] p-3 text-[12.5px] text-[#1E3A8A] dark:bg-blue-950/40 dark:text-blue-200">
-              Direct provider conversation initiated after Get Details unlock. Connection activity does not represent a completed booking.
+              Direct provider conversation initiated after customer booking confirmation.
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -1174,7 +1174,8 @@ export function AdminCustomerDetailPage() {
               </Button>
               <Link
                 to={`/admin/providers/${activeConnection.providerId}`}
-                className="inline-flex h-[36px] items-center justify-center rounded-[6px] bg-[#1E3A8A] px-3.5 text-[13px] font-medium text-white hover:bg-[#172E6E]"
+                style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+                className="inline-flex h-[36px] items-center justify-center rounded-[6px] px-3.5 text-[13px] font-medium text-white hover:opacity-95"
               >
                 Open provider profile
               </Link>

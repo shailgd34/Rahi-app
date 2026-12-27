@@ -105,7 +105,7 @@ export function AppearanceSettingsPage() {
   };
 
   return (
-    <div className="min-h-full bg-[#F5F6F8] pb-12">
+    <div className="min-h-full bg-[#F5F6F8] pb-12 dark:bg-slate-950">
       <AccountPageHeader title="Appearance" />
 
       <div className="mx-auto max-w-2xl px-4 pt-5 space-y-3">
@@ -121,8 +121,8 @@ export function AppearanceSettingsPage() {
                 aria-checked={selected}
                 onClick={() => handleSelect(item.id)}
                 className={cn(
-                  'flex flex-col items-start rounded-[16px] bg-white p-3 text-left shadow-[var(--rahi-shadow-card)] transition-all cursor-pointer',
-                  selected ? 'ring-2 ring-[#1E3A8A]' : 'hover:shadow-[var(--rahi-shadow-md)]',
+                  'flex flex-col items-start rounded-[14px] border border-[#E2E8F0]/80 bg-white p-3 text-left shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all dark:border-slate-800 dark:bg-slate-900 cursor-pointer',
+                  selected ? 'ring-2 ring-[#1E3A8A] dark:ring-[#60A5FA]' : 'hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70',
                 )}
               >
                 <div
@@ -135,18 +135,18 @@ export function AppearanceSettingsPage() {
                   />
                 </div>
                 <div className="flex w-full items-center justify-between gap-1">
-                  <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#111827]">
+                  <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#111827] dark:text-slate-100">
                     <Icon size={16} strokeWidth={1.75} />
                     {item.label}
                   </span>
-                  {selected && <Check size={16} className="text-[#1E3A8A]" />}
+                  {selected && <Check size={16} className="text-[#1E3A8A] dark:text-[#60A5FA]" />}
                 </div>
               </button>
             );
           })}
         </div>
 
-        <p className="px-1 text-[14px] text-[#475569]">
+        <p className="px-1 text-[14px] text-[#475569] dark:text-slate-400">
           Selected appearance applies across the application.
         </p>
       </div>

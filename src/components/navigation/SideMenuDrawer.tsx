@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowLeftRight,
   Bell,
   Bookmark,
+  CalendarCheck,
   ChevronRight,
   Gift,
   Globe,
   HelpCircle,
-  KeyRound,
   LayoutGrid,
   LogOut,
   MessageCircle,
@@ -17,9 +19,11 @@ import {
   Settings,
   ShieldCheck,
   Star,
+  Store,
   Wallet,
   X,
 } from 'lucide-react';
+import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePaymentStore } from '@/stores/usePaymentStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
@@ -27,7 +31,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useMobileFrame } from '@/layouts/MobileFrameContext';
 import { isFigmaExportActive } from '@/stores/exportSupport';
 import { BrandLogo } from '@/components/shared/BrandLogo';
-import { ProviderModeSwitchCard } from '@/components/shared/ProviderModeSwitchCard';
+import { GradientIcon } from '@/components/ui/GradientIcon';
 import { cn } from '@/utils/cn';
 
 interface SideMenuDrawerProps {
@@ -56,9 +60,9 @@ export function SideMenuDrawer({
 }: SideMenuDrawerProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, isAuthenticated, intendedRole, logout } = useAuthStore();
+  const { currentUser, isAuthenticated, intendedRole, switchRole, logout } = useAuthStore();
   const openAuthSheet = useUIStore((s) => s.openAuthSheet);
-  const unlockedIds = usePaymentStore((s) => s.unlockedListingIds);
+  const bookedIds = usePaymentStore((s) => s.bookedListingIds);
   const walletBalanceMinor = usePaymentStore((s) => s.walletBalanceMinor);
   const { language, accessibility } = usePreferencesStore();
   const { isPhoneFrame, portalContainer } = useMobileFrame();
@@ -74,6 +78,29 @@ export function SideMenuDrawer({
   const basePrefix = isProviderActive ? '/provider' : '/app';
   const profileRoute = isProviderActive ? '/provider/account' : '/app/profile';
 
+  const providerQuery = useQuery({
+    queryKey: ['provider-profile', currentUser?.id],
+    queryFn: () => (currentUser ? rahiService.getProviderByUserId(currentUser.id) : null),
+    enabled: Boolean(open && isSignedIn && currentUser?.id && !isProviderActive),
+  });
+
+  const referralQuery = useQuery({
+    queryKey: ['referral-summary', currentUser?.id],
+    queryFn: () => (currentUser ? rahiService.getReferralSummary(currentUser.id) : null),
+    enabled: Boolean(open && isSignedIn && currentUser?.id),
+  });
+
+  const hasRegisteredProvider = Boolean(
+    providerQuery.data &&
+      (currentUser?.providerOnboardingCompleted || currentUser?.roles.includes('provider')),
+  );
+
+  const rewardMinor = referralQuery.data?.rewardPerReferralMinor;
+  const referralRewardLabel =
+    typeof rewardMinor === 'number' && rewardMinor > 0
+      ? `Earn ₹${Math.round(rewardMinor / 100)}`
+      : undefined;
+
   const goTo = (path: string) => {
     onOpenChange(false);
     if (!isSignedIn) {
@@ -85,6 +112,22 @@ export function SideMenuDrawer({
       return;
     }
     navigate(path);
+  };
+
+  const handleProviderSwitch = () => {
+    onOpenChange(false);
+    if (isProviderActive) {
+      switchRole('customer');
+      navigate('/app');
+      return;
+    }
+    if (!isSignedIn) {
+      switchRole('provider');
+      openAuthSheet('/provider/register');
+      return;
+    }
+    switchRole('provider');
+    navigate(hasRegisteredProvider ? '/provider' : '/provider/register');
   };
 
   const handleLogout = () => {
@@ -105,7 +148,12 @@ export function SideMenuDrawer({
   const activityItems: DrawerNavItem[] = isProviderActive
     ? [
         {
-          label: 'Wallet',
+          label: 'Bookings & Verification',
+          to: '/provider/bookings',
+          icon: CalendarCheck,
+        },
+        {
+          label: 'Wallet & Settlements',
           to: '/provider/wallet',
           meta: walletLabel,
           icon: Wallet,
@@ -128,6 +176,11 @@ export function SideMenuDrawer({
           icon: Bell,
         },
         {
+          label: 'Payment History',
+          to: '/provider/payments',
+          icon: Receipt,
+        },
+        {
           label: 'Ratings & Reviews',
           to: '/provider/account/reviews',
           icon: Star,
@@ -138,29 +191,24 @@ export function SideMenuDrawer({
           icon: ShieldCheck,
         },
         {
-          label: 'Payment History',
-          to: '/provider/payments',
-          icon: Receipt,
-        },
-        {
           label: 'Refer & Earn',
           to: '/provider/account/refer',
-          meta: 'Earn ₹100',
+          meta: referralRewardLabel,
           icon: Gift,
         },
       ]
     : [
         {
+          label: 'My Bookings',
+          to: '/app/bookings',
+          meta: isSignedIn ? `${bookedIds.length}` : undefined,
+          icon: CalendarCheck,
+        },
+        {
           label: 'Wallet',
           to: '/app/wallet',
           meta: walletLabel,
           icon: Wallet,
-        },
-        {
-          label: 'Refer & Earn',
-          to: '/app/account/refer',
-          meta: 'Earn ₹100',
-          icon: Gift,
         },
         {
           label: 'Saved',
@@ -180,15 +228,15 @@ export function SideMenuDrawer({
           icon: Bell,
         },
         {
-          label: 'Unlocked Contacts',
-          to: '/app/account/contacts',
-          meta: `${unlockedIds.length}`,
-          icon: KeyRound,
-        },
-        {
           label: 'Payment History',
           to: '/app/payments',
           icon: Receipt,
+        },
+        {
+          label: 'Refer & Earn',
+          to: '/app/account/refer',
+          meta: referralRewardLabel,
+          icon: Gift,
         },
       ];
 
@@ -211,6 +259,74 @@ export function SideMenuDrawer({
     },
   ];
 
+  const renderNavList = (items: DrawerNavItem[]) => (
+    <ul className="space-y-0.5 px-2.5">
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = isRouteActive(item.to);
+        return (
+          <li key={item.label}>
+            <button
+              type="button"
+              onClick={() => goTo(item.to)}
+              className={cn(
+                'flex min-h-[46px] w-full items-center justify-between rounded-[12px] px-3 text-left transition-colors duration-150 cursor-pointer',
+                active
+                  ? 'bg-[#EFF6FF] text-[#1E3A8A] dark:bg-[#1E3A8A]/25 dark:text-[#93C5FD]'
+                  : 'text-[#111827] hover:bg-[#F8FAFC] dark:text-slate-100 dark:hover:bg-slate-800/70',
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                {active ? (
+                  <GradientIcon icon={Icon} variant="primary" size={20} strokeWidth={2} />
+                ) : (
+                  <Icon
+                    size={20}
+                    strokeWidth={1.85}
+                    className="shrink-0 text-[#475569] dark:text-slate-400"
+                  />
+                )}
+                <span
+                  className={cn(
+                    'truncate text-[15px] leading-[20px]',
+                    active
+                      ? 'font-semibold text-[#1E3A8A] dark:text-[#93C5FD]'
+                      : 'font-medium text-[#111827] dark:text-slate-100',
+                  )}
+                >
+                  {item.label}
+                </span>
+              </span>
+
+              <span className="flex shrink-0 items-center gap-2">
+                {item.count !== undefined && (
+                  <span
+                    style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1E3A8A] px-1.5 text-[11.5px] font-semibold tabular-nums text-white"
+                  >
+                    {item.count}
+                  </span>
+                )}
+                {item.meta && (
+                  <span
+                    className={cn(
+                      'text-[13.5px] font-medium tabular-nums',
+                      active
+                        ? 'text-[#1E3A8A] dark:text-[#93C5FD]'
+                        : 'text-[#475569] dark:text-slate-400',
+                    )}
+                  >
+                    {item.meta}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <DialogPrimitive.Root open={open} modal={!isFigmaExportActive()} onOpenChange={onOpenChange}>
       <AnimatePresence>
@@ -221,8 +337,8 @@ export function SideMenuDrawer({
                 initial={reducedMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.25 }}
-                className="fixed inset-0 z-50 bg-[#0F172A]/40"
+                transition={{ duration: reducedMotion ? 0 : 0.22 }}
+                className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[1px]"
               />
             </DialogPrimitive.Overlay>
 
@@ -233,11 +349,11 @@ export function SideMenuDrawer({
               }}
             >
               <motion.aside
-                aria-label="Rahi navigation menu"
+                aria-label="Raahi navigation menu"
                 initial={reducedMotion ? false : { x: '-100%' }}
                 animate={{ x: 0 }}
                 exit={reducedMotion ? undefined : { x: '-100%' }}
-                transition={{ duration: reducedMotion ? 0 : 0.27, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reducedMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
                 drag={reducedMotion ? false : 'x'}
                 dragDirectionLock
                 dragConstraints={{ left: -340, right: 0 }}
@@ -247,29 +363,30 @@ export function SideMenuDrawer({
                     onOpenChange(false);
                   }
                 }}
-                className="fixed inset-y-0 left-0 z-50 flex w-[84%] max-w-[330px] flex-col overflow-hidden bg-white text-[#111827] shadow-[0_16px_40px_rgba(15,23,42,0.16)] focus:outline-none safe-top safe-bottom"
+                className="fixed inset-y-0 left-0 z-50 flex w-[84%] max-w-[330px] flex-col overflow-hidden bg-white text-[#111827] shadow-[0_16px_40px_rgba(15,23,42,0.16)] focus:outline-none safe-top safe-bottom dark:bg-[#0F172A] dark:text-slate-100 dark:shadow-[0_16px_40px_rgba(0,0,0,0.55)]"
               >
-                {/* Clean Header */}
+                {/* Header: Preserved Gradient Raahi Logo, Wordmark, Tagline & Close */}
                 <div
-                  className={
+                  className={cn(
+                    'flex items-center justify-between gap-2 px-5 pb-3',
                     isPhoneFrame
-                      ? 'flex items-center justify-between px-5 pb-2.5 pt-[48px]'
-                      : 'flex items-center justify-between px-5 pb-2.5 pt-4'
-                  }
+                      ? 'pt-[48px]'
+                      : 'pt-[max(1rem,env(safe-area-inset-top))]',
+                  )}
                 >
-                  <BrandLogo variant="horizontal" size="sm" />
+                  <BrandLogo variant="horizontal" size="sm" tone="auto" showTagline />
                   <DialogPrimitive.Close asChild>
                     <button
                       type="button"
                       aria-label="Close menu"
-                      className="inline-flex h-11 w-11 -mr-2 items-center justify-center rounded-full text-[#374151] transition-colors hover:bg-[#F1F5F9] hover:text-[#111827] cursor-pointer"
+                      className="inline-flex h-10 w-10 -mr-1.5 shrink-0 items-center justify-center rounded-full text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#111827] dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                     >
-                      <X size={21} strokeWidth={1.9} />
+                      <X size={20} strokeWidth={2} />
                     </button>
                   </DialogPrimitive.Close>
                 </div>
 
-                {/* Flat Profile Row */}
+                {/* Compact Profile Section */}
                 <Link
                   to={profileRoute}
                   onClick={(e) => {
@@ -279,7 +396,7 @@ export function SideMenuDrawer({
                       openAuthSheet(profileRoute);
                     }
                   }}
-                  className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-[#F8FAFC]"
+                  className="mx-3 flex items-center gap-3 rounded-[14px] px-2.5 py-2.5 transition-colors hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70"
                 >
                   <img
                     src={
@@ -288,157 +405,91 @@ export function SideMenuDrawer({
                         : '/assets/onboarding/3d-role-user.jpg'
                     }
                     alt={isSignedIn ? currentUser?.name || 'User' : 'Guest avatar'}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover object-top bg-[#F1F5F9]"
+                    className="h-11 w-11 shrink-0 rounded-full object-cover object-top bg-[#F1F5F9] dark:bg-slate-800"
                   />
                   <div className="min-w-0 flex-1">
-                    <DialogPrimitive.Title className="truncate text-[16px] leading-[22px] font-semibold text-[#111827]">
+                    <DialogPrimitive.Title className="truncate text-[15.5px] leading-[21px] font-semibold text-[#111827] dark:text-slate-100">
                       {isSignedIn ? currentUser?.name : 'Guest Explorer'}
                     </DialogPrimitive.Title>
-                    <DialogPrimitive.Description className="text-[14px] leading-[20px] font-medium text-[#475569]">
-                      {isSignedIn ? 'View profile' : 'Sign in to continue'}
+                    <DialogPrimitive.Description className="text-[13.5px] leading-[18px] font-medium text-[#1E3A8A] dark:text-[#93C5FD]">
+                      {isSignedIn ? 'View Profile' : 'Sign in to continue'}
                     </DialogPrimitive.Description>
                   </div>
-                  <ChevronRight size={18} strokeWidth={1.9} className="shrink-0 text-[#94A3B8]" />
+                  <ChevronRight
+                    size={17}
+                    strokeWidth={1.9}
+                    className="shrink-0 text-[#94A3B8] dark:text-slate-500"
+                  />
                 </Link>
 
-                {/* Reusable Mode Switch Card */}
-                <div className="px-4 pt-1 pb-3.5">
-                  <ProviderModeSwitchCard
-                    mode={mode}
-                    onBeforeSwitch={() => onOpenChange(false)}
-                    className="shadow-[0_2px_10px_rgba(15,23,42,0.06)]"
-                  />
+                {/* Compact Provider / Customer Role Switching Action Card */}
+                <div className="px-4 pt-2 pb-3">
+                  <button
+                    type="button"
+                    onClick={handleProviderSwitch}
+                    className="flex w-full items-center justify-between gap-3 rounded-[14px] border border-[#BFDBFE]/80 bg-[#EFF6FF]/75 px-3.5 py-2.5 text-left transition-colors hover:bg-[#EFF6FF] dark:border-[#1E3A8A]/60 dark:bg-[#1E3A8A]/20 dark:hover:bg-[#1E3A8A]/30 cursor-pointer"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white dark:bg-slate-900">
+                        <GradientIcon
+                          icon={
+                            isProviderActive || hasRegisteredProvider ? ArrowLeftRight : Store
+                          }
+                          variant="primary"
+                          size={19}
+                          strokeWidth={1.9}
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[15.5px] font-semibold text-[#0F172A] dark:text-slate-100">
+                          {isProviderActive
+                            ? 'Switch to Customer'
+                            : hasRegisteredProvider
+                              ? 'Switch to Provider'
+                              : 'Become a Provider'}
+                        </p>
+                        <p className="truncate text-[13.5px] font-normal text-[#475569] dark:text-slate-300">
+                          {isProviderActive ? 'Explore food, rides & stays' : 'Share & earn'}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight
+                      size={17}
+                      strokeWidth={1.9}
+                      className="shrink-0 text-[#1E3A8A] dark:text-[#93C5FD]"
+                    />
+                  </button>
                 </div>
 
-                <div className="h-px bg-[#F1F5F9]" />
+                <div className="h-px bg-[#F1F5F9] dark:bg-slate-800" />
 
-                {/* Clean Navigation Lists */}
-                <nav className="flex-1 overflow-y-auto py-2 no-scrollbar">
-                  <ul className="space-y-0.5 px-2.5 py-1">
-                    {activityItems.map((item) => {
-                      const Icon = item.icon;
-                      const active = isRouteActive(item.to);
-                      return (
-                        <li key={item.label}>
-                          <button
-                            type="button"
-                            onClick={() => goTo(item.to)}
-                            className={cn(
-                              'flex min-h-[46px] w-full items-center justify-between rounded-[12px] px-3 text-left transition-colors duration-150 cursor-pointer',
-                              active
-                                ? 'bg-[#1E3A8A]/[0.08] text-[#1E3A8A]'
-                                : 'text-[#111827] hover:bg-[#F8FAFC]',
-                            )}
-                          >
-                            <span className="flex min-w-0 items-center gap-3.5">
-                              <Icon
-                                size={21}
-                                strokeWidth={active ? 2.1 : 1.8}
-                                className={active ? 'shrink-0 text-[#1E3A8A]' : 'shrink-0 text-[#374151]'}
-                              />
-                              <span
-                                className={cn(
-                                  'truncate text-[15.5px] leading-[21px]',
-                                  active ? 'font-semibold text-[#1E3A8A]' : 'font-medium text-[#111827]',
-                                )}
-                              >
-                                {item.label}
-                              </span>
-                            </span>
+                {/* Scrollable Sectioned Navigation Lists */}
+                <nav className="flex-1 overflow-y-auto py-2.5 no-scrollbar">
+                  <div className="space-y-1">
+                    <p className="px-5 pb-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#475569] dark:text-slate-400">
+                      Your Activity
+                    </p>
+                    {renderNavList(activityItems)}
+                  </div>
 
-                            <span className="flex shrink-0 items-center gap-2">
-                              {item.count !== undefined && (
-                                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1E3A8A] px-1.5 text-[14px] font-semibold tabular-nums text-white">
-                                  {item.count}
-                                </span>
-                              )}
-                              {item.meta && (
-                                <span
-                                  className={cn(
-                                    'text-[14px] font-medium tabular-nums',
-                                    active ? 'text-[#1E3A8A]' : 'text-[#475569]',
-                                  )}
-                                >
-                                  {item.meta}
-                                </span>
-                              )}
-                              <ChevronRight
-                                size={17}
-                                strokeWidth={1.85}
-                                className={active ? 'text-[#1E3A8A]' : 'text-[#94A3B8]'}
-                              />
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="my-2.5 h-px bg-[#F1F5F9] dark:bg-slate-800" />
 
-                  <div className="my-2 h-px bg-[#F1F5F9]" />
-
-                  <ul className="space-y-0.5 px-2.5 py-1">
-                    {preferenceItems.map((item) => {
-                      const Icon = item.icon;
-                      const active = isRouteActive(item.to);
-                      return (
-                        <li key={item.label}>
-                          <button
-                            type="button"
-                            onClick={() => goTo(item.to)}
-                            className={cn(
-                              'flex min-h-[46px] w-full items-center justify-between rounded-[12px] px-3 text-left transition-colors duration-150 cursor-pointer',
-                              active
-                                ? 'bg-[#1E3A8A]/[0.08] text-[#1E3A8A]'
-                                : 'text-[#111827] hover:bg-[#F8FAFC]',
-                            )}
-                          >
-                            <span className="flex min-w-0 items-center gap-3.5">
-                              <Icon
-                                size={21}
-                                strokeWidth={active ? 2.1 : 1.8}
-                                className={active ? 'shrink-0 text-[#1E3A8A]' : 'shrink-0 text-[#374151]'}
-                              />
-                              <span
-                                className={cn(
-                                  'truncate text-[15.5px] leading-[21px]',
-                                  active ? 'font-semibold text-[#1E3A8A]' : 'font-medium text-[#111827]',
-                                )}
-                              >
-                                {item.label}
-                              </span>
-                            </span>
-
-                            <span className="flex shrink-0 items-center gap-2">
-                              {item.meta && (
-                                <span
-                                  className={cn(
-                                    'text-[14px] font-medium',
-                                    active ? 'text-[#1E3A8A]' : 'text-[#475569]',
-                                  )}
-                                >
-                                  {item.meta}
-                                </span>
-                              )}
-                              <ChevronRight
-                                size={17}
-                                strokeWidth={1.85}
-                                className={active ? 'text-[#1E3A8A]' : 'text-[#94A3B8]'}
-                              />
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="space-y-1">
+                    <p className="px-5 pb-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#475569] dark:text-slate-400">
+                      Preferences
+                    </p>
+                    {renderNavList(preferenceItems)}
+                  </div>
                 </nav>
 
-                {/* Aligned Logout Footer */}
+                {/* Bottom Logout Footer */}
                 <div
-                  className={
+                  className={cn(
+                    'border-t border-[#F1F5F9] px-2.5 pt-2 dark:border-slate-800',
                     isPhoneFrame
-                      ? 'border-t border-[#F1F5F9] px-2.5 pt-2 pb-[32px]'
-                      : 'border-t border-[#F1F5F9] px-2.5 py-2.5'
-                  }
+                      ? 'pb-[32px]'
+                      : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+                  )}
                 >
                   {!isSignedIn ? (
                     <button
@@ -447,27 +498,28 @@ export function SideMenuDrawer({
                         onOpenChange(false);
                         openAuthSheet(isProviderActive ? '/provider' : '/app');
                       }}
-                      className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#172E6E] cursor-pointer"
+                      style={{ backgroundImage: 'var(--raahi-primary-gradient)' }}
+                      className="flex min-h-[46px] w-full items-center justify-center rounded-[12px] bg-[#1E3A8A] px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-95 cursor-pointer"
                     >
                       Sign in with Raahi
                     </button>
                   ) : confirmLogout ? (
-                    <div className="space-y-2.5 px-3 py-2">
-                      <p className="text-[14px] font-medium text-[#374151]">
+                    <div className="space-y-2.5 px-3 py-1.5">
+                      <p className="text-[13.5px] font-medium text-[#374151] dark:text-slate-300">
                         Sign out of this session?
                       </p>
                       <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
                           onClick={() => setConfirmLogout(false)}
-                          className="min-h-[44px] rounded-[12px] bg-[#F1F5F9] text-[14px] font-semibold text-[#111827] hover:bg-[#E2E8F0] cursor-pointer"
+                          className="min-h-[42px] rounded-[12px] bg-[#F1F5F9] text-[14px] font-semibold text-[#111827] hover:bg-[#E2E8F0] dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="min-h-[44px] rounded-[12px] bg-[#DC2626] text-[14px] font-semibold text-white hover:bg-[#B91C1C] cursor-pointer"
+                          className="min-h-[42px] rounded-[12px] bg-[#DC2626] text-[14px] font-semibold text-white hover:bg-[#B91C1C] cursor-pointer"
                         >
                           Log out
                         </button>
@@ -477,9 +529,9 @@ export function SideMenuDrawer({
                     <button
                       type="button"
                       onClick={() => setConfirmLogout(true)}
-                      className="flex min-h-[48px] w-full items-center gap-3.5 rounded-[12px] px-3 text-left text-[15.5px] font-medium text-[#DC2626] transition-colors hover:bg-[#FEF2F2] cursor-pointer"
+                      className="flex min-h-[46px] w-full items-center gap-3 rounded-[12px] px-3 text-left text-[15px] font-medium text-[#DC2626] transition-colors hover:bg-[#FEF2F2] dark:hover:bg-red-950/30 cursor-pointer"
                     >
-                      <LogOut size={21} strokeWidth={1.85} className="shrink-0 text-[#DC2626]" />
+                      <LogOut size={20} strokeWidth={1.9} className="shrink-0 text-[#DC2626]" />
                       <span>Logout</span>
                     </button>
                   )}

@@ -80,7 +80,7 @@ export function PaymentSummaryCard({
 
         <div className="space-y-1">
           <h3 className="type-h3 text-[var(--rahi-fg)]">
-            {purpose === 'contact_unlock' ? 'Payment Successful!' : 'Publishing Payment Confirmed'}
+            {purpose === 'booking_payment' ? 'Booking Confirmed!' : 'Publishing Payment Confirmed'}
           </h3>
           <p className="type-caption text-[var(--rahi-fg-muted)]">
             Receipt <strong className="text-[var(--rahi-fg)]">{resultTx.receiptNumber}</strong> ·{' '}
@@ -88,10 +88,10 @@ export function PaymentSummaryCard({
           </p>
         </div>
 
-        {purpose === 'contact_unlock' && unlockedProviderInfo && (
+        {purpose === 'booking_payment' && unlockedProviderInfo && (
           <div className="w-full rounded-[14px] bg-[var(--rahi-success-tint)] p-3.5 text-left space-y-1.5">
             <p className="text-[14px] font-semibold text-[var(--rahi-success-fg)]">
-              Provider Contact Unlocked
+              Provider Contact Revealed
             </p>
             <p className="text-[15px] font-bold text-[var(--rahi-fg)]">{unlockedProviderInfo.name}</p>
             <p className="text-[14px] font-semibold text-[var(--rahi-fg)]">
@@ -105,7 +105,7 @@ export function PaymentSummaryCard({
           </div>
         )}
 
-        {purpose === 'contact_unlock' ? (
+        {purpose === 'booking_payment' ? (
           <div className="grid w-full grid-cols-2 gap-2.5 pt-1">
             {onCallProvider && (
               <Button variant="secondary" fullWidth onClick={onCallProvider}>
@@ -202,7 +202,7 @@ export function PaymentSummaryCard({
     },
     {
       id: 'wallet',
-      label: 'Rahi Wallet',
+      label: 'Raahi Wallet',
       subtitle: `Balance: ${formattedWalletBalance}`,
       icon: <Wallet className="h-5 w-5 text-[#374151]" />,
     },
@@ -215,8 +215,8 @@ export function PaymentSummaryCard({
           <div>
             <p className="text-[16px] font-semibold text-[#111827]">{listingTitle}</p>
             <p className="mt-1 text-[14px] text-[#475569]">
-              {purpose === 'contact_unlock'
-                ? 'One-time fee to unlock provider contact.'
+              {purpose === 'booking_payment'
+                ? 'Secure booking checkout including Raahi platform fee.'
                 : 'One-time fee to submit your verified listing.'}
             </p>
           </div>

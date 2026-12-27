@@ -3,13 +3,13 @@
 @import "./tokens.css";
 
 @theme {
-  --font-sans: "General Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading: "Manrope", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: "Manrope", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
-  --text-xs: 0.875rem;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
   --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.375rem;
+  --text-sm--line-height: 1.4375rem;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
 }
@@ -27,21 +27,77 @@
     scroll-behavior: smooth;
   }
 
-  html[lang="hi"] {
-    font-family: "General Sans", var(--rahi-font-devanagari), sans-serif;
+  html[lang="hi"],
+  html[lang="mr"] {
+    --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;
+    --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--rahi-font-body);
+    --font-heading: var(--rahi-font-heading);
+    --font-display: var(--rahi-font-heading);
+    font-family: var(--rahi-font-body);
   }
 
-  html[lang="hi"] :is(h1, h2, h3, h4, h5, h6, .type-display, .type-h1, .type-h2, .type-h3, .type-title) {
-    font-family: "Manrope", var(--rahi-font-devanagari), sans-serif;
+  html[lang="ta"] {
+    --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-tamil), -apple-system, BlinkMacSystemFont, sans-serif;
+    --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-tamil), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--rahi-font-body);
+    --font-heading: var(--rahi-font-heading);
+    --font-display: var(--rahi-font-heading);
+    font-family: var(--rahi-font-body);
+  }
+
+  html[lang="te"] {
+    --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-telugu), -apple-system, BlinkMacSystemFont, sans-serif;
+    --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-telugu), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--rahi-font-body);
+    --font-heading: var(--rahi-font-heading);
+    --font-display: var(--rahi-font-heading);
+    font-family: var(--rahi-font-body);
+  }
+
+  html[lang="bn"] {
+    --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
+    --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--rahi-font-body);
+    --font-heading: var(--rahi-font-heading);
+    --font-display: var(--rahi-font-heading);
+    font-family: var(--rahi-font-body);
+  }
+
+  html[lang="kn"] {
+    --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-kannada), -apple-system, BlinkMacSystemFont, sans-serif;
+    --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-kannada), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--rahi-font-body);
+    --font-heading: var(--rahi-font-heading);
+    --font-display: var(--rahi-font-heading);
+    font-family: var(--rahi-font-body);
+  }
+
+  html[lang="ur"] {
+    --rahi-font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-arabic), -apple-system, BlinkMacSystemFont, sans-serif;
+    --rahi-font-body: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--rahi-font-arabic), -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--rahi-font-body);
+    --font-heading: var(--rahi-font-heading);
+    --font-display: var(--rahi-font-heading);
+    font-family: var(--rahi-font-body);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--rahi-font-body);
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
     font-family: var(--rahi-font-body);
+    font-size: calc(16px * var(--rahi-text-scale));
+    line-height: 1.5;
     font-weight: 400;
     background-color: var(--rahi-canvas);
-    color: var(--rahi-fg);
+    color: var(--rahi-fg-body);
     overflow-x: hidden;
   }
 
@@ -52,7 +108,8 @@
   h5,
   h6 {
     font-family: var(--rahi-font-heading);
-    font-weight: 700;
+    font-weight: 600;
+    color: var(--rahi-fg);
   }
 
   .admin-portal-root {
@@ -71,6 +128,20 @@
     line-height: 20px;
     font-optical-sizing: auto;
     color: var(--adm-text-primary);
+  }
+
+  /* Raahi Business Web Portal uses Inter font family cleanly */
+  .business-portal-root {
+    --font-sans: "Inter Variable", "Inter", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-heading: "Inter Variable", "Inter", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --rahi-font-heading: "Inter Variable", "Inter", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --rahi-font-body: "Inter Variable", "Inter", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter Variable", "Inter", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-optical-sizing: auto;
+  }
+
+  .business-portal-root :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea) {
+    font-family: "Inter Variable", "Inter", "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   [data-theme="dark"] .admin-portal-root {
@@ -262,74 +333,81 @@
 /* Typography System */
 .type-display {
   font-family: var(--rahi-font-heading);
-  font-size: calc(32px * var(--rahi-text-scale));
-  line-height: calc(40px * var(--rahi-text-scale));
-  letter-spacing: -0.02em;
-  font-weight: 800;
-}
-
-.type-h1 {
-  font-family: var(--rahi-font-heading);
   font-size: calc(28px * var(--rahi-text-scale));
   line-height: calc(36px * var(--rahi-text-scale));
   letter-spacing: -0.015em;
   font-weight: 700;
 }
 
+.type-h1 {
+  font-family: var(--rahi-font-heading);
+  font-size: calc(24px * var(--rahi-text-scale));
+  line-height: calc(32px * var(--rahi-text-scale));
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
 .type-h2 {
   font-family: var(--rahi-font-heading);
-  font-size: calc(22px * var(--rahi-text-scale));
-  line-height: calc(30px * var(--rahi-text-scale));
+  font-size: calc(20px * var(--rahi-text-scale));
+  line-height: calc(28px * var(--rahi-text-scale));
   letter-spacing: -0.01em;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .type-h3 {
   font-family: var(--rahi-font-heading);
-  font-size: calc(18px * var(--rahi-text-scale));
-  line-height: calc(26px * var(--rahi-text-scale));
-  font-weight: 700;
+  font-size: calc(16px * var(--rahi-text-scale));
+  line-height: calc(24px * var(--rahi-text-scale));
+  font-weight: 600;
 }
 
 .type-title {
   font-family: var(--rahi-font-heading);
-  font-size: calc(18px * var(--rahi-text-scale));
-  line-height: calc(26px * var(--rahi-text-scale));
-  font-weight: 700;
+  font-size: calc(16px * var(--rahi-text-scale));
+  line-height: calc(24px * var(--rahi-text-scale));
+  font-weight: 600;
 }
 
 .type-body-lg {
   font-family: var(--rahi-font-body);
   font-size: calc(17px * var(--rahi-text-scale));
-  line-height: calc(26px * var(--rahi-text-scale));
+  line-height: 1.5;
   font-weight: 400;
 }
 
 .type-body {
   font-family: var(--rahi-font-body);
   font-size: calc(16px * var(--rahi-text-scale));
-  line-height: calc(24px * var(--rahi-text-scale));
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.type-desc {
+  font-family: var(--rahi-font-body);
+  font-size: calc(15px * var(--rahi-text-scale));
+  line-height: 1.5;
   font-weight: 400;
 }
 
 .type-label {
   font-family: var(--rahi-font-body);
   font-size: calc(15px * var(--rahi-text-scale));
-  line-height: calc(22px * var(--rahi-text-scale));
+  line-height: 1.45;
   font-weight: 500;
 }
 
 .type-helper {
   font-family: var(--rahi-font-body);
   font-size: calc(14px * var(--rahi-text-scale));
-  line-height: calc(20px * var(--rahi-text-scale));
+  line-height: 1.5;
   font-weight: 400;
 }
 
 .type-caption {
   font-family: var(--rahi-font-body);
-  font-size: calc(14px * var(--rahi-text-scale));
-  line-height: calc(20px * var(--rahi-text-scale));
+  font-size: calc(13.5px * var(--rahi-text-scale));
+  line-height: calc(19px * var(--rahi-text-scale));
   font-weight: 500;
 }
 
@@ -362,6 +440,36 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Minimal Customer Card Styling (zero default shadows; fine-pointer hover lift; mobile press feedback) */
+.service-card {
+  box-shadow: none;
+  transition: box-shadow 220ms ease, transform 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .service-card:hover {
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    transform: translateY(-2px);
+  }
+
+  [data-theme="dark"] .service-card:hover {
+    box-shadow: 0 4px 16px rgba(2, 6, 23, 0.45);
+  }
+}
+
+.service-card:active {
+  transform: scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-card,
+  .service-card:hover,
+  .service-card:active {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Leaflet map container overrides to prevent z-index bleed over sticky headers/sheets */

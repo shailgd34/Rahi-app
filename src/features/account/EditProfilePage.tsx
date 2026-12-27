@@ -90,7 +90,7 @@ export function EditProfilePage() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change profile photo"
-              className="absolute right-0 bottom-0 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1E3A8A] text-white shadow-sm hover:bg-[#172554] cursor-pointer"
+              className="absolute right-0 bottom-0 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1E3A8A] text-white shadow-sm hover:bg-[#1E40AF] cursor-pointer"
             >
               <Camera size={18} strokeWidth={1.75} />
             </button>

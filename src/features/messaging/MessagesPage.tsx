@@ -273,8 +273,8 @@ export function MessagesPage({
         />
       ) : (
         /* Responsive Web Desktop Split View + Mobile Stack */
-        <div className="mx-auto grid max-w-6xl md:h-[calc(100dvh-76px)] md:grid-cols-[340px_1fr] md:overflow-hidden md:bg-white md:shadow-[var(--rahi-shadow-card)]">
-          <div className="md:border-r md:border-[#E5E7EB] md:overflow-y-auto">
+        <div className="mx-auto grid w-full min-w-0 max-w-6xl overflow-x-hidden md:h-[calc(100dvh-76px)] md:grid-cols-[340px_1fr] md:overflow-hidden md:bg-white md:shadow-[var(--rahi-shadow-card)]">
+          <div className="min-w-0 md:border-r md:border-[#E5E7EB] md:overflow-y-auto">
             <ChatListView
               conversations={allConversations}
               loading={convsQuery.isLoading}

@@ -1,7 +1,12 @@
 import type {
   AppSettings,
-  ContactEntitlement,
+  Booking,
+  BookingStatus,
+  CommissionConfigMap,
   Conversation,
+  FoodEstablishment,
+  FoodListing,
+  IdentityVerificationState,
   Listing,
   ListingFilterState,
   ListingStatus,
@@ -9,8 +14,11 @@ import type {
   Message,
   Notification,
   PaymentMethod,
+  ProviderIdentityMethod,
   ProviderProfile,
   ProviderReview,
+  ProviderSettlement,
+  ProviderWalletSummary,
   ReferralRecord,
   ReferralSummary,
   Report,
@@ -23,12 +31,64 @@ import type {
   VerificationRequest,
   VerificationStatus,
 } from '@/types/domain';
+import type { CustomerPriceBreakdown } from '@/utils/pricing';
 
 export interface DiscoveryListingResult {
   listing: Listing;
   provider: ProviderProfile;
+  establishment?: FoodEstablishment;
   distanceKm: number;
-  isUnlocked: boolean;
+  hasActiveBooking: boolean;
+  pricing: CustomerPriceBreakdown;
+}
+
+export interface FoodEstablishmentResult {
+  establishment: FoodEstablishment;
+  provider: ProviderProfile;
+  menuItems: DiscoveryListingResult[];
+  distanceKm: number;
+  hasActiveBooking: boolean;
+  minPriceMinor: number;
+}
+
+export interface StayPropertyResult {
+  property: import('@/types/domain').StayProperty;
+  provider: ProviderProfile;
+  roomTypes: DiscoveryListingResult[];
+  distanceKm: number;
+  hasActiveBooking: boolean;
+  minPriceMinor: number;
+}
+
+export interface CreateBookingInput {
+  userId: string;
+  listingId: string;
+  establishmentId?: string;
+  items?: Array<{ listingId: string; quantity: number }>;
+  quantity: number;
+  guestsCount?: number;
+  roomsCount?: number;
+  adultsCount?: number;
+  childrenCount?: number;
+  nightsCount?: number;
+  fulfillmentMode?: Booking['fulfillmentMode'];
+  pickupOrDeliverySlot?: string;
+  deliveryAddress?: string;
+  deliveryDistanceKm?: number;
+  scheduledAt: string;
+  checkOutAt?: string;
+  customerNotes?: string;
+  discountMinor?: number;
+  method: PaymentMethod;
+  idempotencyKey: string;
+  simulateOutcome?: 'success' | 'failed' | 'pending' | 'cancelled';
+}
+
+export interface BookingVerificationResult {
+  verified: boolean;
+  reason?: 'invalid' | 'expired' | 'already_verified' | 'unauthorized' | 'not_found' | 'cancelled';
+  message: string;
+  booking?: Booking;
 }
 
 export interface VoiceIntentResult {
@@ -53,16 +113,74 @@ export type ListingInput =
   | (Omit<import('@/types/domain').RideListing, 'id' | 'createdAt' | 'updatedAt'> & { id?: string })
   | (Omit<import('@/types/domain').StayListing, 'id' | 'createdAt' | 'updatedAt'> & { id?: string });
 
+export interface OtpRequestResult {
+  sent: boolean;
+  channel: 'sms' | 'email';
+  maskedTarget: string;
+  demoOtpHint: string;
+  expiresInSec: number;
+  isPrototype: boolean;
+}
+
+export interface OtpVerifyResult {
+  valid: boolean;
+  reason?: 'invalid' | 'expired' | 'rate_limited' | 'already_used' | 'failed';
+  message?: string;
+  attemptsRemaining?: number;
+}
+
+export interface ContactConflictResult {
+  conflict: boolean;
+  field?: 'phone' | 'email';
+  existingUserId?: string;
+  maskedTarget?: string;
+}
+
 export interface IRahiService {
   // Auth
-  requestOtp(target: string): Promise<{ sent: boolean; demoOtpHint: string; expiresInSec: number }>;
-  verifyOtp(target: string, code: string): Promise<{ valid: boolean; reason?: 'invalid' | 'expired' }>;
+  requestOtp(target: string, channel?: 'sms' | 'email'): Promise<OtpRequestResult>;
+  verifyOtp(target: string, code: string): Promise<OtpVerifyResult>;
   signInWithPhoneOrEmail(params: {
     phone?: string;
     email?: string;
     name?: string;
     isNewAccount?: boolean;
+    intendedRole?: 'customer' | 'provider';
   }): Promise<User>;
+  checkContactConflict(params: {
+    userId: string;
+    phone?: string;
+    email?: string;
+  }): Promise<ContactConflictResult>;
+  linkContactAccount(params: {
+    currentUserId: string;
+    existingUserId: string;
+    verifiedPhone?: string;
+    verifiedEmail?: string;
+  }): Promise<User>;
+  saveProviderOnboardingStep1(
+    userId: string,
+    payload: {
+      name: string;
+      phone?: string;
+      phoneVerified?: boolean;
+      email?: string;
+      emailVerified?: boolean;
+      dateOfBirth: string;
+      homeLocation: Location;
+      address?: string;
+      avatarUrl?: string;
+    },
+  ): Promise<{ user: User; provider: ProviderProfile }>;
+  submitProviderIdentityVerification(params: {
+    providerId: string;
+    userId: string;
+    method: ProviderIdentityMethod;
+    lastFourDigits?: string;
+    simulatedOutcome?: IdentityVerificationState;
+    consentAccepted: boolean;
+    documentPhotoUrls?: string[];
+  }): Promise<{ user: User; provider: ProviderProfile }>;
   signInWithSocial(provider: 'google' | 'apple' | 'facebook'): Promise<User>;
   signInDemoUser(preset: 'customer' | 'provider'): Promise<User>;
   signInDemoAdmin(passcode: string): Promise<boolean>;
@@ -104,6 +222,45 @@ export interface IRahiService {
   ): Promise<VerificationRequest>;
 
   // Discovery & Listings
+  listFoodEstablishments(params: {
+    userLocation: Location;
+    foodSource?: FoodListing['foodSource'];
+    query?: string;
+    userId?: string;
+  }): Promise<FoodEstablishmentResult[]>;
+  getFoodEstablishmentDetail(
+    establishmentId: string,
+    userLocation: Location,
+    userId?: string,
+  ): Promise<FoodEstablishmentResult | null>;
+  listProviderFoodEstablishments(providerId: string): Promise<FoodEstablishment[]>;
+  createOrUpdateFoodEstablishment(
+    payload: Omit<
+      FoodEstablishment,
+      'id' | 'createdAt' | 'updatedAt' | 'ratingAverage' | 'reviewCount'
+    > & { id?: string },
+  ): Promise<FoodEstablishment>;
+  listStayProperties(params: {
+    userLocation: Location;
+    propertyType?: import('@/types/domain').StayListing['propertyType'];
+    query?: string;
+    checkIn?: string;
+    checkOut?: string;
+    guests?: number;
+    userId?: string;
+  }): Promise<StayPropertyResult[]>;
+  getStayPropertyDetail(
+    propertyId: string,
+    userLocation: Location,
+    userId?: string,
+  ): Promise<StayPropertyResult | null>;
+  listProviderStayProperties(providerId: string): Promise<import('@/types/domain').StayProperty[]>;
+  createOrUpdateStayProperty(
+    payload: Omit<
+      import('@/types/domain').StayProperty,
+      'id' | 'createdAt' | 'updatedAt' | 'ratingAverage' | 'reviewCount'
+    > & { id?: string },
+  ): Promise<import('@/types/domain').StayProperty>;
   discoverListings(params: {
     userLocation: Location;
     filters: ListingFilterState;
@@ -129,6 +286,9 @@ export interface IRahiService {
       availableUntil?: string;
       availableSeats?: number;
       departureAt?: string;
+      availableRooms?: number;
+      blockedDates?: string[];
+      maintenanceRoomNumbers?: string[];
       status?: ListingStatus;
     },
   ): Promise<Listing>;
@@ -137,20 +297,63 @@ export interface IRahiService {
     status: ListingStatus,
     rejectionReason?: string,
   ): Promise<Listing>;
+  publishProviderListing(listingId: string, userId: string): Promise<Listing>;
+  renewProviderListing(listingId: string, userId: string): Promise<Listing>;
   deleteListing(listingId: string): Promise<void>;
 
-  // Payments & Entitlements
+  // Settings, Commissions & Pricing
   getAppSettings(): Promise<AppSettings>;
   updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
-  hasContactEntitlement(userId: string, listingId: string): Promise<boolean>;
-  getUserUnlockedListingIds(userId: string): Promise<string[]>;
-  processContactUnlockPayment(params: {
-    userId: string;
-    listingId: string;
-    method: PaymentMethod;
-    idempotencyKey: string;
-    simulateOutcome?: 'success' | 'failed' | 'pending';
-  }): Promise<{ transaction: Transaction; entitlement?: ContactEntitlement }>;
+  getCommissionConfig(): Promise<CommissionConfigMap>;
+  updateCommissionRule(
+    category: ServiceCategory,
+    patch: { percentage: number; activationDate: string; status: 'active' | 'paused'; updatedBy?: string },
+  ): Promise<CommissionConfigMap>;
+
+  // Bookings, Payments, Verification & Settlements
+  createBookingAndPay(params: CreateBookingInput): Promise<{
+    transaction: Transaction;
+    booking?: Booking;
+  }>;
+  listCustomerBookings(userId: string): Promise<Booking[]>;
+  listProviderBookings(providerId: string): Promise<Booking[]>;
+  listAllBookings(): Promise<Booking[]>;
+  getBookingDetail(
+    bookingId: string,
+    viewerUserId?: string,
+  ): Promise<{
+    booking: Booking;
+    listing: Listing;
+    provider: ProviderProfile;
+    customer?: User;
+  } | null>;
+  verifyBookingOtp(params: {
+    bookingId?: string;
+    otp: string;
+    providerUserId: string;
+  }): Promise<BookingVerificationResult>;
+  verifyBookingQr(params: {
+    qrPayload: string;
+    providerUserId: string;
+  }): Promise<BookingVerificationResult>;
+  advanceBookingStage(params: {
+    bookingId: string;
+    nextStatus: BookingStatus;
+    actorUserId: string;
+    note?: string;
+  }): Promise<Booking>;
+  cancelBooking(params: {
+    bookingId: string;
+    cancelledBy: 'customer' | 'provider' | 'admin';
+    actorUserId: string;
+    reason: string;
+  }): Promise<{ booking: Booking; refundTransaction?: Transaction }>;
+  releaseProviderSettlement(bookingId: string, adminActor?: string): Promise<{
+    booking: Booking;
+    settlement: ProviderSettlement;
+  }>;
+  getProviderWalletSummary(providerId: string): Promise<ProviderWalletSummary>;
+
   processListingPublishPayment(params: {
     userId: string;
     listingId: string;

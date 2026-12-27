@@ -87,7 +87,7 @@ export const CUSTOMER_AND_ONBOARDING_SCREENS: ExportScreenSpec[] = [
     name: 'Sign In — Mobile OTP (Empty)',
     route: '/auth',
     stateLabel: 'Empty Form',
-    render: () => <AuthPage exportView="signin" exportMethod="phone" />,
+    render: () => <AuthPage exportView="input" exportMethod="phone" />,
   },
   {
     id: 'AUT-02',
@@ -96,32 +96,32 @@ export const CUSTOMER_AND_ONBOARDING_SCREENS: ExportScreenSpec[] = [
     route: '/auth',
     stateLabel: 'Filled Email',
     render: () => (
-      <AuthPage exportView="signin" exportMethod="email" exportEmail="aarav.sharma@example.in" />
+      <AuthPage exportView="input" exportMethod="email" exportEmail="aarav.sharma@example.in" />
     ),
   },
   {
     id: 'AUT-03',
     group: '01 — Onboarding & Authentication',
-    name: 'Sign In — Invalid Credentials Error',
+    name: 'Sign In — Validation Error',
     route: '/auth',
     stateLabel: 'Error State',
     render: () => (
       <AuthPage
-        exportView="signin"
+        exportView="input"
         exportMethod="phone"
         exportPhone="9826011223"
-        exportAuthError="Incorrect mobile number or password. Please try again."
+        exportAuthError="Please enter a valid mobile number."
       />
     ),
   },
   {
     id: 'AUT-04',
     group: '01 — Onboarding & Authentication',
-    name: 'Sign Up — Create Account',
+    name: 'Sign In — Email Empty State',
     route: '/auth',
-    stateLabel: 'Registration Form',
+    stateLabel: 'Email Auth',
     expanded: true,
-    render: () => <AuthPage exportView="signup" />,
+    render: () => <AuthPage exportView="input" exportMethod="email" />,
   },
   {
     id: 'AUT-05',
@@ -164,26 +164,12 @@ export const CUSTOMER_AND_ONBOARDING_SCREENS: ExportScreenSpec[] = [
   {
     id: 'AUT-08',
     group: '01 — Onboarding & Authentication',
-    name: 'Forgot Password',
+    name: 'Email OTP Verification',
     route: '/auth',
-    stateLabel: 'Password Recovery',
-    render: () => <AuthPage exportView="forgot" exportEmail="aarav.sharma@example.in" />,
-  },
-  {
-    id: 'AUT-09',
-    group: '01 — Onboarding & Authentication',
-    name: 'Reset Password',
-    route: '/auth',
-    stateLabel: 'New Password Form',
-    render: () => <AuthPage exportView="reset" />,
-  },
-  {
-    id: 'AUT-10',
-    group: '01 — Onboarding & Authentication',
-    name: 'Password Reset Success',
-    route: '/auth',
-    stateLabel: 'Success State',
-    render: () => <AuthPage exportView="reset_success" />,
+    stateLabel: 'Email OTP',
+    render: () => (
+      <AuthPage exportView="otp" exportMethod="email" exportEmail="aarav.sharma@example.in" exportOtp="123456" />
+    ),
   },
   {
     id: 'AUT-11',
@@ -312,27 +298,27 @@ export const CUSTOMER_AND_ONBOARDING_SCREENS: ExportScreenSpec[] = [
   {
     id: 'FOD-02',
     group: '03 — Food',
-    name: 'Food Detail — Contact Locked (₹9)',
+    name: 'Food Detail — Service Overview',
     route: '/app/listings/lst-food-2',
     routePattern: '/app/listings/:id',
-    stateLabel: 'Locked Contact',
+    stateLabel: 'Pre-booking',
     layout: 'customer',
     expanded: true,
     bottomSpacer: true,
-    storePreset: { auth: authCustomerPreset, payment: { unlockedListingIds: [] } },
+    storePreset: { auth: authCustomerPreset, payment: { bookedListingIds: [] } },
     render: () => <ListingDetailPage />,
   },
   {
     id: 'FOD-03',
     group: '03 — Food',
-    name: 'Food Detail — Contact Unlocked',
+    name: 'Food Detail — Booked Contact Revealed',
     route: '/app/listings/lst-food-1',
     routePattern: '/app/listings/:id',
-    stateLabel: 'Unlocked Contact',
+    stateLabel: 'Booked Contact',
     layout: 'customer',
     expanded: true,
     bottomSpacer: true,
-    storePreset: { auth: authCustomerPreset, payment: { unlockedListingIds: ['lst-food-1'] } },
+    storePreset: { auth: authCustomerPreset, payment: { bookedListingIds: ['lst-food-1'] } },
     render: () => <ListingDetailPage />,
   },
   {
@@ -369,27 +355,27 @@ export const CUSTOMER_AND_ONBOARDING_SCREENS: ExportScreenSpec[] = [
   {
     id: 'RID-02',
     group: '04 — Ride',
-    name: 'Ride Detail — Contact Locked (₹9)',
+    name: 'Ride Detail — Service Overview',
     route: '/app/listings/lst-ride-2',
     routePattern: '/app/listings/:id',
-    stateLabel: 'Locked Contact',
+    stateLabel: 'Pre-booking',
     layout: 'customer',
     expanded: true,
     bottomSpacer: true,
-    storePreset: { auth: authCustomerPreset, payment: { unlockedListingIds: [] } },
+    storePreset: { auth: authCustomerPreset, payment: { bookedListingIds: [] } },
     render: () => <ListingDetailPage />,
   },
   {
     id: 'RID-03',
     group: '04 — Ride',
-    name: 'Ride Detail — Contact Unlocked',
+    name: 'Ride Detail — Booked Contact Revealed',
     route: '/app/listings/lst-ride-1',
     routePattern: '/app/listings/:id',
-    stateLabel: 'Unlocked Contact',
+    stateLabel: 'Booked Contact',
     layout: 'customer',
     expanded: true,
     bottomSpacer: true,
-    storePreset: { auth: authCustomerPreset, payment: { unlockedListingIds: ['lst-ride-1'] } },
+    storePreset: { auth: authCustomerPreset, payment: { bookedListingIds: ['lst-ride-1'] } },
     render: () => <ListingDetailPage />,
   },
   {
@@ -426,27 +412,27 @@ export const CUSTOMER_AND_ONBOARDING_SCREENS: ExportScreenSpec[] = [
   {
     id: 'STY-02',
     group: '05 — Stay',
-    name: 'Stay Detail — Contact Locked (₹9)',
+    name: 'Stay Detail — Service Overview',
     route: '/app/listings/lst-stay-1',
     routePattern: '/app/listings/:id',
-    stateLabel: 'Locked Contact',
+    stateLabel: 'Pre-booking',
     layout: 'customer',
     expanded: true,
     bottomSpacer: true,
-    storePreset: { auth: authCustomerPreset, payment: { unlockedListingIds: [] } },
+    storePreset: { auth: authCustomerPreset, payment: { bookedListingIds: [] } },
     render: () => <ListingDetailPage />,
   },
   {
     id: 'STY-03',
     group: '05 — Stay',
-    name: 'Stay Detail — Contact Unlocked',
+    name: 'Stay Detail — Booked Contact Revealed',
     route: '/app/listings/lst-stay-5',
     routePattern: '/app/listings/:id',
-    stateLabel: 'Unlocked Contact',
+    stateLabel: 'Booked Contact',
     layout: 'customer',
     expanded: true,
     bottomSpacer: true,
-    storePreset: { auth: authCustomerPreset, payment: { unlockedListingIds: ['lst-stay-5'] } },
+    storePreset: { auth: authCustomerPreset, payment: { bookedListingIds: ['lst-stay-5'] } },
     render: () => <ListingDetailPage />,
   },
   {

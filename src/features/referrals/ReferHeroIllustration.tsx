@@ -200,8 +200,8 @@ export function ReferHeroIllustration({
             textAnchor="middle"
             fill="#78350F"
             fontSize={coin.fontSize}
-            fontWeight="800"
-            fontFamily="Manrope, sans-serif"
+            fontWeight="700"
+            fontFamily="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif"
           >
             ₹
           </text>

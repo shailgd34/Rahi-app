@@ -21,7 +21,7 @@ import { ServiceEditRouterPage } from '@/features/provider-services/ServiceEditR
 import { ServiceRenewPage } from '@/features/provider-services/ServiceRenewPage';
 import { ServiceAnalyticsPage } from '@/features/provider-services/ServiceAnalyticsPage';
 import { ServicePreviewPage } from '@/features/provider-services/ServicePreviewPage';
-import { ProviderCheckoutPage } from '@/features/provider-services/ProviderCheckoutPage';
+import { ServicePublishedSuccessPage } from '@/features/provider-services/ServicePublishedSuccessPage';
 import { ProviderAccountPage } from '@/features/provider-account/ProviderAccountPage';
 import { ProviderDocumentsPage } from '@/features/provider-account/ProviderDocumentsPage';
 import { ProviderVehiclesPage } from '@/features/provider-account/ProviderVehiclesPage';
@@ -365,41 +365,15 @@ export const PROVIDER_AND_STATES_SCREENS: ExportScreenSpec[] = [
   {
     id: 'PRV-18',
     group: '10 — Provider Experience',
-    name: 'Provider Listing Checkout (₹50)',
-    route: '/provider/checkout/lst-food-1',
-    routePattern: '/provider/checkout/:id',
-    stateLabel: 'Payment Methods',
+    name: 'Service Published Confirmation',
+    route: '/provider/services/lst-food-1/published',
+    routePattern: '/provider/services/:id/published',
+    stateLabel: 'Service Live',
     layout: 'provider',
     expanded: true,
     bottomSpacer: true,
     storePreset: { auth: authProviderPreset },
-    render: () => <ProviderCheckoutPage exportViewState="select" />,
-  },
-  {
-    id: 'PRV-19',
-    group: '10 — Provider Experience',
-    name: 'Publication Success (Service Live!)',
-    route: '/provider/checkout/lst-food-1',
-    routePattern: '/provider/checkout/:id',
-    stateLabel: 'Live Published',
-    layout: 'provider',
-    storePreset: { auth: authProviderPreset },
-    render: () => (
-      <ProviderCheckoutPage exportViewState="success" exportPublishedStatus="active" />
-    ),
-  },
-  {
-    id: 'PRV-20',
-    group: '10 — Provider Experience',
-    name: 'Publication Submitted (Under Review)',
-    route: '/provider/checkout/lst-food-1',
-    routePattern: '/provider/checkout/:id',
-    stateLabel: 'Pending Approval',
-    layout: 'provider',
-    storePreset: { auth: authProviderPreset },
-    render: () => (
-      <ProviderCheckoutPage exportViewState="success" exportPublishedStatus="pending_review" />
-    ),
+    render: () => <ServicePublishedSuccessPage />,
   },
   {
     id: 'PRV-21',
@@ -521,7 +495,7 @@ export const PROVIDER_AND_STATES_SCREENS: ExportScreenSpec[] = [
     group: '11 — Service Creation',
     name: 'Food Step 4 of 4 — Review & Publish',
     route: '/provider/services/new/food',
-    stateLabel: 'Review & ₹50 Fee',
+    stateLabel: 'Review & Free Publish',
     layout: 'provider',
     expanded: true,
     bottomSpacer: true,
@@ -567,7 +541,7 @@ export const PROVIDER_AND_STATES_SCREENS: ExportScreenSpec[] = [
     group: '11 — Service Creation',
     name: 'Ride Step 4 of 4 — Review & Publish',
     route: '/provider/services/new/ride',
-    stateLabel: 'Review & ₹49 Fee',
+    stateLabel: 'Review & Free Publish',
     layout: 'provider',
     expanded: true,
     bottomSpacer: true,
@@ -601,7 +575,7 @@ export const PROVIDER_AND_STATES_SCREENS: ExportScreenSpec[] = [
     group: '11 — Service Creation',
     name: 'Stay Step 4 of 4 — Review & Publish',
     route: '/provider/services/new/stay',
-    stateLabel: 'Review & ₹99 Fee',
+    stateLabel: 'Review & Free Publish',
     layout: 'provider',
     expanded: true,
     bottomSpacer: true,
@@ -988,45 +962,12 @@ export const PROVIDER_AND_STATES_SCREENS: ExportScreenSpec[] = [
     render: () => <CheckoutPage exportHelpOpen />,
   },
   {
-    id: 'POP-09',
-    group: '14 — Popups & Bottom Sheets',
-    name: 'Provider Listing Terms Sheet',
-    route: '/provider/checkout/lst-food-1',
-    routePattern: '/provider/checkout/:id',
-    stateLabel: 'Listing Terms',
-    layout: 'provider',
-    storePreset: { auth: authProviderPreset },
-    render: () => <ProviderCheckoutPage exportTermsOpen />,
-  },
-  {
-    id: 'POP-10',
-    group: '14 — Popups & Bottom Sheets',
-    name: 'Profile Completion Bottom Sheet',
-    route: '/provider',
-    stateLabel: 'Completion Checklist',
-    layout: 'provider',
-    storePreset: { auth: authFreshProviderPreset },
-    mockDb: FRESH_PROVIDER_DB,
-    render: () => <ProviderDashboardPage exportCompletionSheetOpen />,
-  },
-  {
-    id: 'POP-11',
-    group: '14 — Popups & Bottom Sheets',
-    name: 'Quick Availability Bottom Sheet',
-    route: '/provider/services/lst-food-1',
-    routePattern: '/provider/services/:id',
-    stateLabel: 'Availability Sheet',
-    layout: 'provider',
-    storePreset: { auth: authProviderPreset },
-    render: () => <ManageServicePage exportModal="availability" />,
-  },
-  {
     id: 'POP-12',
     group: '14 — Popups & Bottom Sheets',
-    name: 'Paid Edit Charge Confirmation Modal',
+    name: 'Edit Service Confirmation Modal',
     route: '/provider/services/lst-food-1',
     routePattern: '/provider/services/:id',
-    stateLabel: 'Edit Fee Confirm',
+    stateLabel: 'Free Edit Confirm',
     layout: 'provider',
     storePreset: { auth: authProviderPreset },
     render: () => <ManageServicePage exportModal="edit" />,

@@ -19,7 +19,7 @@ describe('Guest-first backend authorization & profile completeness', () => {
 
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
-      expect(item.isUnlocked).toBe(false);
+      expect(item.hasActiveBooking).toBe(false);
       expect(item.listing.privateAddress).toBeUndefined();
     }
   });
@@ -28,7 +28,7 @@ describe('Guest-first backend authorization & profile completeness', () => {
     const loc = PRESET_INDIAN_LOCATIONS[0]!;
     const preview = await rahiService.getPublicListingPreview('lst-stay-1', loc);
     expect(preview).not.toBeNull();
-    expect(preview!.isUnlocked).toBe(false);
+    expect(preview!.hasActiveBooking).toBe(false);
     expect(preview!.listing.privateAddress).toBeUndefined();
     expect(preview!.provider.contactPhone).toBe('');
     expect(preview!.provider.contactWhatsApp).toBeUndefined();
@@ -45,9 +45,11 @@ describe('Guest-first backend authorization & profile completeness', () => {
       rahiService.getListingDetail('lst-stay-1', loc, 'non-existent-user'),
     ).rejects.toThrow(/UNAUTHORIZED/i);
     await expect(
-      rahiService.processContactUnlockPayment({
+      rahiService.createBookingAndPay({
         userId: '',
         listingId: 'lst-stay-1',
+        quantity: 1,
+        scheduledAt: new Date().toISOString(),
         method: 'upi_mock',
         idempotencyKey: 'idem-guest-test',
       }),

@@ -117,7 +117,7 @@ export function SavedListingsPage() {
         {savedSearches.length > 0 && (
           <section className="space-y-3 pt-2">
             <h2 className="px-1 text-[17px] font-bold text-[#111827]">Saved Search Alerts</h2>
-            <ul className="divide-y divide-[#E5E7EB] overflow-hidden rounded-[16px] bg-white shadow-[var(--rahi-shadow-card)]">
+            <ul className="divide-y divide-[#E5E7EB] overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
               {savedSearches.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-3">

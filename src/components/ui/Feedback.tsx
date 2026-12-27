@@ -18,22 +18,29 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  secondaryAction,
 }: {
   icon?: React.ReactNode;
   title: string;
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryAction?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-[var(--rahi-radius-card)] border border-dashed border-[var(--rahi-border-strong)] bg-[var(--rahi-surface)] px-6 py-10 text-center">
       {icon && <div className="mb-3 text-[var(--rahi-fg-muted)]">{icon}</div>}
       <h3 className="type-title text-[var(--rahi-fg)]">{title}</h3>
       <p className="mt-1.5 max-w-sm type-body text-[var(--rahi-fg-muted)]">{description}</p>
-      {actionLabel && onAction && (
-        <Button variant="secondary" className="mt-4" onClick={onAction}>
-          {actionLabel}
-        </Button>
+      {(actionLabel || secondaryAction) && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          {actionLabel && onAction && (
+            <Button variant="secondary" onClick={onAction}>
+              {actionLabel}
+            </Button>
+          )}
+          {secondaryAction}
+        </div>
       )}
     </div>
   );

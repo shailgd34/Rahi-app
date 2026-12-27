@@ -765,8 +765,8 @@ export function AdminTransactionsPage() {
   }, [transactions, filters]);
 
   const unlockRevenueMinor = transactions
-    .filter((t) => t.purpose === 'contact_unlock' && t.status === 'succeeded')
-    .reduce((s, t) => s + t.amountMinor, 0);
+    .filter((t) => t.purpose === 'booking_payment' && t.status === 'succeeded')
+    .reduce((s, t) => s + (t.commissionAmountMinor ?? 0), 0);
 
   type TxRow = (typeof rows)[number];
   const columns: AdminColumn<TxRow>[] = [
@@ -863,7 +863,7 @@ export function AdminTransactionsPage() {
           Transactions
         </h1>
         <p className="mt-0.5 text-[14px] text-[#667085] dark:text-slate-400">
-          Audit ₹9 Get Details unlock revenue, listing fees, refunds, and referral credits separately.
+          Audit customer booking payments, Raahi commissions, provider settlements, refunds, and referral credits.
         </p>
       </div>
 
@@ -929,8 +929,10 @@ export function AdminTransactionsPage() {
             value: filters.purpose,
             options: [
               { value: 'all', label: 'All types' },
-              { value: 'contact_unlock', label: 'Contact unlock' },
+              { value: 'booking_payment', label: 'Booking payment' },
+              { value: 'provider_settlement', label: 'Provider settlement' },
               { value: 'listing_publish', label: 'Listing publish' },
+              { value: 'booking_refund', label: 'Booking refund' },
               { value: 'referral_reward', label: 'Referral reward' },
             ],
           },

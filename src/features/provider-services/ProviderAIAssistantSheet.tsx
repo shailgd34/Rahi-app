@@ -714,10 +714,10 @@ export function ProviderAIAssistantSheet({
                     aria-label={isListening ? 'Stop speaking' : 'Speak with microphone'}
                     whileTap={reducedMotion ? undefined : { scale: 0.94 }}
                     className={cn(
-                      'relative z-10 flex h-[72px] w-[72px] items-center justify-center rounded-full shadow-[0_10px_26px_rgba(30,58,138,0.28)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1E3A8A]',
+                      'relative z-10 flex h-[72px] w-[72px] items-center justify-center rounded-full shadow-[0_10px_26px_rgba(30, 58, 138,0.28)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1E3A8A]',
                       isListening
-                        ? 'bg-[#172E6E] text-white'
-                        : 'bg-[#1E3A8A] text-white hover:bg-[#172E6E]',
+                        ? '[background-image:var(--raahi-primary-gradient)] bg-[#1E40AF] text-white'
+                        : '[background-image:var(--raahi-primary-gradient)] bg-[#1E3A8A] text-white hover:opacity-95',
                     )}
                   >
                     {isListening ? (
@@ -771,7 +771,7 @@ export function ProviderAIAssistantSheet({
                   className={cn(
                     'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer',
                     isListening
-                      ? 'bg-[#172E6E] text-white'
+                      ? 'bg-[#1E40AF] text-white'
                       : 'bg-[#EFF6FF] text-[#1E3A8A] hover:bg-[#DBEAFE]',
                   )}
                 >
@@ -793,7 +793,7 @@ export function ProviderAIAssistantSheet({
                 type="submit"
                 aria-label="Send reply"
                 disabled={!inputText.trim()}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-white disabled:opacity-40 cursor-pointer"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] [background-image:var(--raahi-primary-gradient)] text-white disabled:[background-image:none] disabled:opacity-40 cursor-pointer"
               >
                 <Send size={17} />
               </button>

@@ -89,9 +89,9 @@ export function PaymentSuccessView({
     <div
       style={{ backgroundColor: isDark ? '#0F172A' : '#FFFFFF', backgroundImage: resolvedBackground }}
       className={cn(
-        'relative mx-auto flex min-h-dvh max-w-2xl flex-col justify-between px-4 text-[var(--rahi-fg)]',
+        'relative mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between px-4 text-[var(--rahi-fg)]',
         !reducedMotion && 'rahi-success-mesh',
-        isPhoneFrame ? 'pt-6 pb-[36px]' : 'py-8 safe-top safe-bottom',
+        isPhoneFrame ? 'min-h-full pt-8 pb-10' : 'min-h-dvh py-8 safe-top safe-bottom',
       )}
     >
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center text-center">
@@ -208,7 +208,11 @@ export function PaymentSuccessView({
         <Button
           fullWidth
           size="lg"
-          style={{ backgroundColor: primaryColorHex, color: '#FFFFFF' }}
+          style={{
+            backgroundColor: primaryColorHex,
+            backgroundImage: 'var(--raahi-primary-gradient)',
+            color: '#FFFFFF',
+          }}
           onClick={onPrimaryClick}
           className="min-h-[52px]"
         >

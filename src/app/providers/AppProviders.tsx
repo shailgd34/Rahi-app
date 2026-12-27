@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { loadLanguageFonts } from '@/locales/fontLoader';
 import i18n from '@/locales/i18n';
 
 const queryClient = new QueryClient({
@@ -22,6 +23,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void i18n.changeLanguage(language);
     document.documentElement.lang = language;
+    void loadLanguageFonts(language);
   }, [language]);
 
   useEffect(() => {

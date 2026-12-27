@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "Raahi",
-    "tagline": "Har Kadam, Aapke Saath.",
+    "tagline": "Share. Connect. Care.",
     "tempLogoNotice": "Using official Raahi vector lettermark"
   },
   "common": {
@@ -27,7 +27,7 @@
     "verifiedProvider": "Verified Provider",
     "verificationDisclaimer": "Verification checks submitted identity/documents in our demo workflow; it does not legally guarantee service quality or food safety.",
     "approximateArea": "Approximate area shown for privacy",
-    "exactAddressLocked": "Exact address unlocks after ₹{{fee}} contact unlock",
+    "exactAddressLocked": "Exact address and OTP/QR reveal after booking confirmation",
     "demoBadge": "Demo Mode"
   },
   "categories": {
@@ -47,7 +47,7 @@
     "subtitle": "You can change this anytime in Settings.",
     "searchPlaceholder": "Search language…",
     "previewLabel": "Preview",
-    "previewGreeting": "Welcome to Raahi — Har Kadam, Aapke Saath.",
+    "previewGreeting": "Welcome to Raahi — Share. Connect. Care.",
     "plannedBadge": "Coming soon",
     "supportedBadge": "Ready"
   },
@@ -127,14 +127,16 @@
     "noResultsDesc": "Try widening your search radius or clearing a filter."
   },
   "listing": {
-    "unlockContact": "Unlock Contact Details",
-    "unlockedBadge": "Contact Unlocked",
-    "unlockFeeLabel": "One-time contact unlock fee",
-    "whatUnlocksTitle": "What unlocks after ₹{{fee}} payment",
-    "whatUnlocksItems": "Provider's verified phone number, WhatsApp (if enabled), direct in-app chat, and exact pickup/stay address.",
-    "refundPolicy": "If the listing becomes unavailable before you connect, request a refund from Payments.",
-    "rideDisclaimer": "Unlocking contact lets you coordinate directly with the driver; it is not a guaranteed ride ticket.",
-    "unavailableBanner": "This listing is no longer available. Payment has been disabled.",
+    "viewDetails": "View Details",
+    "orderNow": "Order Now",
+    "bookRide": "Book Ride",
+    "bookStay": "Book Stay",
+    "bookedBadge": "Booking Confirmed",
+    "whatUnlocksTitle": "Protected until booking confirmation",
+    "whatUnlocksItems": "Provider's verified phone number, direct in-app chat, exact service address, and your single-use OTP & QR code.",
+    "refundPolicy": "Cancel before service handover, ride start, or check-in for a full refund.",
+    "rideDisclaimer": "Verify your 4-digit OTP or QR code with the driver before starting your ride.",
+    "unavailableBanner": "This listing is no longer available. Bookings are paused.",
     "saveListing": "Save listing",
     "savedListing": "Saved",
     "reportListing": "Report listing",
@@ -171,7 +173,7 @@
     "draftListings": "Drafts",
     "pendingListings": "Pending Review",
     "expiredListings": "Expired",
-    "unlockActivity": "Contact Unlocks",
+    "unlockActivity": "Bookings",
     "enquiries": "Customer Enquiries"
   },
   "voice": {

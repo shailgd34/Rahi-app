@@ -112,7 +112,7 @@ export function NotificationsPage({
     <button
       type="button"
       onClick={() => void handleMarkAllRead()}
-      className="min-h-[36px] text-[14px] font-semibold text-[#1E3A8A] hover:underline cursor-pointer"
+      className="min-h-[32px] text-[13.5px] font-semibold text-[#1E3A8A] hover:underline dark:text-[#93C5FD] cursor-pointer"
     >
       Mark all as read
     </button>
@@ -147,13 +147,13 @@ export function NotificationsPage({
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F5F6F8] text-[#475569]">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--rahi-surface)] text-[var(--rahi-fg-muted)]">
             <Bell size={26} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-4 text-[18px] font-bold text-[#111827]">
+          <h2 className="mt-4 text-[18px] font-bold text-[var(--rahi-fg)]">
             No notifications yet
           </h2>
-          <p className="mt-1 text-[14px] text-[#475569]">
+          <p className="mt-1 text-[14px] text-[var(--rahi-fg-muted)]">
             Your latest updates will appear here.
           </p>
         </div>
@@ -201,7 +201,7 @@ export function NotificationsPage({
       >
         {actionItem && (
           <div className="space-y-1">
-            {!actionItem.isRead && (
+            {!actionItem.isRead ? (
               <button
                 type="button"
                 onClick={async () => {
@@ -212,10 +212,26 @@ export function NotificationsPage({
                     queryKey: ['notifications', currentUser?.id],
                   });
                 }}
-                className="flex min-h-[48px] w-full items-center gap-3 rounded-[10px] px-2 text-[15px] font-medium text-[#111827] hover:bg-[#F5F6F8] cursor-pointer"
+                className="flex min-h-[46px] w-full items-center gap-3 rounded-[10px] px-2 text-[15px] font-medium text-[var(--rahi-fg)] hover:bg-[var(--rahi-surface)] cursor-pointer"
               >
-                <Check size={18} strokeWidth={2} className="text-[#1E3A8A]" />
+                <Check size={18} strokeWidth={2} className="text-[#1E3A8A] dark:text-[#93C5FD]" />
                 Mark as read
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = actionItem;
+                  setActionItem(null);
+                  await rahiService.markNotificationUnread(target.id);
+                  await queryClient.invalidateQueries({
+                    queryKey: ['notifications', currentUser?.id],
+                  });
+                }}
+                className="flex min-h-[46px] w-full items-center gap-3 rounded-[10px] px-2 text-[15px] font-medium text-[var(--rahi-fg)] hover:bg-[var(--rahi-surface)] cursor-pointer"
+              >
+                <Bell size={18} strokeWidth={2} className="text-[#1E3A8A] dark:text-[#93C5FD]" />
+                Mark as unread
               </button>
             )}
             <button
@@ -225,7 +241,7 @@ export function NotificationsPage({
                 setActionItem(null);
                 void handleDeleteNotification(targetId);
               }}
-              className="flex min-h-[48px] w-full items-center gap-3 rounded-[10px] px-2 text-[15px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+              className="flex min-h-[46px] w-full items-center gap-3 rounded-[10px] px-2 text-[15px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-rose-950/35 cursor-pointer"
             >
               <Trash2 size={18} strokeWidth={2} />
               Delete notification

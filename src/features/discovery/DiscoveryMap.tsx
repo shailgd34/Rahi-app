@@ -175,12 +175,16 @@ export function DiscoveryMap({
                   {selected.listing.title}
                 </p>
                 <p className="type-caption font-bold text-[var(--rahi-fg)]">
-                  {formatCurrencyMinor(selected.listing.priceMinor, selected.listing.currency, language)}
+                  {formatCurrencyMinor(
+                    selected.pricing?.customerUnitPriceMinor ?? selected.listing.priceMinor,
+                    selected.listing.currency,
+                    language,
+                  )}
                 </p>
               </div>
             </div>
             <Link to={`/app/listings/${selected.listing.id}`}>
-              <Button size="sm">View</Button>
+              <Button size="sm">View Details</Button>
             </Link>
           </div>
         </div>

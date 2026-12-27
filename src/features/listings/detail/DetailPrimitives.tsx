@@ -5,8 +5,6 @@ import {
   Copy,
   Lock,
   LogIn,
-  MessageCircle,
-  Phone,
   ShieldCheck,
   Star,
   type LucideIcon,
@@ -333,27 +331,29 @@ export function ProviderProfileBlock({
 
 export function LockedGuestDetailsBlock({
   addressLabel = 'Exact Address',
+  isGuest = true,
   onLoginClick,
 }: {
   addressLabel?: string;
-  onLoginClick: () => void;
+  isGuest?: boolean;
+  onLoginClick?: () => void;
 }) {
   return (
     <DetailSection divider>
       <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-canvas)] p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[19px] leading-[24px] font-bold text-[var(--rahi-fg)]">
-            Contact Details
+            Protected Location &amp; Contact
           </h2>
           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rahi-surface-elevated)] px-2.5 py-1 text-[13px] font-semibold text-[var(--rahi-action-primary)] ring-1 ring-[var(--rahi-divider)]">
             <Lock size={13} strokeWidth={2.1} />
-            Login required
+            After booking
           </span>
         </div>
 
         <div className="space-y-3">
           <div>
-            <p className="text-[14px] font-normal text-[var(--rahi-fg-muted)]">Phone</p>
+            <p className="text-[14px] font-normal text-[var(--rahi-fg-muted)]">Provider Phone &amp; Chat</p>
             <p
               aria-hidden="true"
               className="mt-0.5 text-[16px] font-medium text-[var(--rahi-fg)] blur-[5px] select-none pointer-events-none tabular-nums"
@@ -373,14 +373,20 @@ export function LockedGuestDetailsBlock({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onLoginClick}
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--rahi-surface-elevated)] px-4 text-[14.5px] font-semibold text-[var(--rahi-action-primary)] ring-1 ring-[var(--rahi-divider)] transition-colors hover:bg-[var(--rahi-surface)] cursor-pointer"
-        >
-          <Lock size={15} strokeWidth={2} />
-          <span>Sign in to view contact & exact address</span>
-        </button>
+        {isGuest && onLoginClick ? (
+          <button
+            type="button"
+            onClick={onLoginClick}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--rahi-surface-elevated)] px-4 text-[14.5px] font-semibold text-[var(--rahi-action-primary)] ring-1 ring-[var(--rahi-divider)] transition-colors hover:bg-[var(--rahi-surface)] cursor-pointer"
+          >
+            <LogIn size={15} strokeWidth={2} />
+            <span>Sign in to book and view exact location</span>
+          </button>
+        ) : (
+          <p className="text-[13.5px] leading-[20px] text-[var(--rahi-fg-muted)]">
+            Exact address, direct contact details, and your OTP/QR verification code unlock immediately once your booking is confirmed.
+          </p>
+        )}
       </div>
     </DetailSection>
   );
@@ -543,99 +549,77 @@ export function ReviewSection({
   );
 }
 
-export function StickyContactBar({
-  isGuest = false,
-  isUnlocked,
+export function StickyBookingBar({
+  hasActiveBooking,
   isUnavailable,
-  unlockFeeFormatted,
+  customerPriceFormatted,
+  priceSuffix,
+  priceCaption,
+  ctaLabel,
   accentColor,
+  accentGradient,
   isPhoneFrame,
-  onLogin,
-  onUnlock,
-  onCall,
-  onChat,
+  onBook,
+  onViewBooking,
 }: {
-  isGuest?: boolean;
-  isUnlocked: boolean;
+  hasActiveBooking: boolean;
   isUnavailable: boolean;
-  unlockFeeFormatted: string;
+  customerPriceFormatted: string;
+  priceSuffix?: string;
+  priceCaption?: string;
+  ctaLabel: string;
   accentColor: string;
+  accentGradient?: string;
   isPhoneFrame: boolean;
-  onLogin?: () => void;
-  onUnlock: () => void;
-  onCall: () => void;
-  onChat: () => void;
+  onBook: () => void;
+  onViewBooking?: () => void;
 }) {
+  const showViewBooking = hasActiveBooking && Boolean(onViewBooking);
+  const resolvedUnavailable = !showViewBooking && isUnavailable;
+
   return (
     <div
       className={cn(
-        'fixed inset-x-0 bottom-0 z-30 border-t border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] px-4 pt-3 shadow-[0_-2px_12px_rgba(15,23,42,0.05)]',
-        isPhoneFrame ? 'pb-4' : 'pb-3 safe-bottom',
+        'fixed inset-x-0 bottom-0 z-30 bg-[var(--rahi-surface-elevated)]/96 px-4 pt-3 backdrop-blur-md',
+        isPhoneFrame ? 'pb-4' : 'pb-[max(14px,env(safe-area-inset-bottom))]',
       )}
     >
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-        {isGuest ? (
-          <>
-            <div className="min-w-0 shrink-0">
-              <p className="text-[15px] font-semibold leading-tight text-[var(--rahi-fg)]">
-                Details hidden
-              </p>
-              <p className="text-[13px] font-normal text-[var(--rahi-fg-muted)]">
-                Sign in to view all
-              </p>
-            </div>
-            <Button
-              fullWidth
-              size="lg"
-              className="min-h-[52px]"
-              style={{ backgroundColor: accentColor }}
-              onClick={onLogin}
-            >
-              <LogIn size={19} strokeWidth={2} />
-              Login
-            </Button>
-          </>
-        ) : isUnlocked ? (
-          <>
-            <Button
-              variant="secondary"
-              size="lg"
-              className="flex-1 min-h-[52px]"
-              onClick={onCall}
-            >
-              <Phone size={20} strokeWidth={2} />
-              Call
-            </Button>
-            <Button
-              size="lg"
-              className="flex-1 min-h-[52px]"
-              style={{ backgroundColor: accentColor }}
-              onClick={onChat}
-            >
-              <MessageCircle size={20} strokeWidth={2} />
-              Chat
-            </Button>
-          </>
-        ) : (
-          <>
-            <div className="shrink-0">
-              <p className="text-[22px] font-bold leading-tight text-[var(--rahi-fg)] tabular-nums">
-                {unlockFeeFormatted}
-              </p>
-              <p className="text-[14px] font-normal text-[var(--rahi-fg-muted)]">Contact Fee</p>
-            </div>
-            <Button
-              fullWidth
-              size="lg"
-              disabled={isUnavailable}
-              className="min-h-[52px]"
-              style={isUnavailable ? undefined : { backgroundColor: accentColor }}
-              onClick={onUnlock}
-            >
-              {isUnavailable ? 'Unavailable' : `Unlock Contact · ${unlockFeeFormatted}`}
-            </Button>
-          </>
-        )}
+      <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
+        <div className="min-w-0 shrink-0">
+          <div className="flex items-baseline gap-1">
+            <p className="text-[22px] font-bold leading-tight text-[var(--rahi-fg)] tabular-nums">
+              {customerPriceFormatted}
+            </p>
+            {priceSuffix && (
+              <span className="text-[13px] font-medium text-[var(--rahi-fg-muted)] whitespace-nowrap">
+                {priceSuffix}
+              </span>
+            )}
+          </div>
+          <p className="text-[12.5px] font-normal text-[var(--rahi-fg-muted)]">
+            {showViewBooking ? 'Active booking confirmed' : priceCaption || 'All-inclusive price'}
+          </p>
+        </div>
+        <Button
+          size="lg"
+          disabled={resolvedUnavailable}
+          className="h-[50px] min-h-[50px] min-w-[164px] shrink-0 whitespace-nowrap px-6"
+          style={
+            resolvedUnavailable
+              ? undefined
+              : {
+                  backgroundColor: accentColor,
+                  backgroundImage: accentGradient || 'var(--rahi-grad-primary)',
+                }
+          }
+          onClick={showViewBooking ? onViewBooking : onBook}
+        >
+          {showViewBooking
+            ? 'View Booking'
+            : resolvedUnavailable
+              ? 'Unavailable'
+              : ctaLabel}
+        </Button>
       </div>
     </div>
   );

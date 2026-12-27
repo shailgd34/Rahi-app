@@ -732,7 +732,7 @@ type SettingsSectionId =
 const SETTINGS_NAV: Array<{ id: SettingsSectionId; label: string }> = [
   { id: 'general', label: 'General' },
   { id: 'platform', label: 'Platform configuration' },
-  { id: 'pricing', label: 'Get Details pricing' },
+  { id: 'pricing', label: 'Commission management' },
   { id: 'referrals', label: 'Referral rules' },
   { id: 'verification', label: 'Verification requirements' },
   { id: 'notifications', label: 'Notifications' },
@@ -751,8 +751,32 @@ export function AdminSettingsPage() {
   );
 
   const [section, setSection] = usePersistedAdminTab<SettingsSectionId>('settings', 'general');
-  const [unlockFee, setUnlockFee] = useState(
-    String(Math.round(initial.appSettings.contactUnlockFeeMinor / 100)),
+  const [foodCommissionPct, setFoodCommissionPct] = useState(
+    String(initial.commissionConfig?.food?.percentage ?? 10),
+  );
+  const [rideCommissionPct, setRideCommissionPct] = useState(
+    String(initial.commissionConfig?.ride?.percentage ?? 12),
+  );
+  const [stayCommissionPct, setStayCommissionPct] = useState(
+    String(initial.commissionConfig?.stay?.percentage ?? 8),
+  );
+  const [foodStatus, setFoodStatus] = useState<'active' | 'paused'>(
+    initial.commissionConfig?.food?.status ?? 'active',
+  );
+  const [rideStatus, setRideStatus] = useState<'active' | 'paused'>(
+    initial.commissionConfig?.ride?.status ?? 'active',
+  );
+  const [stayStatus, setStayStatus] = useState<'active' | 'paused'>(
+    initial.commissionConfig?.stay?.status ?? 'active',
+  );
+  const [foodActivationDate, setFoodActivationDate] = useState(
+    (initial.commissionConfig?.food?.activationDate ?? '2026-01-01').slice(0, 10),
+  );
+  const [rideActivationDate, setRideActivationDate] = useState(
+    (initial.commissionConfig?.ride?.activationDate ?? '2026-01-01').slice(0, 10),
+  );
+  const [stayActivationDate, setStayActivationDate] = useState(
+    (initial.commissionConfig?.stay?.activationDate ?? '2026-01-01').slice(0, 10),
   );
   const [policy, setPolicy] = useState(initial.cancellationPolicy);
   const [maintenance, setMaintenance] = useState(initial.maintenanceMode);
@@ -766,8 +790,25 @@ export function AdminSettingsPage() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    adminPortalService.updateCommissionRuleAdmin(session, 'food', {
+      percentage: Number(foodCommissionPct),
+      activationDate: foodActivationDate,
+      status: foodStatus,
+    });
+    adminPortalService.updateCommissionRuleAdmin(session, 'ride', {
+      percentage: Number(rideCommissionPct),
+      activationDate: rideActivationDate,
+      status: rideStatus,
+    });
+    adminPortalService.updateCommissionRuleAdmin(session, 'stay', {
+      percentage: Number(stayCommissionPct),
+      activationDate: stayActivationDate,
+      status: stayStatus,
+    });
     adminPortalService.updateSettings(session, {
-      contactUnlockFeeRupees: Number(unlockFee),
+      foodCommissionPct: Number(foodCommissionPct),
+      rideCommissionPct: Number(rideCommissionPct),
+      stayCommissionPct: Number(stayCommissionPct),
       cancellationPolicy: policy,
       maintenanceMode: maintenance,
     });
@@ -835,7 +876,7 @@ export function AdminSettingsPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-[14px]">
                   <div>
                     <p className="text-[12.5px] text-[#667085]">Platform</p>
-                    <p className="mt-1 font-medium">Raahi — Har Kadam, Aapke Saath</p>
+                    <p className="mt-1 font-medium">Raahi — Share. Connect. Care.</p>
                   </div>
                   <div>
                     <p className="text-[12.5px] text-[#667085]">Currency &amp; region</p>
@@ -890,26 +931,127 @@ export function AdminSettingsPage() {
 
             {section === 'pricing' && (
               <div className="space-y-4">
-                <h2 className="text-[16px] font-medium text-[#101828] dark:text-slate-100">
-                  Get Details unlock pricing
-                </h2>
-                <p className="text-[13px] text-[#667085]">
-                  Raahi generates revenue from Get Details contact unlocks and provider listing plans—not booking commissions.
-                </p>
-                <div className="max-w-xs">
-                  <label className="mb-1.5 block text-[13px] font-medium">
-                    Contact unlock fee (₹)
-                  </label>
-                  <input
-                    type="number"
-                    disabled={!canEdit}
-                    value={unlockFee}
-                    onChange={(e) => {
-                      setUnlockFee(e.target.value);
-                      setDirty(true);
-                    }}
-                    className="h-9 w-full rounded-[8px] border border-[#EAECF0] px-3 text-[14px] dark:border-slate-700 dark:bg-slate-800"
-                  />
+                <div>
+                  <h2 className="text-[16px] font-semibold text-[#101828] dark:text-slate-100">
+                    Commission Management (Food, Ride &amp; Stay)
+                  </h2>
+                  <p className="mt-1 text-[13px] text-[#667085]">
+                    Configure category commission percentages applied on top of service provider base prices. Changes affect new bookings only; existing bookings preserve their original pricing snapshot.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {(
+                    [
+                      {
+                        cat: 'food',
+                        label: 'Food',
+                        sampleBase: 70,
+                        pct: foodCommissionPct,
+                        setPct: setFoodCommissionPct,
+                        date: foodActivationDate,
+                        setDate: setFoodActivationDate,
+                        status: foodStatus,
+                        setStatus: setFoodStatus,
+                      },
+                      {
+                        cat: 'ride',
+                        label: 'Ride',
+                        sampleBase: 300,
+                        pct: rideCommissionPct,
+                        setPct: setRideCommissionPct,
+                        date: rideActivationDate,
+                        setDate: setRideActivationDate,
+                        status: rideStatus,
+                        setStatus: setRideStatus,
+                      },
+                      {
+                        cat: 'stay',
+                        label: 'Stay',
+                        sampleBase: 1000,
+                        pct: stayCommissionPct,
+                        setPct: setStayCommissionPct,
+                        date: stayActivationDate,
+                        setDate: setStayActivationDate,
+                        status: stayStatus,
+                        setStatus: setStayStatus,
+                      },
+                    ] as const
+                  ).map((row) => {
+                    const effectivePct = row.status === 'active' ? Math.max(0, Number(row.pct) || 0) : 0;
+                    const feePreview = Math.round((row.sampleBase * effectivePct) / 100);
+                    const totalPreview = row.sampleBase + feePreview;
+                    return (
+                      <div
+                        key={row.cat}
+                        className="rounded-[10px] border border-[#EAECF0] bg-[#F8FAFC] p-3.5 space-y-3 dark:border-slate-700 dark:bg-slate-800/60"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[14px] font-semibold text-[#101828] dark:text-slate-100">
+                            {row.label} Commission
+                          </span>
+                          <span className="text-[12.5px] text-[#475467] tabular-nums dark:text-slate-300">
+                            Example: ₹{row.sampleBase} base + {effectivePct}% (₹{feePreview}) = ₹{totalPreview} customer price
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div>
+                            <label className="mb-1 block text-[12px] font-medium text-[#475467]">
+                              Commission %
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={50}
+                              step={0.5}
+                              disabled={!canEdit}
+                              value={row.pct}
+                              onChange={(e) => {
+                                row.setPct(e.target.value);
+                                setDirty(true);
+                              }}
+                              className="h-9 w-full rounded-[8px] border border-[#EAECF0] bg-white px-3 text-[14px] tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1 block text-[12px] font-medium text-[#475467]">
+                              Activation date
+                            </label>
+                            <input
+                              type="date"
+                              disabled={!canEdit}
+                              value={row.date}
+                              onChange={(e) => {
+                                row.setDate(e.target.value);
+                                setDirty(true);
+                              }}
+                              className="h-9 w-full rounded-[8px] border border-[#EAECF0] bg-white px-3 text-[13.5px] dark:border-slate-700 dark:bg-slate-900"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1 block text-[12px] font-medium text-[#475467]">
+                              Status
+                            </label>
+                            <select
+                              disabled={!canEdit}
+                              value={row.status}
+                              onChange={(e) => {
+                                row.setStatus(e.target.value as 'active' | 'paused');
+                                setDirty(true);
+                              }}
+                              className="h-9 w-full rounded-[8px] border border-[#EAECF0] bg-white px-3 text-[13.5px] dark:border-slate-700 dark:bg-slate-900"
+                            >
+                              <option value="active">Active</option>
+                              <option value="paused">Paused (0%)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1056,18 +1198,40 @@ export function AdminSettingsPage() {
         open={resetConfirmOpen}
         onOpenChange={setResetConfirmOpen}
         title="Reset configuration?"
-        description="Restores Contact unlock fee (₹9), Referral reward (₹100), and policy defaults."
+        description="Restores default commission rates (Food 10%, Ride 12%, Stay 8%), Referral reward (₹100), and policy defaults."
         confirmLabel="Reset configuration"
         tone="warning"
         icon={RotateCcw}
         requireReason={false}
         showReasonInput={false}
         onConfirm={async () => {
-          setUnlockFee('9');
+          setFoodCommissionPct('10');
+          setRideCommissionPct('12');
+          setStayCommissionPct('8');
+          setFoodStatus('active');
+          setRideStatus('active');
+          setStayStatus('active');
           setRewardRupees('100');
           setMaintenance(false);
+          adminPortalService.updateCommissionRuleAdmin(session, 'food', {
+            percentage: 10,
+            activationDate: '2026-01-01',
+            status: 'active',
+          });
+          adminPortalService.updateCommissionRuleAdmin(session, 'ride', {
+            percentage: 12,
+            activationDate: '2026-01-01',
+            status: 'active',
+          });
+          adminPortalService.updateCommissionRuleAdmin(session, 'stay', {
+            percentage: 8,
+            activationDate: '2026-01-01',
+            status: 'active',
+          });
           adminPortalService.updateSettings(session, {
-            contactUnlockFeeRupees: 9,
+            foodCommissionPct: 10,
+            rideCommissionPct: 12,
+            stayCommissionPct: 8,
             maintenanceMode: false,
           });
           setDirty(false);

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Bookmark, Eye, MessageSquare, Star, Unlock } from 'lucide-react';
+import { Bookmark, CalendarCheck, Eye, MessageSquare, Star } from 'lucide-react';
 import { rahiService } from '@/services/mock/rahiService';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { SERVICE_THEMES } from '@/features/discovery/serviceTheme';
 import { PRESET_INDIAN_LOCATIONS } from '@/utils/geo';
 import { formatDateTime } from '@/utils/format';
 import { AppHeader } from '@/components/navigation/AppHeader';
+import { GradientIcon } from '@/components/ui/GradientIcon';
 import { ErrorState, SkeletonLoader } from '@/components/ui/Feedback';
 import { cn } from '@/utils/cn';
 
@@ -42,9 +44,15 @@ export function ServiceAnalyticsPage() {
     enabled: Boolean(currentUser),
   });
 
+  const bookingsQuery = useQuery({
+    queryKey: ['provider-analytics-bookings', provider?.id],
+    queryFn: () => (provider ? rahiService.listProviderBookings(provider.id) : []),
+    enabled: Boolean(provider),
+  });
+
   if (detailQuery.isLoading) {
     return (
-      <div className="min-h-full bg-[#F5F6F8]">
+      <div className="min-h-full bg-[var(--rahi-canvas)]">
         <AppHeader variant="internal" title="Listing Performance" backTo={`/provider/services/${id}`} />
         <div className="mx-auto max-w-2xl px-4 pt-5 space-y-4">
           <SkeletonLoader className="h-40 rounded-[16px]" />
@@ -56,7 +64,7 @@ export function ServiceAnalyticsPage() {
 
   if (detailQuery.isError || !detailQuery.data) {
     return (
-      <div className="min-h-full bg-[#F5F6F8]">
+      <div className="min-h-full bg-[var(--rahi-canvas)]">
         <AppHeader variant="internal" title="Listing Performance" backTo="/provider/services" />
         <div className="mx-auto max-w-2xl px-4 pt-6">
           <ErrorState
@@ -69,10 +77,13 @@ export function ServiceAnalyticsPage() {
   }
 
   const { listing } = detailQuery.data;
+  const theme = SERVICE_THEMES[listing.category];
   const allListingReviews = (reviewsQuery.data ?? []).filter((r) => r.listingId === listing.id);
   const listingConvs = (conversationsQuery.data ?? []).filter((c) => c.listingId === listing.id);
+  const listingBookingsCount = (bookingsQuery.data ?? []).filter(
+    (b) => b.listingId === listing.id,
+  ).length;
 
-  // Filter real reviews by selected window cleanly without inventing numbers
   const cutoffMs =
     range === '7d'
       ? Date.now() - 7 * 86400 * 1000
@@ -83,20 +94,19 @@ export function ServiceAnalyticsPage() {
     (r) => new Date(r.createdAt).getTime() >= cutoffMs,
   );
 
-  // Use proportional window indicators only for all-time totals note
   const ratioNote =
     range === '7d'
       ? 'Cumulative counter shown below (hourly breakdown unavailable in demo mode).'
       : 'Totals recorded since listing went live.';
 
   return (
-    <div className="min-h-full bg-[#F5F6F8] pb-16">
+    <div className="min-h-full bg-[var(--rahi-canvas)] pb-20 safe-bottom">
       <AppHeader variant="internal" title="Listing Performance" backTo={`/provider/services/${listing.id}`} />
 
       <div className="mx-auto max-w-2xl space-y-5 px-4 pt-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="truncate text-[18px] font-bold text-[#111827]">{listing.title}</h2>
-          <div className="flex shrink-0 gap-1 rounded-full bg-white p-1 shadow-[var(--rahi-shadow-card)]">
+          <h2 className="truncate text-[18px] font-bold text-[var(--rahi-fg)]">{listing.title}</h2>
+          <div className="flex shrink-0 gap-1 rounded-full border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-1">
             {(
               [
                 { id: '7d', label: '7d' },
@@ -108,9 +118,10 @@ export function ServiceAnalyticsPage() {
                 key={opt.id}
                 type="button"
                 onClick={() => setRange(opt.id)}
+                style={range === opt.id ? { backgroundImage: theme.gradientCss } : undefined}
                 className={cn(
                   'rounded-full px-3 py-1 text-[14px] font-semibold cursor-pointer',
-                  range === opt.id ? 'bg-[#1E3A8A] text-white' : 'text-[#475569]',
+                  range === opt.id ? 'bg-[#1E3A8A] text-white' : 'text-[var(--rahi-fg-muted)]',
                 )}
               >
                 {opt.label}
@@ -121,56 +132,56 @@ export function ServiceAnalyticsPage() {
 
         {/* Real Activity Counters */}
         <section className="grid grid-cols-2 gap-3">
-          <div className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)]">
-            <div className="flex items-center justify-between text-[#475569]">
+          <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-4">
+            <div className="flex items-center justify-between text-[var(--rahi-fg-muted)]">
               <span className="text-[14px] font-medium">Listing Views</span>
-              <Eye size={18} className="text-[#1E3A8A]" />
+              <GradientIcon icon={Eye} variant={listing.category} size={18} />
             </div>
-            <p className="mt-2 text-[26px] font-bold text-[#111827] tabular-nums">
+            <p className="mt-2 text-[26px] font-bold text-[var(--rahi-fg)] tabular-nums">
               {listing.viewCount}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)]">
-            <div className="flex items-center justify-between text-[#475569]">
-              <span className="text-[14px] font-medium">Contact Unlocks</span>
-              <Unlock size={18} className="text-[#15803D]" />
+          <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-4">
+            <div className="flex items-center justify-between text-[var(--rahi-fg-muted)]">
+              <span className="text-[14px] font-medium">Bookings</span>
+              <CalendarCheck size={18} className="text-[#15803D] dark:text-emerald-400" />
             </div>
-            <p className="mt-2 text-[26px] font-bold text-[#111827] tabular-nums">
-              {listing.unlockCount}
+            <p className="mt-2 text-[26px] font-bold text-[var(--rahi-fg)] tabular-nums">
+              {listingBookingsCount}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)]">
-            <div className="flex items-center justify-between text-[#475569]">
+          <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-4">
+            <div className="flex items-center justify-between text-[var(--rahi-fg-muted)]">
               <span className="text-[14px] font-medium">Chat Enquiries</span>
-              <MessageSquare size={18} className="text-[#1E3A8A]" />
+              <GradientIcon icon={MessageSquare} variant={listing.category} size={18} />
             </div>
-            <p className="mt-2 text-[26px] font-bold text-[#111827] tabular-nums">
+            <p className="mt-2 text-[26px] font-bold text-[var(--rahi-fg)] tabular-nums">
               {listingConvs.length}
             </p>
           </div>
 
-          <div className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)]">
-            <div className="flex items-center justify-between text-[#475569]">
+          <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-4">
+            <div className="flex items-center justify-between text-[var(--rahi-fg-muted)]">
               <span className="text-[14px] font-medium">Saved by Users</span>
-              <Bookmark size={18} className="text-amber-500" />
+              <GradientIcon icon={Bookmark} variant={listing.category} size={18} />
             </div>
-            <p className="mt-2 text-[26px] font-bold text-[#111827] tabular-nums">
+            <p className="mt-2 text-[26px] font-bold text-[var(--rahi-fg)] tabular-nums">
               {listing.saveCount}
             </p>
           </div>
         </section>
 
-        <p className="px-1 text-[14px] text-[#374151]">{ratioNote}</p>
+        <p className="px-1 text-[14px] text-[var(--rahi-fg-muted)]">{ratioNote}</p>
 
         {/* Customer Reviews for this Service */}
         <section className="space-y-3">
-          <h3 className="text-[17px] font-semibold text-[#111827]">
+          <h3 className="text-[17px] font-semibold text-[var(--rahi-fg)]">
             Customer Reviews ({filteredReviews.length})
           </h3>
           {filteredReviews.length === 0 ? (
-            <div className="rounded-[16px] bg-white p-5 text-[14px] text-[#475569] shadow-[var(--rahi-shadow-card)]">
+            <div className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-5 text-[14px] text-[var(--rahi-fg-muted)]">
               No reviews recorded for this service in the selected period yet.
             </div>
           ) : (
@@ -178,17 +189,17 @@ export function ServiceAnalyticsPage() {
               {filteredReviews.map((rev) => (
                 <li
                   key={rev.id}
-                  className="rounded-[16px] bg-white p-4 shadow-[var(--rahi-shadow-card)] space-y-2"
+                  className="rounded-[16px] border border-[var(--rahi-divider)] bg-[var(--rahi-surface-elevated)] p-4 space-y-2"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="text-[14px] font-semibold text-[#111827]">{rev.customerName}</p>
-                    <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#111827]">
+                    <p className="text-[14px] font-semibold text-[var(--rahi-fg)]">{rev.customerName}</p>
+                    <span className="inline-flex items-center gap-1 text-[14px] font-semibold text-[var(--rahi-fg)]">
                       <Star size={14} className="fill-amber-400 text-amber-400" />
                       {rev.rating.toFixed(1)}
                     </span>
                   </div>
-                  <p className="text-[14px] text-[#374151]">{rev.comment}</p>
-                  <p className="text-[14px] text-[#374151]">
+                  <p className="text-[14px] text-[var(--rahi-fg-muted)]">{rev.comment}</p>
+                  <p className="text-[13px] text-[var(--rahi-fg-muted)]">
                     {formatDateTime(rev.createdAt, 'dd MMM yyyy', language)}
                   </p>
                 </li>

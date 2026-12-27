@@ -107,7 +107,7 @@ export function SavedAddressesPage({ exportDeleteOpen = false }: { exportDeleteO
 
         <Link
           to="/app/account/addresses/new"
-          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#1E3A8A] px-4 text-[15px] font-semibold text-white hover:bg-[#172554]"
+          className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#1E3A8A] [background-image:var(--raahi-primary-gradient)] px-4 text-[15px] font-semibold text-white hover:opacity-95"
         >
           <Plus size={18} />
           Add New Address

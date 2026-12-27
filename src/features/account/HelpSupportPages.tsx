@@ -89,7 +89,7 @@ const HELP_FAQS: HelpFaqItem[] = [
   {
     id: 'faq-wallet-add',
     topic: 'payment',
-    q: 'How do I add money to Rahi Wallet?',
+    q: 'How do I add money to Raahi Wallet?',
     a: 'Open Wallet from Account or Checkout, tap Add Money, choose an amount, and complete the simulated UPI or card flow. Added balance updates immediately.',
   },
   {

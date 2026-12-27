@@ -1,0 +1,13 @@
+{
+  "name": "rahi-presentation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture_media.mjs",
+    "generate": "node generate_deck.mjs"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "pptxgenjs": "^3.12.0"
+  }
+}

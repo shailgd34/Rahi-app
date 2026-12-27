@@ -97,7 +97,7 @@ export function ReferHistoryPage({
         queryClient.invalidateQueries({ queryKey: ['transactions', currentUser.id] }),
       ]);
       addToast({
-        title: '₹100 credited to Rahi Wallet',
+        title: '₹100 credited to Raahi Wallet',
         description: `${record.referredName} completed their first booking.`,
         variant: 'success',
       });
